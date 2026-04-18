@@ -1,0 +1,143 @@
+{
+  "estaciones": [
+    { "NombreEstacion": "Cuareim", "lat": -30.2028, "lon": -57.5814, "Accesible": true },
+    { "NombreEstacion": "Bella Union", "lat": -30.2597, "lon": -57.6006, "Accesible": true },
+    { "NombreEstacion": "Baltasar Brum", "lat": -30.7194, "lon": -57.3253, "Accesible": true },
+    { "NombreEstacion": "Artigas", "lat": -30.4, "lon": -56.4667, "Accesible": true },
+    { "NombreEstacion": "Termas del Arapey", "lat": -30.9417, "lon": -57.5083, "Accesible": true },
+
+    { "NombreEstacion": "Salto Grande", "lat": -31.2826, "lon": -57.9209, "Accesible": true },
+    { "NombreEstacion": "Salto", "lat": -31.3833, "lon": -57.9667, "Accesible": true },
+
+    { "NombreEstacion": "Quebracho", "lat": -31.95, "lon": -57.9, "Accesible": true },
+    { "NombreEstacion": "Queguay", "lat": -32.0793, "lon": -57.9233, "Accesible": true },
+    { "NombreEstacion": "Cantera Queguay", "lat": -32.0871, "lon": -57.8552, "Accesible": true },
+
+    { "NombreEstacion": "Paysandu", "lat": -32.3214, "lon": -58.0756, "Accesible": true },
+    { "NombreEstacion": "Porvenir", "lat": -32.3726, "lon": -57.8581, "Accesible": true },
+    { "NombreEstacion": "Piedras Coloradas", "lat": -32.3711, "lon": -57.6094, "Accesible": true },
+    { "NombreEstacion": "Guichon", "lat": -32.3667, "lon": -57.2, "Accesible": true },
+    { "NombreEstacion": "Algorta", "lat": -32.4216, "lon": -57.3939, "Accesible": true },
+    { "NombreEstacion": "Young", "lat": -32.6833, "lon": -57.6333, "Accesible": true },
+    { "NombreEstacion": "Bellaco", "lat": -32.8833, "lon": -57.85, "Accesible": true },
+
+    { "NombreEstacion": "Fray Bentos", "lat": -33.1167, "lon": -58.3106, "Accesible": true },
+    { "NombreEstacion": "Ombucitos", "lat": -33.2, "lon": -58.1833, "Accesible": true },
+    { "NombreEstacion": "Mercedes", "lat": -33.2522, "lon": -58.0305, "Accesible": true },
+    { "NombreEstacion": "Palmitas", "lat": -33.5167, "lon": -57.8, "Accesible": true },
+    { "NombreEstacion": "Risso", "lat": -33.5833, "lon": -57.7167, "Accesible": true },
+    { "NombreEstacion": "Jose Enrique Rodo", "lat": -33.6833, "lon": -57.5833, "Accesible": true },
+    { "NombreEstacion": "Cardona", "lat": -33.8747, "lon": -57.381, "Accesible": true },
+
+    { "NombreEstacion": "Mal Abrigo", "lat": -34.1463, "lon": -56.9532, "Accesible": true },
+    { "NombreEstacion": "Nueva Helvecia", "lat": -34.3, "lon": -57.2333, "Accesible": true },
+    { "NombreEstacion": "Rosario", "lat": -34.3167, "lon": -57.35, "Accesible": true },
+    { "NombreEstacion": "La Estanzuela", "lat": -34.3372, "lon": -57.6906, "Accesible": true },
+    { "NombreEstacion": "Colonia del Sacramento", "lat": -34.4625, "lon": -57.8397, "Accesible": true },
+
+    { "NombreEstacion": "San Jose", "lat": -34.3375, "lon": -56.7139, "Accesible": true },
+    { "NombreEstacion": "25 de Agosto", "lat": -34.4119, "lon": -56.4031, "Accesible": true },
+    { "NombreEstacion": "Santa Lucia", "lat": -34.4525, "lon": -56.3906, "Accesible": true },
+    { "NombreEstacion": "Canelones", "lat": -34.5228, "lon": -56.2778, "Accesible": true },
+    { "NombreEstacion": "Montevideo Central", "lat": -34.9011, "lon": -56.1645, "Accesible": true },
+
+    { "NombreEstacion": "Florida", "lat": -34.0956, "lon": -56.2142, "Accesible": true },
+    { "NombreEstacion": "Sarandi", "lat": -33.7333, "lon": -56.3333, "Accesible": true },
+    { "NombreEstacion": "Durazno", "lat": -33.3806, "lon": -56.5236, "Accesible": true },
+    { "NombreEstacion": "Molles", "lat": -33.15, "lon": -56.5, "Accesible": true },
+
+    { "NombreEstacion": "Paso de los Toros", "lat": -32.8167, "lon": -56.5167, "Accesible": true },
+    { "NombreEstacion": "Chamberlain", "lat": -32.6885, "lon": -56.4779, "Accesible": true },
+    { "NombreEstacion": "Achar", "lat": -32.4074, "lon": -56.181, "Accesible": true },
+    { "NombreEstacion": "Tres Arboles", "lat": -32.3781, "lon": -56.7033, "Accesible": true },
+    { "NombreEstacion": "Merinos", "lat": -32.3876, "lon": -56.9115, "Accesible": true },
+
+    { "NombreEstacion": "Piedra Sola", "lat": -32.0761, "lon": -56.3107, "Accesible": true },
+    { "NombreEstacion": "Tambores", "lat": -31.95, "lon": -56.2833, "Accesible": true },
+    { "NombreEstacion": "Tacuarembo", "lat": -31.7167, "lon": -55.9833, "Accesible": true },
+    { "NombreEstacion": "Paso del Cerro", "lat": -31.4757, "lon": -55.8349, "Accesible": true },
+    { "NombreEstacion": "Paso Tranqueras", "lat": -31.2, "lon": -55.75, "Accesible": true },
+    { "NombreEstacion": "Rivera", "lat": -30.9053, "lon": -55.5508, "Accesible": true },
+
+    { "NombreEstacion": "Montes", "lat": -34.5072, "lon": -55.5147, "Accesible": true },
+    { "NombreEstacion": "Minas", "lat": -34.3758, "lon": -55.2378, "Accesible": true },
+
+    { "NombreEstacion": "San Ramon", "lat": -34.3, "lon": -55.95, "Accesible": true },
+    { "NombreEstacion": "Cerro Colorado", "lat": -33.8667, "lon": -55.55, "Accesible": true },
+    { "NombreEstacion": "Jose Pedro Varela", "lat": -33.45, "lon": -54.5333, "Accesible": true },
+    { "NombreEstacion": "Treinta y Tres", "lat": -33.2333, "lon": -54.3833, "Accesible": true },
+    { "NombreEstacion": "Vergara", "lat": -32.9333, "lon": -53.95, "Accesible": true },
+    { "NombreEstacion": "Rio Branco", "lat": -32.5833, "lon": -53.3833, "Accesible": true }
+  ],
+
+  "recorridos": [
+    { "NombreEstacion": "Cuareim", "lat": -30.2028, "lon": -57.5814 },
+    { "NombreEstacion": "Bella Union", "lat": -30.2597, "lon": -57.6006 },
+    { "NombreEstacion": "Baltasar Brum", "lat": -30.7194, "lon": -57.3253 },
+    { "NombreEstacion": "Artigas", "lat": -30.4, "lon": -56.4667 },
+    { "NombreEstacion": "Termas del Arapey", "lat": -30.9417, "lon": -57.5083 },
+
+    { "NombreEstacion": "Salto Grande", "lat": -31.2826, "lon": -57.9209 },
+    { "NombreEstacion": "Salto", "lat": -31.3833, "lon": -57.9667 },
+
+    { "NombreEstacion": "Quebracho", "lat": -31.95, "lon": -57.9 },
+    { "NombreEstacion": "Queguay", "lat": -32.0793, "lon": -57.9233 },
+    { "NombreEstacion": "Cantera Queguay", "lat": -32.0871, "lon": -57.8552 },
+
+    { "NombreEstacion": "Paysandu", "lat": -32.3214, "lon": -58.0756 },
+    { "NombreEstacion": "Porvenir", "lat": -32.3726, "lon": -57.8581 },
+    { "NombreEstacion": "Piedras Coloradas", "lat": -32.3711, "lon": -57.6094 },
+    { "NombreEstacion": "Guichon", "lat": -32.3667, "lon": -57.2 },
+    { "NombreEstacion": "Algorta", "lat": -32.4216, "lon": -57.3939 },
+    { "NombreEstacion": "Young", "lat": -32.6833, "lon": -57.6333 },
+    { "NombreEstacion": "Bellaco", "lat": -32.8833, "lon": -57.85 },
+
+    { "NombreEstacion": "Fray Bentos", "lat": -33.1167, "lon": -58.3106 },
+    { "NombreEstacion": "Ombucitos", "lat": -33.2, "lon": -58.1833 },
+    { "NombreEstacion": "Mercedes", "lat": -33.2522, "lon": -58.0305 },
+    { "NombreEstacion": "Palmitas", "lat": -33.5167, "lon": -57.8 },
+    { "NombreEstacion": "Risso", "lat": -33.5833, "lon": -57.7167 },
+    { "NombreEstacion": "Jose Enrique Rodo", "lat": -33.6833, "lon": -57.5833 },
+    { "NombreEstacion": "Cardona", "lat": -33.8747, "lon": -57.381 },
+
+    { "NombreEstacion": "Mal Abrigo", "lat": -34.1463, "lon": -56.9532 },
+    { "NombreEstacion": "Nueva Helvecia", "lat": -34.3, "lon": -57.2333 },
+    { "NombreEstacion": "Rosario", "lat": -34.3167, "lon": -57.35 },
+    { "NombreEstacion": "La Estanzuela", "lat": -34.3372, "lon": -57.6906 },
+    { "NombreEstacion": "Colonia del Sacramento", "lat": -34.4625, "lon": -57.8397 },
+
+    { "NombreEstacion": "San Jose", "lat": -34.3375, "lon": -56.7139 },
+    { "NombreEstacion": "25 de Agosto", "lat": -34.4119, "lon": -56.4031 },
+    { "NombreEstacion": "Santa Lucia", "lat": -34.4525, "lon": -56.3906 },
+    { "NombreEstacion": "Canelones", "lat": -34.5228, "lon": -56.2778 },
+    { "NombreEstacion": "Montevideo Central", "lat": -34.9011, "lon": -56.1645 },
+
+    { "NombreEstacion": "Florida", "lat": -34.0956, "lon": -56.2142 },
+    { "NombreEstacion": "Sarandi", "lat": -33.7333, "lon": -56.3333 },
+    { "NombreEstacion": "Durazno", "lat": -33.3806, "lon": -56.5236 },
+    { "NombreEstacion": "Molles", "lat": -33.15, "lon": -56.5 },
+
+    { "NombreEstacion": "Paso de los Toros", "lat": -32.8167, "lon": -56.5167 },
+    { "NombreEstacion": "Chamberlain", "lat": -32.6885, "lon": -56.4779 },
+    { "NombreEstacion": "Achar", "lat": -32.4074, "lon": -56.181 },
+    { "NombreEstacion": "Tres Arboles", "lat": -32.3781, "lon": -56.7033 },
+    { "NombreEstacion": "Merinos", "lat": -32.3876, "lon": -56.9115 },
+
+    { "NombreEstacion": "Piedra Sola", "lat": -32.0761, "lon": -56.3107 },
+    { "NombreEstacion": "Tambores", "lat": -31.95, "lon": -56.2833 },
+    { "NombreEstacion": "Tacuarembo", "lat": -31.7167, "lon": -55.9833 },
+    { "NombreEstacion": "Paso del Cerro", "lat": -31.4757, "lon": -55.8349 },
+    { "NombreEstacion": "Paso Tranqueras", "lat": -31.2, "lon": -55.75 },
+    { "NombreEstacion": "Rivera", "lat": -30.9053, "lon": -55.5508 },
+
+    { "NombreEstacion": "Montes", "lat": -34.5072, "lon": -55.5147 },
+    { "NombreEstacion": "Minas", "lat": -34.3758, "lon": -55.2378 },
+
+    { "NombreEstacion": "San Ramon", "lat": -34.3, "lon": -55.95 },
+    { "NombreEstacion": "Cerro Colorado", "lat": -33.8667, "lon": -55.55 },
+    { "NombreEstacion": "Jose Pedro Varela", "lat": -33.45, "lon": -54.5333 },
+    { "NombreEstacion": "Treinta y Tres", "lat": -33.2333, "lon": -54.3833 },
+    { "NombreEstacion": "Vergara", "lat": -32.9333, "lon": -53.95 },
+    { "NombreEstacion": "Rio Branco", "lat": -32.5833, "lon": -53.3833 }
+  ]
+}

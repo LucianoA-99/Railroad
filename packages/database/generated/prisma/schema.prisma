@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+  //engineType = "client"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model estaciones {
+  idEstacion      Int            @id @default(autoincrement())
+  NombreEstacion  String         @unique(map: "uq_estaciones_nombre") @db.VarChar(100)
+  lat             Decimal        @db.Decimal(10, 6)
+  lon             Decimal        @db.Decimal(10, 6)
+  Accesible       Boolean        @default(false)
+  rutaestacion    rutaestacion[]
+  EstacionFin     tramoruta[]    @relation("EstacionFin")
+  EstacionInicio  tramoruta[]    @relation("EstacionInicio")
+  trenrutaDestino trenruta[]     @relation("TrenrutaDestinoPersonalizado")
+}
+
+model eventos {
+  idEventos     Int           @id @default(autoincrement())
+  tipo          String        @db.VarChar(45)
+  descripcion   String?       @db.LongText
+  fechainicio   DateTime      @db.DateTime(0)
+  fechafin      DateTime?     @db.DateTime(0)
+  severidad     Int           @default(1) @db.TinyInt
+  factorRetraso Decimal?      @default(1.0) @db.Decimal(3, 2)
+  eventotramo   eventotramo[]
+}
+
+model eventotramo {
+  idEventoTramo Int       @id @default(autoincrement())
+  idEvento      Int
+  idTramo       Int
+  bloqueaPaso   Boolean   @default(true)
+  eventos       eventos   @relation(fields: [idEvento], references: [idEventos], onDelete: Cascade, map: "fk_eventotramo_evento")
+  tramoruta     tramoruta @relation(fields: [idTramo], references: [idTramoRuta], onDelete: Cascade, map: "fk_eventotramo_tramo")
+
+  @@index([idEvento], map: "ix_eventotramo_evento")
+  @@index([idTramo], map: "ix_eventotramo_tramo")
+}
+
+model posiciontren {
+  idPosicion Int      @id @default(autoincrement())
+  idTren     Int
+  lat        Decimal  @db.Decimal(10, 6)
+  lon        Decimal  @db.Decimal(10, 6)
+  TimeStamp  DateTime @db.DateTime(0)
+  motivo     String?  @db.VarChar(45)
+  trenes     trenes   @relation(fields: [idTren], references: [idTren], onDelete: Cascade, map: "fk_posiciontren_tren")
+
+  @@index([idTren], map: "ix_posiciontren_idtren")
+  @@index([TimeStamp], map: "ix_posiciontren_ts")
+}
+
+model posiciontren_actual {
+  idTren              Int      @id
+  lat                 Decimal  @db.Decimal(10, 6)
+  lon                 Decimal  @db.Decimal(10, 6)
+  progreso            Float
+  estacionActualId    Int
+  siguienteEstacionId Int?
+  updatedAt           DateTime @updatedAt
+
+  trenes trenes @relation(fields: [idTren], references: [idTren])
+}
+
+model roles {
+  idRoles   Int        @id @default(autoincrement())
+  NombreRol String     @db.VarChar(45)
+  usuarios  usuarios[]
+}
+
+model rutaestacion {
+  idRutaEstacion Int        @id @default(autoincrement())
+  idRuta         Int
+  idEstacion     Int
+  Orden          Int
+  estaciones     estaciones @relation(fields: [idEstacion], references: [idEstacion], map: "fk_rutaestacion_estacion")
+  rutas          rutas      @relation(fields: [idRuta], references: [idRutas], onDelete: Cascade, map: "fk_rutaestacion_ruta")
+
+  @@unique([idRuta, idEstacion], map: "uq_rutaestacion_ruta_estacion")
+  @@unique([idRuta, Orden], map: "uq_rutaestacion_ruta_orden")
+  @@index([idEstacion], map: "ix_rutaestacion_idestacion")
+  @@index([idRuta], map: "ix_rutaestacion_idruta")
+}
+
+model rutas {
+  idRutas      Int            @id @default(autoincrement())
+  NombreRuta   String         @unique(map: "uq_rutas_nombre") @db.VarChar(45)
+  rutaestacion rutaestacion[]
+  tramoruta    tramoruta[]
+  trenruta     trenruta[]
+}
+
+model tramoruta {
+  idTramoRuta      Int           @id @default(autoincrement())
+  idRuta           Int
+  idEstacionInicio Int
+  idEstacionFin    Int
+  distancia_km     Decimal       @db.Decimal(10, 3)
+  ordenTramo       Int
+  eventotramo      eventotramo[]
+  EstacionFin      estaciones    @relation("EstacionFin", fields: [idEstacionFin], references: [idEstacion], map: "fk_tramoruta_estacion_fin")
+  EstacionInicio   estaciones    @relation("EstacionInicio", fields: [idEstacionInicio], references: [idEstacion], map: "fk_tramoruta_estacion_inicio")
+  rutas            rutas         @relation(fields: [idRuta], references: [idRutas], onDelete: Cascade, map: "fk_tramoruta_ruta")
+
+  @@unique([idRuta, ordenTramo], map: "uq_tramoruta_ruta_orden")
+  @@index([idEstacionFin], map: "ix_tramoruta_fin")
+  @@index([idRuta], map: "ix_tramoruta_idruta")
+  @@index([idEstacionInicio], map: "ix_tramoruta_inicio")
+}
+
+model tramo_reserva {
+  origen       Int
+  destino      Int
+  ocupadoHasta DateTime
+
+  @@id([origen, destino])
+}
+
+model trenes {
+  idTren              Int                  @id @default(autoincrement())
+  Nombre              String               @db.VarChar(45)
+  VelocidadKmh        Int                  @default(0) @db.Int
+  Estado              String               @default("RUNNING")
+  /**
+   * Campo legado en algunas bases; mantener alineado con MySQL para no perder datos en migrate.
+   */
+  Avanzando           Boolean              @default(false)
+  posiciontren        posiciontren[]
+  posiciontren_actual posiciontren_actual?
+  trenruta            trenruta[]
+}
+
+/**
+ * Valores:
+ * -"RUNNING"
+ * -"PAUSED"
+ * -"STOPPED"
+ */
+model trenruta {
+  idTrenRuta             Int         @id @default(autoincrement())
+  idTren                 Int
+  /**
+   * Opcional: despacho solo hacia una estación (ej. Montevideo) puede no asociar recorrido.
+   */
+  idRuta                 Int?
+  fechainicio            DateTime    @db.DateTime(0)
+  fechafin               DateTime?   @db.DateTime(0)
+  /**
+   * Si true: el viaje va hacia la 1.ª estación del recorrido (ej. vuelta a Montevideo).
+   */
+  sentidoInverso         Boolean     @default(false)
+  /**
+   * Si se setea: el simulador usa esta estación como destino (ej. Montevideo) sin invertir el orden del recorrido.
+   */
+  destinoPersonalizadoId Int?
+  rutas                  rutas?      @relation(fields: [idRuta], references: [idRutas], map: "fk_trenruta_ruta")
+  trenes                 trenes      @relation(fields: [idTren], references: [idTren], onDelete: Cascade, map: "fk_trenruta_tren")
+  destinoPersonalizado   estaciones? @relation("TrenrutaDestinoPersonalizado", fields: [destinoPersonalizadoId], references: [idEstacion], map: "fk_trenruta_destino_pers")
+
+  @@index([idTren, fechainicio, fechafin], map: "ix_trenruta_fechas")
+  @@index([idRuta], map: "ix_trenruta_idruta")
+  @@index([idTren], map: "ix_trenruta_idtren")
+  @@index([destinoPersonalizadoId], map: "ix_trenruta_destino_pers")
+}
+
+model usuarios {
+  idUsuarios   Int     @id @default(autoincrement())
+  nombre       String  @db.VarChar(45)
+  email        String  @unique(map: "uq_usuarios_email") @db.VarChar(100)
+  passwordHash String  @db.VarChar(255)
+  idRol        Int
+  activo       Boolean @default(true)
+  roles        roles   @relation(fields: [idRol], references: [idRoles], map: "fk_usuarios_rol")
+
+  @@index([idRol], map: "ix_usuarios_idrol")
+}

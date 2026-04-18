@@ -1,0 +1,51 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno y secretos (en cualquier carpeta del repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Builds y cachés de bundlers
+dist/
+build/
+out/
+.vite/
+.turbo/
+.next/
+.cache/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Cobertura / tests
+coverage/
+.nyc_output/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDEs y herramientas locales
+.idea/
+*.swp
+*.suo
+*.user
+.vscode/*
+!.vscode/extensions.json
+
+# Cursor (config local / artefactos que no deben versionarse)
+.cursor/
+
+# Prisma: descomentá la siguiente línea si preferís generar el client solo en `npm ci` / CI
+# packages/database/generated/

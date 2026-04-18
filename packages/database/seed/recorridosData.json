@@ -1,0 +1,54 @@
+[
+  {
+    "ruta": "Troncal Sur: Montevideo - 25 de Agosto",
+    "estaciones": ["Montevideo Central", "Canelones", "Santa Lucia", "25 de Agosto"]
+  },
+  {
+    "ruta": "Linea Litoral: 25 de Agosto - Fray Bentos",
+    "estaciones": ["25 de Agosto", "San Jose", "Mal Abrigo", "Cardona", "Jose Enrique Rodo", "Risso", "Palmitas", "Mercedes", "Ombucitos", "Fray Bentos"]
+  },
+  {
+    "ruta": "Ramal Colonia: Mal Abrigo - Colonia",
+    "estaciones": ["Mal Abrigo", "Nueva Helvecia", "Rosario", "La Estanzuela", "Colonia del Sacramento"]
+  },
+  {
+    "ruta": "Ramal Ombucitos: Algorta - Ombucitos",
+    "estaciones": ["Ombucitos", "Bellaco", "Young", "Algorta"]
+  },
+  {
+    "ruta": "Linea Rivera: 25 de Agosto - Rivera",
+    "estaciones": ["25 de Agosto", "Florida", "Sarandi", "Durazno", "Molles", "Paso de los Toros", "Chamberlain", "Achar", "Piedra Sola", "Tambores", "Tacuarembo", "Paso del Cerro", "Paso Tranqueras", "Rivera"]
+  },
+   {
+    "ruta": "Ramal Chamberlain: Chamberlain - Tres Arboles",
+    "estaciones": ["Chamberlain", "Tres Arboles"]
+  },
+  {
+    "ruta": "Linea Paysandu: Piedra Sola - Paysandu",
+    "estaciones": ["Piedra Sola", "Tres Arboles", "Merinos", "Guichon", "Algorta", "Piedras Coloradas", "Porvenir", "Paysandu"]
+  },
+  {
+    "ruta": "Linea Paysandu: Paysandu - Salto Grande",
+    "estaciones":  ["Paysandu", "Queguay", "Quebracho", "Salto", "Salto Grande"]
+  },
+  {
+    "ruta": "Linea Queguay: Cantera Queguay - Queguay",
+    "estaciones": [ "Queguay", "Cantera Queguay"]
+  },
+  {
+    "ruta": "Linea Cuareim: Salto Grande - Cuareim",
+    "estaciones": ["Salto Grande", "Termas del Arapey", "Baltasar Brum", "Bella Union", "Cuareim"]
+  },
+  {
+    "ruta": "Ramal Artigas: Baltasar Brum - Artigas",
+    "estaciones": ["Baltasar Brum", "Artigas"]
+  },
+  {
+    "ruta": "Linea Este: Montevideo - Minas",
+    "estaciones": ["Montevideo Central","Montes", "Minas"]
+  },
+  {
+    "ruta": "Linea Este: Montevideo - Rio Branco",
+    "estaciones": ["Montevideo Central", "San Ramon", "Cerro Colorado", "Jose Pedro Varela", "Treinta y Tres", "Vergara", "Rio Branco"]
+  }
+]
