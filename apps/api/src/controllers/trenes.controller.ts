@@ -366,11 +366,11 @@ static async getConEstado(req: Request, res: Response) {
       });
 
       if (data.Estado === 'RUNNING') {
-        await simulacionService.iniciar();
+        await simulacionService.inicializarTrenes();
       } else if (data.Estado !== undefined) {
         simulacionService.eliminarTrenDeMemoria(trenId);
       } else if (data.VelocidadKmh !== undefined && trenExistente.Estado === 'RUNNING') {
-        await simulacionService.iniciar();
+        await simulacionService.inicializarTrenes();
       }
 
       const row = await prisma.trenes.findUnique({
@@ -429,7 +429,7 @@ static async getConEstado(req: Request, res: Response) {
 
       // Sincronizar con el motor de simulación
       if (estado === "RUNNING") {
-        await simulacionService.iniciar();
+        await simulacionService.inicializarTrenes();
       } else {
         // Si es PAUSED o STOPPED, lo quitamos de la memoria activa para ahorrar CPU
         // Al volver a RUNNING, el simulador lo recargará con su progreso actual
@@ -659,7 +659,19 @@ static async delete(req: Request, res: Response) {
         return res.status(400).json({ error: 'IDs inválidos', details: 'idTren debe ser un número.' });
       }
 
-      const quiereInverso = Boolean(body.sentidoInverso);
+      /** `Boolean("false")` es true en JS; el front a veces manda string. */
+      const quiereInverso = (() => {
+        const v: unknown = body.sentidoInverso;
+        if (v === true) return true;
+        if (v === false || v == null) return false;
+        if (v === 1) return true;
+        if (v === 0) return false;
+        if (typeof v === 'string') {
+          const s = v.trim().toLowerCase();
+          return s === 'true' || s === '1' || s === 'yes';
+        }
+        return false;
+      })();
       const quiereHacia = Boolean(body.haciaMontevideo) || body.destinoEstacionId != null;
 
       if (quiereInverso && quiereHacia) {
@@ -760,9 +772,15 @@ static async delete(req: Request, res: Response) {
       simulacionService.eliminarTrenDeMemoria(trenId);
 
       try {
-        if (typeof simulacionService.iniciar === 'function') {
-          await simulacionService.iniciar();
-          console.log(`✅ Simulación reiniciada para el tren ${trenId} (${modo})`);
+        if (typeof simulacionService.inicializarTrenes === 'function') {
+          await simulacionService.inicializarTrenes();
+          const etiquetaDespacho =
+            modo === 'hacia_destino'
+              ? 'hacia destino elegido'
+              : modo === 'inverso'
+                ? 'hacia fin de línea (última estación del orden)'
+                : 'vuelta hacia la 1.ª estación del orden';
+          console.log(`✅ Tren ${trenId}: simulador sincronizado (${etiquetaDespacho}).`);
         }
       } catch (simError) {
         console.warn('⚠️ Advertencia al sincronizar memoria:', simError);
@@ -852,9 +870,9 @@ static async delete(req: Request, res: Response) {
       }
 
       try {
-        await simulacionService.iniciar();
+        await simulacionService.inicializarTrenes();
       } catch (e) {
-        console.warn('iniciar simulación tras batch:', e);
+        console.warn('inicializarTrenes tras batch:', e);
       }
 
       return res.json({

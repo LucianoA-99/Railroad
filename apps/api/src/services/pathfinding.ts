@@ -391,19 +391,56 @@ export async function simularViajeConRecalculo(
   });
 }
 */
+function clonarGrafo(grafo: Grafo): Grafo {
+  const out: Grafo = {};
+  for (const k of Object.keys(grafo)) {
+    const id = Number(k);
+    out[id] = (grafo[id] || []).map(e => ({ destino: e.destino, distancia: e.distancia }));
+  }
+  return out;
+}
+
+/** Quita solo la arista dirigida `desde → hasta` (copia del grafo). */
+function grafoSinArcoDirigido(grafo: Grafo, desde: number, hasta: number): Grafo {
+  const g = clonarGrafo(grafo);
+  const lista = g[desde] ?? g[Number(desde)];
+  if (lista) {
+    const filtrada = lista.filter(e => e.destino !== hasta);
+    if (filtrada.length === 0) delete g[desde];
+    else g[desde] = filtrada;
+  }
+  return g;
+}
+
 export async function encontrarCamino(
   origenId: number,
   destinoId: number,
-  opciones?: { forzarGrafoFresco?: boolean }
+  opciones?: {
+    forzarGrafoFresco?: boolean;
+    /** Evita reelegir el mismo primer salto (p. ej. tramo bloqueado que aún figura en el grafo). */
+    evitarPrimeraArista?: { desde: number; hasta: number };
+  }
 ) {
   if (opciones?.forzarGrafoFresco) {
     grafoCache = null;
     cacheTimestamp = 0;
   }
-  const grafo = await obtenerGrafo();
-  const resultado = dijkstra(grafo, origenId, destinoId);
+  const grafoBase = await obtenerGrafo();
+  let grafoCalc: Grafo = grafoBase;
+  const ev = opciones?.evitarPrimeraArista;
+  if (ev && ev.desde === origenId) {
+    grafoCalc = grafoSinArcoDirigido(grafoBase, ev.desde, ev.hasta);
+  }
+  let resultado = dijkstra(grafoCalc, origenId, destinoId);
+  const sinCamino = !resultado?.camino || resultado.camino.length < 2;
+  if (sinCamino && grafoCalc !== grafoBase && opciones?.evitarPrimeraArista) {
+    /** No hay ruta a la meta sin ese primer arco: no volver al grafo base (reelegiría el mismo salto). */
+    resultado = null;
+  } else if (sinCamino && grafoCalc !== grafoBase) {
+    resultado = dijkstra(grafoBase, origenId, destinoId);
+  }
 
-  return { resultado, grafo };
+  return { resultado, grafo: grafoBase };
 }
 
 /**
