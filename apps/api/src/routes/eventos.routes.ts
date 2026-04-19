@@ -12,3 +12,5 @@ router.patch('/:id', checkRol([ROLES.ADMIN]), EventosController.update);
 router.delete('/:id', checkRol([ROLES.ADMIN]), EventosController.delete);
 
 export default router;
+
+//check
