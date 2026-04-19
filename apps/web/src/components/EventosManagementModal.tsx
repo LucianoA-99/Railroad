@@ -40,10 +40,44 @@ function toLocalInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** Acepta `tramos` o, por compatibilidad, `eventotramo` crudo de Prisma. */
+function normalizeTramoApi(t: unknown): EventoTramoRow {
+  const o = t as Record<string, unknown>;
+  const id = Number(o.idTramo ?? o.idTramoRuta);
+  return {
+    idTramo: Number.isFinite(id) ? id : 0,
+    bloqueaPaso: o.bloqueaPaso !== false,
+    etiqueta: typeof o.etiqueta === 'string' ? o.etiqueta : `Tramo #${id}`
+  };
+}
+
+function normalizeEventoApi(x: unknown): EventoRow {
+  const r = x as Record<string, unknown>;
+  const rawTramos = r.tramos ?? r.eventotramo;
+  const tramos: EventoTramoRow[] = Array.isArray(rawTramos)
+    ? rawTramos.map(normalizeTramoApi).filter(t => t.idTramo > 0)
+    : [];
+  return {
+    idEventos: Number(r.idEventos),
+    tipo: String(r.tipo ?? ''),
+    descripcion: (r.descripcion as string | null) ?? null,
+    fechainicio: String(r.fechainicio ?? ''),
+    fechafin: r.fechafin != null ? String(r.fechafin) : null,
+    severidad: Number(r.severidad ?? 1),
+    factorRetraso: r.factorRetraso != null ? Number(r.factorRetraso) : null,
+    tramos
+  };
+}
+
+function tramosPayloadOrdenado(tramos: { idTramo: number; bloqueaPaso: boolean }[]) {
+  return [...tramos].sort((a, b) => a.idTramo - b.idTramo);
+}
+
 export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ isOpen, onClose }) => {
   const [eventos, setEventos] = useState<EventoRow[]>([]);
   const [catalogoTramos, setCatalogoTramos] = useState<TramoCatalogo[]>([]);
   const [loading, setLoading] = useState(false);
+  const [cargandoEdicion, setCargandoEdicion] = useState(false);
   const [editItem, setEditItem] = useState<EventoRow | null>(null);
 
   const [tipo, setTipo] = useState('');
@@ -77,7 +111,9 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
         const err = (await resTr.json().catch(() => ({}))) as { error?: string };
         throw new Error(err.error || `Catálogo HTTP ${resTr.status}`);
       }
-      setEventos((await resEv.json()) as EventoRow[]);
+      const rawList = (await resEv.json()) as unknown;
+      const arr = Array.isArray(rawList) ? rawList : [];
+      setEventos(arr.map(normalizeEventoApi));
       setCatalogoTramos((await resTr.json()) as TramoCatalogo[]);
     } catch (e) {
       console.error('Error cargando eventos:', e);
@@ -92,6 +128,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
 
   const resetForm = () => {
     setEditItem(null);
+    setCargandoEdicion(false);
     setTipo('');
     setDescripcion('');
     setFechainicio('');
@@ -136,6 +173,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (cargandoEdicion) return;
     if (!tipo.trim()) {
       alert('El tipo es obligatorio');
       return;
@@ -157,14 +195,50 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
       return;
     }
 
+    /**
+     * Si el usuario eligió un tramo en el desplegable pero no pulsó «Agregar», igual lo mandamos
+     * (era la causa típica de `tramos: []` en el POST aunque “había seleccionado”).
+     */
+    let listaTramosEfectiva = tramosSel;
+    if (idTramoAgregar !== '') {
+      const idSel = Number(idTramoAgregar);
+      if (!Number.isNaN(idSel) && !tramosSel.some(x => x.idTramo === idSel)) {
+        listaTramosEfectiva = [
+          ...tramosSel,
+          {
+            idTramo: idSel,
+            bloqueaPaso: bloqueaNuevo,
+            etiqueta: etiquetaTramo(idSel)
+          }
+        ];
+        setTramosSel(listaTramosEfectiva);
+      }
+    }
+
+    const tramosPayload = listaTramosEfectiva.map(t => ({
+      idTramo: t.idTramo,
+      bloqueaPaso: t.bloqueaPaso
+    }));
+
     const payload: Record<string, unknown> = {
       tipo: tipo.trim(),
       descripcion: descripcion.trim() || null,
       fechainicio: fi,
       fechafin: ff,
-      severidad: sev,
-      tramos: tramosSel.map(t => ({ idTramo: t.idTramo, bloqueaPaso: t.bloqueaPaso }))
+      severidad: sev
     };
+
+    if (editItem) {
+      const prev = tramosPayloadOrdenado(
+        (editItem.tramos ?? []).map(t => ({ idTramo: t.idTramo, bloqueaPaso: t.bloqueaPaso }))
+      );
+      const next = tramosPayloadOrdenado(tramosPayload);
+      if (JSON.stringify(prev) !== JSON.stringify(next)) {
+        payload.tramos = tramosPayload;
+      }
+    } else {
+      payload.tramos = tramosPayload;
+    }
 
     if (factorRetraso.trim() !== '') {
       const f = Number(factorRetraso);
@@ -200,22 +274,34 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     }
   };
 
-  const iniciarEdicion = (ev: EventoRow) => {
-    setEditItem(ev);
-    setTipo(ev.tipo);
-    setDescripcion(ev.descripcion ?? '');
-    setFechainicio(toLocalInput(ev.fechainicio));
-    setFechafin(ev.fechafin ? toLocalInput(ev.fechafin) : '');
-    setSeveridad(String(ev.severidad));
-    setFactorRetraso(ev.factorRetraso != null ? String(ev.factorRetraso) : '');
-    setTramosSel(
-      ev.tramos.map(t => ({
-        idTramo: t.idTramo,
-        bloqueaPaso: t.bloqueaPaso,
-        etiqueta: t.etiqueta
-      }))
-    );
+  const iniciarEdicion = async (ev: EventoRow) => {
+    setCargandoEdicion(true);
     setIdTramoAgregar('');
+    try {
+      const res = await fetch(`${API}/${ev.idEventos}`, { headers, cache: 'no-store' });
+      if (!res.ok) throw new Error('GET evento');
+      const full = normalizeEventoApi(await res.json());
+      setEditItem(full);
+      setTipo(full.tipo);
+      setDescripcion(full.descripcion ?? '');
+      setFechainicio(toLocalInput(full.fechainicio));
+      setFechafin(full.fechafin ? toLocalInput(full.fechafin) : '');
+      setSeveridad(String(full.severidad));
+      setFactorRetraso(full.factorRetraso != null ? String(full.factorRetraso) : '');
+      setTramosSel(
+        full.tramos.map(t => ({
+          idTramo: t.idTramo,
+          bloqueaPaso: t.bloqueaPaso,
+          etiqueta: t.etiqueta || etiquetaTramo(t.idTramo)
+        }))
+      );
+    } catch {
+      alert('No se pudo cargar el evento. Revisá la consola o el servidor.');
+      setEditItem(null);
+      setTramosSel([]);
+    } finally {
+      setCargandoEdicion(false);
+    }
   };
 
   const handleDelete = async (id: number) => {
@@ -286,8 +372,9 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
           <div style={styles.tramosBox}>
             <strong>Tramos afectados</strong>
             <p style={styles.hint}>
-              Podés dejar la lista vacía y editar después. Si bloquea paso, el tren no cruza el tramo mientras el
-              evento esté vigente.
+              Elegí un tramo y podés pulsar <strong>Agregar</strong> o guardar directo: si hay algo seleccionado en
+              el desplegable, se incluye aunque no hayas pulsado Agregar. Si bloquea paso, el tren no cruza ese tramo
+              mientras el evento esté vigente.
             </p>
             <div style={styles.addRow}>
               <select
@@ -335,8 +422,8 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
             </ul>
           </div>
 
-          <button type="submit" style={styles.saveBtn}>
-            {editItem ? 'Actualizar evento' : 'Crear evento'}
+          <button type="submit" style={styles.saveBtn} disabled={cargandoEdicion}>
+            {cargandoEdicion ? 'Cargando…' : editItem ? 'Actualizar evento' : 'Crear evento'}
           </button>
           {editItem && (
             <button type="button" onClick={resetForm}>
@@ -355,7 +442,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
                   <th>Tipo</th>
                   <th>Inicio</th>
                   <th>Fin</th>
-                  <th>Tramos</th>
+                  <th title="Cantidad de tramos asociados al evento">N.º tramos</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -369,7 +456,11 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
                     </td>
                     <td style={styles.cellSmall}>{ev.tramos.length}</td>
                     <td>
-                      <button type="button" onClick={() => iniciarEdicion(ev)}>
+                      <button
+                        type="button"
+                        disabled={cargandoEdicion}
+                        onClick={() => void iniciarEdicion(ev)}
+                      >
                         Editar
                       </button>
                       <button

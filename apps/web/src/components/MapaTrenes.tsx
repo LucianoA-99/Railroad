@@ -36,6 +36,13 @@ interface Recorrido {
   estaciones: string[]; // Nombres de las estaciones para conectar
 }
 
+interface TramoBloqueado {
+  idEventoTramo: number;
+  tipoEvento: string;
+  desde: [number, number];
+  hasta: [number, number];
+}
+
 interface Tren {
   idTren: number;
   Nombre: string;
@@ -70,6 +77,7 @@ const getTrenIcon = (estado: string, zoom: number) => {
 export default function MapaTrenes() {
   const [estaciones, setEstaciones] = useState<Estacion[]>([]);
   const [recorridos, setRecorridos] = useState<Recorrido[]>([]);
+  const [tramosBloqueados, setTramosBloqueados] = useState<TramoBloqueado[]>([]);
   const [trenes, setTrenes] = useState<Tren[]>([]);
   const [zoomLevel, setZoomLevel] = useState(7);
   const [loading, setLoading] = useState(true);
@@ -101,6 +109,7 @@ export default function MapaTrenes() {
         const data = await response.json();
         setEstaciones(Array.isArray(data.estaciones) ? data.estaciones : []);
         setRecorridos(Array.isArray(data.recorridos) ? data.recorridos : []);
+        setTramosBloqueados(Array.isArray(data.tramosBloqueados) ? data.tramosBloqueados : []);
         setCapasEstaticasRevision(r => r + 1);
       } catch (error) {
         console.error('Error cargando configuración del mapa:', error);
@@ -112,6 +121,25 @@ export default function MapaTrenes() {
     const onRefetch = () => void loadMapaConfig(true);
     window.addEventListener(MAPA_REFETCH_EVENT, onRefetch);
     return () => window.removeEventListener(MAPA_REFETCH_EVENT, onRefetch);
+  }, []);
+
+  // Refresco periódico del config (tramos bloqueados / eventos sin disparar evento manual)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      void fetch('http://localhost:3000/api/mapa/config', {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (!data) return;
+          setTramosBloqueados(
+            Array.isArray(data.tramosBloqueados) ? data.tramosBloqueados : []
+          );
+        })
+        .catch(() => {});
+    }, 45000);
+    return () => window.clearInterval(id);
   }, []);
 
   // 3. Polling de trenes (Tiempo real)
@@ -151,6 +179,27 @@ export default function MapaTrenes() {
             />
           );
         })}
+
+        {/* Tramos con paso bloqueado (evento activo): resaltado encima de la vía */}
+        {tramosBloqueados.map((tb) => (
+          <Polyline
+            key={`bloqueo-${tb.idEventoTramo}-${capasEstaticasRevision}`}
+            positions={[tb.desde, tb.hasta]}
+            pathOptions={{
+              color: '#4b5563',
+              weight: 10,
+              opacity: 0.55,
+              lineCap: 'round',
+              lineJoin: 'round'
+            }}
+          >
+            <Popup>
+              <strong>Tramo bloqueado</strong>
+              <br />
+              {tb.tipoEvento}
+            </Popup>
+          </Polyline>
+        ))}
 
         {/* ESTACIONES (Markers desde la DB) */}
         {estaciones.map((est) => (

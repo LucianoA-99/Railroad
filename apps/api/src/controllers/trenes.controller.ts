@@ -718,6 +718,36 @@ static async delete(req: Request, res: Response) {
         }
       }
 
+      /** Evita despachos inútiles: ya en fin de línea pidiendo ir al fin, o ya en inicio pidiendo vuelta. */
+      if (modo !== 'hacia_destino' && rutaId != null) {
+        const pos = await prisma.posiciontren_actual.findUnique({
+          where: { idTren: trenId },
+          select: { estacionActualId: true }
+        });
+        const rutaInfo = await prisma.rutas.findUnique({
+          where: { idRutas: rutaId },
+          include: { rutaestacion: { orderBy: { Orden: 'asc' } } }
+        });
+        if (rutaInfo && rutaInfo.rutaestacion.length > 0 && pos?.estacionActualId != null) {
+          const ord = rutaInfo.rutaestacion.map(re => re.idEstacion);
+          const primera = ord[0]!;
+          const ultima = ord[ord.length - 1]!;
+          const aqui = pos.estacionActualId;
+          if (modo === 'inverso' && aqui === ultima) {
+            return res.status(400).json({
+              error:
+                'El tren ya está en el fin de línea de esta ruta. Elegí «Sentido inverso (vuelta…)» para volver hacia la primera estación.'
+            });
+          }
+          if (modo === 'normal' && aqui === primera) {
+            return res.status(400).json({
+              error:
+                'El tren ya está en la primera estación del recorrido. Elegí «Sentido normal (hacia fin de línea)» u otro destino.'
+            });
+          }
+        }
+      }
+
       await prisma.$transaction(async tx => {
         await TrenesController.ejecutarDespachoEnTx(tx, {
           trenId,

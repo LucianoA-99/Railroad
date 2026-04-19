@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import type { Prisma } from '../../../../packages/database/generated/prisma';
 import { prisma } from '../lib/prisma';
 import { invalidarCachesEstaciones } from '../services/pathfinding';
+import { simulacionService } from '../services/simuladorTick.instance';
 
 type Tx = Prisma.TransactionClient;
 
@@ -29,14 +30,18 @@ function serializeTramoEtiqueta(et: {
     rutas: { NombreRuta: string };
     EstacionInicio: { NombreEstacion: string };
     EstacionFin: { NombreEstacion: string };
-  };
+  } | null;
 }) {
   const t = et.tramoruta;
+  const etiqueta =
+    t != null
+      ? `${t.rutas.NombreRuta} · ${t.EstacionInicio.NombreEstacion} → ${t.EstacionFin.NombreEstacion}`
+      : `Tramo id ${et.idTramo} (referencia incompleta)`;
   return {
     idEventoTramo: et.idEventoTramo,
     idTramo: et.idTramo,
     bloqueaPaso: et.bloqueaPaso,
-    etiqueta: `${t.rutas.NombreRuta} · tramo ${t.ordenTramo}: ${t.EstacionInicio.NombreEstacion} → ${t.EstacionFin.NombreEstacion}`
+    etiqueta
   };
 }
 
@@ -59,10 +64,11 @@ function serializeEvento(
         rutas: { NombreRuta: string };
         EstacionInicio: { NombreEstacion: string };
         EstacionFin: { NombreEstacion: string };
-      };
+      } | null;
     }[];
   }
 ) {
+  const lista = Array.isArray(e.eventotramo) ? e.eventotramo : [];
   return {
     idEventos: e.idEventos,
     tipo: e.tipo,
@@ -71,7 +77,7 @@ function serializeEvento(
     fechafin: e.fechafin ? e.fechafin.toISOString() : null,
     severidad: e.severidad,
     factorRetraso: e.factorRetraso != null ? Number(e.factorRetraso) : null,
-    tramos: e.eventotramo.map(serializeTramoEtiqueta)
+    tramos: lista.map(serializeTramoEtiqueta)
   };
 }
 
@@ -241,6 +247,11 @@ export class EventosController {
       });
 
       refrescarGrafo();
+      try {
+        await simulacionService.reaccionarABloqueosTrasCambioEventos();
+      } catch (e) {
+        console.warn('No se pudo reubicar trenes tras crear evento:', e);
+      }
       return res.status(201).json(serializeEvento(creado));
     } catch (error: any) {
       if (error.code === 'INVALID_TRAMO') {
@@ -351,6 +362,11 @@ export class EventosController {
       });
 
       refrescarGrafo();
+      try {
+        await simulacionService.reaccionarABloqueosTrasCambioEventos();
+      } catch (e) {
+        console.warn('No se pudo reubicar trenes tras actualizar evento:', e);
+      }
       return res.json(serializeEvento(actualizado));
     } catch (error: any) {
       if (error.code === 'INVALID_TRAMO' || error.code === 'DUP_TRAMO') {
@@ -371,6 +387,11 @@ export class EventosController {
       });
 
       refrescarGrafo();
+      try {
+        await simulacionService.reaccionarABloqueosTrasCambioEventos();
+      } catch (e) {
+        console.warn('No se pudo reubicar trenes tras eliminar evento:', e);
+      }
       return res.json({ message: 'Evento eliminado correctamente' });
     } catch (error: any) {
       if (error.code === 'P2025') return res.status(404).json({ error: 'Evento no encontrado' });

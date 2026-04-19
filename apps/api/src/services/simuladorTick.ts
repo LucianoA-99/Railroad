@@ -1,5 +1,11 @@
 import { prisma } from '../lib/prisma';
-import { encontrarCamino, siguientePasoRecorridoLinea } from './pathfinding';
+import {
+  arcoEstaBloqueadoActivo,
+  caminoCompletoPorRecorridoPublicado,
+  encontrarCamino,
+  invalidarCachesEstaciones,
+  siguientePasoRecorridoLinea
+} from './pathfinding';
 import { calcularDistancia } from '../utils/geometria';
 
 
@@ -11,6 +17,8 @@ type FaseRecorrido = 'acercar' | 'principal';
 type EstadoInterno = {
   trenId: number;
   origen: number;
+  /** `rutas.idRutas` del `trenruta` activo; fija el orden del recorrido para el siguiente tramo por línea. */
+  idRuta: number | null;
   /** Primera y última estación del orden del recorrido (rutaestacion). */
   primeraRuta: number;
   ultimaRuta: number;
@@ -23,6 +31,13 @@ type EstadoInterno = {
   distanciaTramo?: number;
   tiempoTotalTramoMs: number;
   tiempoRestanteMs: number;
+  /**
+   * Tras retroceder por tramo bloqueado: el “siguiente por orden de ruta” suele seguir siendo el tramo cerrado → bucle.
+   * Mientras sea true, no se intenta el recorrido publicado completo; solo Dijkstra hasta la meta.
+   */
+  soloGrafoGlobal?: boolean;
+  /** Secuencia de estaciones desde `origen` hasta la meta (línea o grafo); evita recalcular solo el primer paso cada tick. */
+  planRuta?: number[];
 };
 
 export class SimuladorTick {
@@ -76,6 +91,25 @@ export class SimuladorTick {
     });
   }
 
+  /**
+   * Si el tren ya está sobre el orden publicado (`rutaestacion`), usar siempre fase `principal`:
+   * la meta la define `metaActualCamino` (normal → última, inverso → primera).
+   * Solo `acercar` si la posición actual no está en el recorrido (empalmar en la línea vía el extremo que corresponda).
+   */
+  private calcularFaseInicial(
+    modo: ModoRecorrido,
+    idsOrden: number[],
+    origenActual: number
+  ): FaseRecorrido {
+    if (modo === 'directo') return 'principal';
+    if (idsOrden.length === 0) return 'principal';
+    const idxO = idsOrden.indexOf(origenActual);
+    if (modo === 'normal' || modo === 'inverso') {
+      return idxO === -1 ? 'acercar' : 'principal';
+    }
+    return 'principal';
+  }
+
   async inicializarTrenes() {
     const ahora = new Date();
     const trenes = await prisma.trenes.findMany({
@@ -115,15 +149,20 @@ export class SimuladorTick {
 
       let primeraId: number;
       let ultimaId: number;
+      let idsOrdenEnRuta: number[] = [];
       if (soloDestinoSinRuta) {
         const d = ruta.destinoPersonalizadoId!;
         primeraId = d;
         ultimaId = d;
+        idsOrdenEnRuta = [d];
       } else {
         const est = orden!;
         primeraId = est[0].idEstacion;
         ultimaId = est[est.length - 1].idEstacion;
+        idsOrdenEnRuta = est.map(re => re.idEstacion);
       }
+
+      const idRutaActual: number | null = ruta.idRuta ?? null;
 
       let destinoFinalViaje: number;
       let modo: ModoRecorrido;
@@ -147,16 +186,7 @@ export class SimuladorTick {
 
       const origenActual = tren.posiciontren_actual?.estacionActualId || primeraId;
 
-      const faseInicial: FaseRecorrido =
-        modo === 'directo'
-          ? 'principal'
-          : modo === 'normal'
-            ? origenActual === primeraId
-              ? 'principal'
-              : 'acercar'
-            : origenActual === ultimaId
-              ? 'principal'
-              : 'acercar';
+      const faseInicial = this.calcularFaseInicial(modo, idsOrdenEnRuta, origenActual);
 
       const estadoExistente = this.estados.get(tren.idTren);
 
@@ -168,15 +198,18 @@ export class SimuladorTick {
           estadoExistente.destinoFinalViaje !== destinoFinalViaje ||
           estadoExistente.modo !== modo ||
           estadoExistente.primeraRuta !== primeraId ||
-          estadoExistente.ultimaRuta !== ultimaId
+          estadoExistente.ultimaRuta !== ultimaId ||
+          estadoExistente.idRuta !== idRutaActual
         ) {
           console.log(`🔄 Actualizando recorrido del Tren ${tren.idTren} → destino final ${destinoFinalViaje} (${modo})`);
           estadoExistente.destinoFinalViaje = destinoFinalViaje;
           estadoExistente.modo = modo;
           estadoExistente.primeraRuta = primeraId;
           estadoExistente.ultimaRuta = ultimaId;
-          estadoExistente.fase = faseInicial;
+          estadoExistente.planRuta = undefined;
         }
+        estadoExistente.idRuta = idRutaActual;
+        estadoExistente.fase = faseInicial;
 
         const pos = tren.posiciontren_actual;
         const sigDb = pos?.siguienteEstacionId ?? undefined;
@@ -226,6 +259,7 @@ export class SimuladorTick {
       this.estados.set(tren.idTren, {
         trenId: tren.idTren,
         origen: origenActual,
+        idRuta: idRutaActual,
         primeraRuta: primeraId,
         ultimaRuta: ultimaId,
         modo,
@@ -234,9 +268,17 @@ export class SimuladorTick {
         siguiente: siguienteId || undefined,
         progreso: progresoActual,
         tiempoRestanteMs: tiempoRestante,
-        tiempoTotalTramoMs: tiempoTotal
+        tiempoTotalTramoMs: tiempoTotal,
+        soloGrafoGlobal: false
       });
     }
+  }
+
+  private sincronizarPlanConOrigen(plan: number[] | undefined, origen: number): number[] | undefined {
+    if (!plan?.length) return undefined;
+    const ix = plan.indexOf(origen);
+    if (ix < 0) return undefined;
+    return plan.slice(ix);
   }
 
   /** Próxima meta en el grafo: acercar al cabo de línea adecuado, luego destino final del viaje. */
@@ -275,51 +317,165 @@ export class SimuladorTick {
 
       // CASO A: EL TREN YA ESTÁ EN MOVIMIENTO ENTRE DOS ESTACIONES
       if (estado.siguiente) {
-        const tramoActivo = await prisma.tramoruta.findFirst({
-          where: { idEstacionInicio: estado.origen, idEstacionFin: estado.siguiente },
-          include: { eventotramo: { include: { eventos: true } } }
-        });
-
-        const obstruido = tramoActivo?.eventotramo.some(et => 
-          et.bloqueaPaso && 
-          et.eventos.fechainicio <= ahoraTick && 
-          (!et.eventos.fechafin || et.eventos.fechafin >= ahoraTick)
-        );
+        const obstruido = await arcoEstaBloqueadoActivo(estado.origen, estado.siguiente, ahoraTick);
 
         if (obstruido) {
-          console.log(`⛔ Tren ${estado.trenId} esperando: Tramo obstruido entre ${estado.origen} y ${estado.siguiente}`);
-          continue; // Saltamos el update de progreso: el tren no avanza
+          console.log(
+            `⛔ Tren ${estado.trenId}: tramo bloqueado ${estado.origen}→${estado.siguiente}; vuelve a estación y recalcula ruta`
+          );
+          estado.soloGrafoGlobal = true;
+          estado.planRuta = undefined;
+          const coords = this.estacionesCache.get(estado.origen);
+          estado.siguiente = undefined;
+          estado.progreso = 0;
+          estado.distanciaTramo = undefined;
+          estado.tiempoTotalTramoMs = 0;
+          estado.tiempoRestanteMs = 0;
+          if (coords) {
+            batchAcciones.push(
+              prisma.posiciontren_actual.update({
+                where: { idTren: estado.trenId },
+                data: {
+                  lat: String(coords.lat),
+                  lon: String(coords.lon),
+                  progreso: 0,
+                  siguienteEstacionId: null,
+                  estacionActualId: estado.origen
+                }
+              })
+            );
+          }
+          continue;
         }
       }
 
       // CASO B: EL TREN LLEGÓ A UNA ESTACIÓN Y BUSCA EL SIGUIENTE TRAMO
       if (!estado.siguiente) {
         const meta = this.metaActualCamino(estado);
-        const { resultado, grafo } = await encontrarCamino(estado.origen, meta);
+        let { resultado, grafo } = await encontrarCamino(estado.origen, meta, {
+          forzarGrafoFresco: true
+        });
 
-        let siguiente: number | null = null;
-        if (estado.modo === 'directo') {
-          const pasoLinea = await siguientePasoRecorridoLinea(
+        /** Siguiente estación del orden `rutaestacion` hacia `meta` (si aplica). Sirve para desechar planes viejos de Dijkstra que saltan paradas. */
+        let pasoPublicado: number | null = null;
+        if (!estado.soloGrafoGlobal && estado.idRuta != null) {
+          pasoPublicado = await siguientePasoRecorridoLinea(
             estado.origen,
-            estado.destinoFinalViaje
+            meta,
+            estado.idRuta
           );
+        }
+
+        let planSync = this.sincronizarPlanConOrigen(estado.planRuta, estado.origen);
+        let siguiente: number | null = null;
+
+        if (planSync && planSync.length >= 2) {
+          const cand = planSync[1]!;
+          const bloqueadoCand = await arcoEstaBloqueadoActivo(estado.origen, cand, ahoraTick);
+          const aristasOrigenPlan = grafo[estado.origen] ?? grafo[Number(estado.origen)] ?? [];
+          const enGrafo = aristasOrigenPlan.some(a => a.destino === cand);
+          if (!bloqueadoCand && enGrafo) {
+            let usarEstePlan = true;
+            if (!estado.soloGrafoGlobal && estado.idRuta != null && pasoPublicado != null) {
+              const bloqueadoPub = await arcoEstaBloqueadoActivo(
+                estado.origen,
+                pasoPublicado,
+                ahoraTick
+              );
+              const aristasPub = grafo[estado.origen] ?? grafo[Number(estado.origen)] ?? [];
+              const enGrafoPub = aristasPub.some(a => a.destino === pasoPublicado);
+              const sePuedeSeguirLaLineaAhora = !bloqueadoPub && enGrafoPub;
+              if (sePuedeSeguirLaLineaAhora && cand !== pasoPublicado) {
+                usarEstePlan = false;
+              }
+            }
+            if (usarEstePlan) {
+              siguiente = cand;
+              estado.planRuta = planSync;
+            } else {
+              planSync = undefined;
+              estado.planRuta = undefined;
+            }
+          } else {
+            planSync = undefined;
+            estado.planRuta = undefined;
+          }
+        }
+
+        /**
+         * Sin desvío forzado: la siguiente parada debe ser la del orden publicado (`rutaestacion`),
+         * no el segundo nodo de Dijkstra (el grafo puede tener atajos A→C que saltan B).
+         */
+        let pasoLineaPreferidoObstaculizado = false;
+        if (siguiente == null && !estado.soloGrafoGlobal && estado.idRuta != null) {
+          const pasoLinea = pasoPublicado;
           if (pasoLinea != null) {
-            const aristas = grafo[estado.origen] ?? grafo[Number(estado.origen)] ?? [];
-            if (aristas.some(a => a.destino === pasoLinea)) {
+            const bloqueadoPaso = await arcoEstaBloqueadoActivo(
+              estado.origen,
+              pasoLinea,
+              ahoraTick
+            );
+            const aristasLinea = grafo[estado.origen] ?? grafo[Number(estado.origen)] ?? [];
+            const enGrafoLinea = aristasLinea.some(a => a.destino === pasoLinea);
+            if (!bloqueadoPaso && enGrafoLinea) {
               siguiente = pasoLinea;
+              const planLinea = await caminoCompletoPorRecorridoPublicado(
+                estado.origen,
+                meta,
+                estado.idRuta,
+                ahoraTick,
+                grafo
+              );
+              estado.planRuta = planLinea ?? undefined;
+            } else {
+              pasoLineaPreferidoObstaculizado = true;
             }
           }
         }
+
         if (siguiente == null) {
-          if (!resultado || !resultado.camino[1]) {
-            batchAcciones.push(prisma.trenes.update({ 
-              where: { idTren: estado.trenId }, 
-              data: { Estado: "STOPPED", VelocidadKmh: 0 } 
+          if (!resultado?.camino?.length || resultado.camino.length < 2) {
+            batchAcciones.push(prisma.trenes.update({
+              where: { idTren: estado.trenId },
+              data: { Estado: 'STOPPED', VelocidadKmh: 0 }
             }));
             this.estados.delete(estado.trenId);
             continue;
           }
-          siguiente = resultado.camino[1];
+          const nuevoPlan = resultado.camino;
+          estado.planRuta = nuevoPlan;
+          siguiente = nuevoPlan[1]!;
+          /**
+           * Si el paso publicado existía pero no se pudo usar (bloqueo / sin arista), Dijkstra es desvío:
+           * mantener soloGrafoGlobal para no alternar cada estación entre “línea” y grafo (bucle con eventos).
+           */
+          if (pasoLineaPreferidoObstaculizado) {
+            estado.soloGrafoGlobal = true;
+          }
+        }
+
+        if (await arcoEstaBloqueadoActivo(estado.origen, siguiente, ahoraTick)) {
+          invalidarCachesEstaciones();
+          const recal = await encontrarCamino(estado.origen, meta, { forzarGrafoFresco: true });
+          resultado = recal.resultado;
+          grafo = recal.grafo;
+          if (!resultado?.camino?.[1]) {
+            siguiente = null;
+          } else {
+            siguiente = resultado.camino[1];
+            estado.planRuta = resultado.camino;
+          }
+        }
+
+        if (siguiente == null) {
+          batchAcciones.push(
+            prisma.trenes.update({
+              where: { idTren: estado.trenId },
+              data: { Estado: 'STOPPED', VelocidadKmh: 0 }
+            })
+          );
+          this.estados.delete(estado.trenId);
+          continue;
         }
 
         const aristasOrigen = grafo[estado.origen] ?? grafo[Number(estado.origen)] ?? [];
@@ -404,6 +560,34 @@ export class SimuladorTick {
         } else if (estado.modo === 'inverso' && estado.fase === 'acercar' && estado.origen === estado.ultimaRuta) {
           estado.fase = 'principal';
         }
+        estado.planRuta = this.sincronizarPlanConOrigen(estado.planRuta, estado.origen);
+        if (estado.planRuta?.length === 1) {
+          estado.planRuta = undefined;
+        }
+
+        /**
+         * Quitar soloGrafoGlobal solo cuando el **siguiente** tramo del orden publicado ya no está bloqueado.
+         * `caminoCompletoPorRecorridoPublicado` era demasiado laxo (p. ej. reabría la línea aunque el primer
+         * paso siguiera cortado en otro criterio) y reintroducía el bucle bloqueo ↔ Dijkstra.
+         */
+        if (estado.soloGrafoGlobal) {
+          const metaLlegada = this.metaActualCamino(estado);
+          if (estado.idRuta != null) {
+            const pasoNatural = await siguientePasoRecorridoLinea(
+              estado.origen,
+              metaLlegada,
+              estado.idRuta
+            );
+            if (
+              pasoNatural == null ||
+              !(await arcoEstaBloqueadoActivo(estado.origen, pasoNatural, ahoraTick))
+            ) {
+              estado.soloGrafoGlobal = false;
+            }
+          } else {
+            estado.soloGrafoGlobal = false;
+          }
+        }
       }
     }
 
@@ -414,6 +598,48 @@ export class SimuladorTick {
 
   public eliminarTrenDeMemoria(trenId: number) {
     this.estados.delete(trenId);
+  }
+
+  /**
+   * Tras crear/editar/borrar un evento que bloquea tramos: los trenes que ya estaban en ese arco
+   * vuelven a la estación de origen del tramo (misma lógica que CASO A), sin esperar al tick de 1 s.
+   */
+  async reaccionarABloqueosTrasCambioEventos() {
+    const ahoraTick = new Date();
+    const batchAcciones: any[] = [];
+    for (const estado of this.estados.values()) {
+      if (!estado.siguiente) continue;
+      const obstruido = await arcoEstaBloqueadoActivo(estado.origen, estado.siguiente, ahoraTick);
+      if (!obstruido) continue;
+      console.log(
+        `⛔ (post-evento) Tren ${estado.trenId}: tramo bloqueado ${estado.origen}→${estado.siguiente}; vuelve a estación`
+      );
+      estado.soloGrafoGlobal = true;
+      estado.planRuta = undefined;
+      const coords = this.estacionesCache.get(estado.origen);
+      estado.siguiente = undefined;
+      estado.progreso = 0;
+      estado.distanciaTramo = undefined;
+      estado.tiempoTotalTramoMs = 0;
+      estado.tiempoRestanteMs = 0;
+      if (coords) {
+        batchAcciones.push(
+          prisma.posiciontren_actual.update({
+            where: { idTren: estado.trenId },
+            data: {
+              lat: String(coords.lat),
+              lon: String(coords.lon),
+              progreso: 0,
+              siguienteEstacionId: null,
+              estacionActualId: estado.origen
+            }
+          })
+        );
+      }
+    }
+    if (batchAcciones.length > 0) {
+      await Promise.allSettled(batchAcciones);
+    }
   }
 
   public getEstado() {

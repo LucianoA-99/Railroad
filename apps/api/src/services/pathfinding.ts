@@ -11,7 +11,8 @@ type Grafo = Record<number, { destino: number; distancia: number }[]>;
 
 let grafoCache: Grafo | null = null;
 let cacheTimestamp = 0;
-const CACHE_TTL = 5000;
+/** Simulación puede forzar reconstrucción; valor por defecto bajo para no ocultar bloqueos por eventos. */
+const CACHE_TTL = 800;
 
 const estacionesCache = new Map<number, any>();
 
@@ -90,6 +91,92 @@ async function reservarTramo(origen: number, destino: number, duracionMs: number
   }
 }
 
+/** Par de estaciones sin orientación (mismo tramo físico en ambos sentidos). */
+function parCanonicoEstaciones(a: number, b: number): string {
+  return a < b ? `${a}-${b}` : `${b}-${a}`;
+}
+
+function eventoActivoEnFecha(e: { fechainicio: Date; fechafin: Date | null }, now: Date): boolean {
+  return e.fechainicio <= now && (!e.fechafin || e.fechafin >= now);
+}
+
+/**
+ * Indica si el arco origen↔destino tiene un evento activo con `bloqueaPaso` (cualquier `tramoruta` del par).
+ * Consulta la DB directamente: no depende de la caché del grafo (evita que un tren entre a un tramo recién bloqueado).
+ */
+export async function arcoEstaBloqueadoActivo(
+  idOrigen: number,
+  idDestino: number,
+  ahora: Date = new Date()
+): Promise<boolean> {
+  const tramos = await prisma.tramoruta.findMany({
+    where: {
+      OR: [
+        { idEstacionInicio: idOrigen, idEstacionFin: idDestino },
+        { idEstacionInicio: idDestino, idEstacionFin: idOrigen }
+      ]
+    },
+    include: { eventotramo: { include: { eventos: true } } }
+  });
+  for (const tr of tramos) {
+    for (const et of tr.eventotramo) {
+      if (!et.bloqueaPaso) continue;
+      if (!eventoActivoEnFecha(et.eventos, ahora)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+function tieneAristaEnGrafo(grafo: Grafo, a: number, b: number): boolean {
+  const lista = grafo[a] ?? grafo[Number(a)];
+  if (!lista) return false;
+  return lista.some(e => e.destino === b);
+}
+
+/**
+ * Camino completo siguiendo solo el orden publicado de `rutaestacion` entre origen y meta (misma ruta).
+ * null si no están en la misma línea, falta arista en el grafo o algún tramo consecutivo está bloqueado.
+ */
+export async function caminoCompletoPorRecorridoPublicado(
+  origenId: number,
+  metaId: number,
+  idRuta: number | null,
+  ahora: Date,
+  grafo: Grafo
+): Promise<number[] | null> {
+  if (origenId === metaId) return [origenId];
+  if (idRuta == null || Number.isNaN(Number(idRuta))) return null;
+
+  const r = await prisma.rutas.findUnique({
+    where: { idRutas: idRuta },
+    include: { rutaestacion: { orderBy: { Orden: 'asc' } } }
+  });
+  if (!r || r.rutaestacion.length === 0) return null;
+
+  const ids = r.rutaestacion.map(re => re.idEstacion);
+  const io = ids.indexOf(origenId);
+  const im = ids.indexOf(metaId);
+  if (io === -1 || im === -1) return null;
+
+  const seg: number[] = [];
+  if (io < im) {
+    for (let i = io; i <= im; i++) seg.push(ids[i]!);
+  } else if (io > im) {
+    for (let i = io; i >= im; i--) seg.push(ids[i]!);
+  } else {
+    return [origenId];
+  }
+
+  for (let i = 0; i < seg.length - 1; i++) {
+    const a = seg[i]!;
+    const b = seg[i + 1]!;
+    if (await arcoEstaBloqueadoActivo(a, b, ahora)) return null;
+    if (!tieneAristaEnGrafo(grafo, a, b)) return null;
+  }
+  return seg;
+}
+
 async function construirGrafo(): Promise<Grafo> {
   const now = new Date();
 
@@ -101,32 +188,37 @@ async function construirGrafo(): Promise<Grafo> {
     }
   });
 
+  /**
+   * Si **cualquier** `tramoruta` entre el mismo par de estaciones tiene un evento activo con
+   * `bloqueaPaso`, el tramo físico queda cerrado. Antes solo mirábamos fila a fila: otra ruta
+   * duplicaba el arco sin evento y el tren seguía “como si nada”.
+   */
+  const paresBloqueados = new Set<string>();
+  for (const tramo of tramos) {
+    for (const et of tramo.eventotramo) {
+      const e = et.eventos;
+      if (!eventoActivoEnFecha(e, now)) continue;
+      if (et.bloqueaPaso) {
+        paresBloqueados.add(parCanonicoEstaciones(tramo.idEstacionInicio, tramo.idEstacionFin));
+        break;
+      }
+    }
+  }
+
   const grafo: Grafo = {};
 
   for (const tramo of tramos) {
-    let bloqueado = false;
-    let factor = 1;
+    const par = parCanonicoEstaciones(tramo.idEstacionInicio, tramo.idEstacionFin);
+    if (paresBloqueados.has(par)) continue;
 
+    let factor = 1;
     for (const et of tramo.eventotramo) {
       const e = et.eventos;
-
-      const activo =
-        e.fechainicio <= now &&
-        (!e.fechafin || e.fechafin >= now);
-
-      if (!activo) continue;
-
-      if (et.bloqueaPaso) {
-        bloqueado = true;
-        break;
-      }
-
+      if (!eventoActivoEnFecha(e, now)) continue;
       if (e.factorRetraso) {
         factor *= e.factorRetraso.toNumber();
       }
     }
-
-    if (bloqueado) continue;
 
     const dist = Number(tramo.distancia_km) * factor;
 
@@ -138,7 +230,6 @@ async function construirGrafo(): Promise<Grafo> {
       distancia: dist
     });
 
-    // Arista inversa: mismo tramo físico permite circular en ambos sentidos.
     if (!grafo[tramo.idEstacionFin]) {
       grafo[tramo.idEstacionFin] = [];
     }
@@ -300,7 +391,15 @@ export async function simularViajeConRecalculo(
   });
 }
 */
-export async function encontrarCamino(origenId: number, destinoId: number) {
+export async function encontrarCamino(
+  origenId: number,
+  destinoId: number,
+  opciones?: { forzarGrafoFresco?: boolean }
+) {
+  if (opciones?.forzarGrafoFresco) {
+    grafoCache = null;
+    cacheTimestamp = 0;
+  }
   const grafo = await obtenerGrafo();
   const resultado = dijkstra(grafo, origenId, destinoId);
 
@@ -311,9 +410,36 @@ export async function encontrarCamino(origenId: number, destinoId: number) {
  * Si origen y destino figuran en el mismo orden de `rutaestacion`, devuelve la siguiente
  * parada hacia el destino por ese recorrido publicado. Así el tren no toma un atajo en el
  * grafo que salta estaciones intermedias de la línea.
+ *
+ * @param idRutaFiltro Si se indica (p. ej. la ruta del `trenruta` activo), solo se usa ese orden.
+ *        Si no, se conserva el comportamiento anterior (primera ruta en la DB que contenga ambas paradas)
+ *        y puede elegir mal con varias rutas que comparten estaciones.
  */
-export async function siguientePasoRecorridoLinea(origenId: number, destinoId: number): Promise<number | null> {
+export async function siguientePasoRecorridoLinea(
+  origenId: number,
+  destinoId: number,
+  idRutaFiltro?: number | null
+): Promise<number | null> {
   if (origenId === destinoId) return null;
+
+  const pasoEnOrden = (ids: number[], io: number, jd: number): number | null => {
+    if (io < jd) return ids[io + 1]!;
+    if (io > jd) return ids[io - 1]!;
+    return null;
+  };
+
+  if (idRutaFiltro != null && !Number.isNaN(Number(idRutaFiltro))) {
+    const r = await prisma.rutas.findUnique({
+      where: { idRutas: idRutaFiltro },
+      include: { rutaestacion: { orderBy: { Orden: 'asc' } } }
+    });
+    if (!r || r.rutaestacion.length === 0) return null;
+    const ids = r.rutaestacion.map(re => re.idEstacion);
+    const io = ids.indexOf(origenId);
+    const jd = ids.indexOf(destinoId);
+    if (io === -1 || jd === -1) return null;
+    return pasoEnOrden(ids, io, jd);
+  }
 
   const rutas = await prisma.rutas.findMany({
     include: {
@@ -326,8 +452,8 @@ export async function siguientePasoRecorridoLinea(origenId: number, destinoId: n
     const io = ids.indexOf(origenId);
     const jd = ids.indexOf(destinoId);
     if (io === -1 || jd === -1) continue;
-    if (io < jd) return ids[io + 1];
-    if (io > jd) return ids[io - 1];
+    if (io < jd) return ids[io + 1]!;
+    if (io > jd) return ids[io - 1]!;
   }
   return null;
 }
