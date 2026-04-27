@@ -13,11 +13,9 @@ router.get('/', checkRol([ROLES.ADMIN, ROLES.OBSERVADOR]), TrenesController.getC
 router.post('/', checkRol([ROLES.ADMIN]), TrenesController.create);
 router.delete('/:id', checkRol([ROLES.ADMIN]), TrenesController.delete);
 
-// El PATCH que estabas probando ahora requiere el header 'x-user-role': 'Admin'
 router.patch('/:id/estado', checkRol([ROLES.ADMIN]), TrenesController.updateEstado);
 router.patch('/:id', checkRol([ROLES.ADMIN]), TrenesController.update);
 
-// Despachar también es una acción crítica
 router.post('/despachar', checkRol([ROLES.ADMIN]), TrenesController.despachar);
 router.post(
   '/despachar-varios-hacia-destino',

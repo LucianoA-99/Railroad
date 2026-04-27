@@ -4,7 +4,7 @@ import {
   encontrarCamino,
   invalidarCachesEstaciones
 } from './pathfinding';
-import { calcularDistancia } from '../utils/geometria';
+import { calcularDistancia } from '../../../../packages/database/cjs/geoUtils';
 
 
 type ModoRecorrido = 'normal' | 'inverso' | 'directo';

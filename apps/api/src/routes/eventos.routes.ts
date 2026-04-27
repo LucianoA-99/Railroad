@@ -13,4 +13,3 @@ router.delete('/:id', checkRol([ROLES.ADMIN]), EventosController.delete);
 
 export default router;
 
-//check

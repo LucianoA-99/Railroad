@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import type { Prisma } from '../../../../packages/database/generated/prisma';
 import { prisma } from '../lib/prisma';
-import { calcularDistancia } from '../utils/geometria';
+import { calcularDistancia } from '../../../../packages/database/cjs/geoUtils';
 import { simulacionService } from '../services/simuladorTick.instance';
 import { invalidarCachesEstaciones } from '../services/pathfinding';
 

@@ -308,89 +308,7 @@ function dijkstra(grafo: Grafo, origen: number, destino: number) {
 
   return { camino };
 }
-/*
-export async function simularViajeConRecalculo(
-  trenId: number,
-  origen: number,
-  destino: number,
-  velocidad: number
-) {
 
-  let actual = origen;
-
-  while (actual !== destino) {
-
-    const continuar = await esperarSiPausado(trenId);
-    if (!continuar) return;
-
-    const grafo = await obtenerGrafo();
-    const res = dijkstra(grafo, actual, destino);
-
-    if (!res) return;
-
-    const siguiente = res.camino[1];
-    if (!siguiente) return;
-
-    if (await estaTramoOcupado(actual, siguiente)) {
-      await delay(1000);
-      continue;
-    }
-
-    const tramo = (grafo[actual] || []).find(v => v.destino === siguiente);
-    if (!tramo) return;
-
-    const tiempoMs = (tramo.distancia / velocidad) * 3600000;
-
-    const ok = await reservarTramo(actual, siguiente, tiempoMs);
-    if (!ok) continue;
-
-    const estA = await getEstacion(actual);
-    const estB = await getEstacion(siguiente);
-    if (!estA || !estB) return;
-
-    let elapsed = 0;
-    const TICK = 1000;
-
-    while (elapsed < tiempoMs) {
-
-      const continuar = await esperarSiPausado(trenId);
-      if (!continuar) return;
-
-      const t = elapsed / tiempoMs;
-      const pos = interpolar(estA, estB, t);
-
-      await prisma.posiciontren_actual.upsert({
-        where: { idTren: trenId },
-        update: {
-          lat: pos.lat,
-          lon: pos.lon,
-          progreso: t,
-          estacionActualId: actual,
-          siguienteEstacionId: siguiente
-        },
-        create: {
-          idTren: trenId,
-          lat: pos.lat,
-          lon: pos.lon,
-          progreso: t,
-          estacionActualId: actual,
-          siguienteEstacionId: siguiente
-        }
-      });
-
-      await delay(TICK);
-      elapsed += TICK;
-    }
-
-    actual = siguiente;
-  }
-
-  await prisma.trenes.update({
-    where: { idTren: trenId },
-    data: { Estado: "STOPPED" }
-  });
-}
-*/
 function clonarGrafo(grafo: Grafo): Grafo {
   const out: Grafo = {};
   for (const k of Object.keys(grafo)) {
@@ -417,8 +335,7 @@ export async function encontrarCamino(
   destinoId: number,
   opciones?: {
     forzarGrafoFresco?: boolean;
-    /** Evita reelegir el mismo primer salto (p. ej. tramo bloqueado que aún figura en el grafo). */
-    evitarPrimeraArista?: { desde: number; hasta: number };
+      evitarPrimeraArista?: { desde: number; hasta: number };
   }
 ) {
   if (opciones?.forzarGrafoFresco) {
@@ -493,18 +410,3 @@ export async function siguientePasoRecorridoLinea(
     if (io > jd) return ids[io - 1]!;
   }
   return null;
-}
-
-/*
-Dijkstra
-Este algoritmo encuentra el camino de menor distancia entre dos estaciones dentro de una red
-Funcionamiento:
-1. Se inicializa la distancia a todas las estaciones como infinito, excepto el origen (0)
-2. Se recorren las conexiones (tramos) disponibles.
-3. En cada paso, se selecciona la estación no visitada con menor distancia acumulada
-4. Se evaluan sus conexiones:
-   - si pasar por esa estación reduce la distancia hacia otra, se actualiza
-5. Se repite hasta llegar al destino o no haber más caminos posibles
-6. Finalmente, se reconstruye el camino óptimo usando los nodos previos.
-
-*/

@@ -17,7 +17,7 @@ router.get('/:id', checkRol([ROLES.ADMIN]), UsuariosController.getById);
 router.post('/', checkRol([ROLES.ADMIN]), UsuariosController.create);
 router.patch('/:id', checkRol([ROLES.ADMIN]), UsuariosController.update);
 
-// Nota: El controlador implementa un borrado lógico (pone activo: false)
+
 router.delete('/:id', checkRol([ROLES.ADMIN]), UsuariosController.delete);
 
 export default router;

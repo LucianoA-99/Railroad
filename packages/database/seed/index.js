@@ -9,7 +9,7 @@ const client_1 = require("../generated/prisma/client");
 const Estaciondata_json_1 = __importDefault(require("./estacionData.json"));
 const rutaData_json_1 = __importDefault(require("./rutaData.json"));
 const recorridosData_json_1 = __importDefault(require("./recorridosData.json"));
-const geoUtils_1 = require("./geoUtils");
+const geoUtils_1 = require("../cjs/geoUtils");
 const adapter = new adapter_mariadb_1.PrismaMariaDb(process.env.DATABASE_URL);
 const prisma = new client_1.PrismaClient({ adapter });
 async function main() {
@@ -80,7 +80,7 @@ async function main() {
                 },
             });
             if (estacionPrevia) {
-                const distancia = (0, geoUtils_1.calcularDistanciaHaversine)(Number(estacionPrevia.lat), Number(estacionPrevia.lon), Number(estacion.lat), Number(estacion.lon));
+                const distancia = (0, geoUtils_1.calcularDistancia)(Number(estacionPrevia.lat), Number(estacionPrevia.lon), Number(estacion.lat), Number(estacion.lon));
                 await prisma.tramoruta.create({
                     data: {
                         idRuta: ruta.idRutas,

@@ -4,7 +4,7 @@ import { Prisma, PrismaClient } from '../generated/prisma/client'
 import estacionesData from './estacionData.json';
 import rutaData from './rutaData.json';
 import recorridosData from './recorridosData.json';
-import { calcularDistanciaHaversine } from './geoUtils';
+import { calcularDistancia } from '../src/geoUtils';
 
 const adapter = new PrismaMariaDb(process.env.DATABASE_URL!);
 const prisma = new PrismaClient({ adapter });
@@ -90,7 +90,7 @@ async function main() {
     });
 
     if (estacionPrevia) {
-      const distancia = calcularDistanciaHaversine(
+      const distancia = calcularDistancia(
         Number(estacionPrevia.lat),
         Number(estacionPrevia.lon),
         Number(estacion.lat),

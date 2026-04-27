@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import type { Prisma } from '../../../../packages/database/generated/prisma';
 import { prisma } from '../lib/prisma';
 import { simulacionService } from '../services/simuladorTick.instance';
-import { calcularDistancia } from '../utils/geometria';
+import { calcularDistancia } from '../../../../packages/database/cjs/geoUtils';
 
 /** Si el tren está a menos de esto del punto destino (km), se considera “ya en destino” aunque `estacionActualId` esté mal cargado. */
 const UMBRAL_KM_YA_EN_DESTINO = 0.75;
