@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { requestMapaRefetch } from '../utils/mapRefetch';
+import { ConfirmDialog } from './ConfirmDialog';
+import { FormFeedbackBanner } from './FormFeedbackBanner';
 
 interface EstacionCatalogo {
   idEstacion: number;
@@ -25,6 +27,8 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
   const [nombre, setNombre] = useState('');
   const [ordenIds, setOrdenIds] = useState<number[]>([]);
   const [idParaAgregar, setIdParaAgregar] = useState<number | ''>('');
+  const [formFeedback, setFormFeedback] = useState<{ variant: 'error' | 'success'; text: string } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const API_RUTAS = 'http://localhost:3000/api/rutas';
   const API_EST = 'http://localhost:3000/api/estaciones';
@@ -62,6 +66,7 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
   }, [isOpen]);
 
   const resetForm = () => {
+    setFormFeedback(null);
     setEditItem(null);
     setNombre('');
     setOrdenIds([]);
@@ -72,7 +77,7 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
     if (idParaAgregar === '') return;
     const id = Number(idParaAgregar);
     if (ordenIds.includes(id)) {
-      alert('Esa estación ya está en la lista');
+      setFormFeedback({ variant: 'error', text: 'Esa estación ya está en la lista.' });
       return;
     }
     setOrdenIds([...ordenIds, id]);
@@ -101,14 +106,18 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormFeedback(null);
     if (!nombre.trim()) {
-      alert('El nombre de la ruta es obligatorio');
+      setFormFeedback({ variant: 'error', text: 'El nombre de la ruta es obligatorio.' });
       return;
     }
 
     const tieneRecorrido = ordenIds.length > 0;
     if (tieneRecorrido && ordenIds.length < 2) {
-      alert('Si armás el recorrido, necesitás al menos 2 estaciones');
+      setFormFeedback({
+        variant: 'error',
+        text: 'Si armás el recorrido, necesitás al menos 2 estaciones.',
+      });
       return;
     }
 
@@ -134,31 +143,35 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
         resetForm();
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        alert(err.error || 'Error en la operación');
+        setFormFeedback({ variant: 'error', text: err.error || 'Error en la operación.' });
       }
     } catch (error) {
       console.error('Error al guardar ruta:', error);
-      alert('No se pudo guardar la ruta.');
+      setFormFeedback({ variant: 'error', text: 'No se pudo guardar la ruta.' });
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('¿Eliminar esta ruta?')) return;
+  const ejecutarDeleteRuta = async () => {
+    if (confirmDeleteId == null) return;
+    const id = confirmDeleteId;
+    setConfirmDeleteId(null);
     try {
       const res = await fetch(`${API_RUTAS}/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
         const err = (await res.json()) as { error?: string };
-        alert(err.error || 'No se pudo eliminar');
+        setFormFeedback({ variant: 'error', text: err.error || 'No se pudo eliminar.' });
         return;
       }
       await fetchTodo();
       requestMapaRefetch();
     } catch (error) {
       console.error('Error al eliminar:', error);
+      setFormFeedback({ variant: 'error', text: 'Error de red al eliminar la ruta.' });
     }
   };
 
   const iniciarEdicion = (r: RutaRow) => {
+    setFormFeedback(null);
     setEditItem(r);
     setNombre(r.NombreRuta);
     setOrdenIds(r.estaciones.sort((a, b) => a.Orden - b.Orden).map(e => e.idEstacion));
@@ -168,24 +181,46 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" style={styles.overlay}>
-      <div className="modal-content" style={styles.modal}>
-        <div style={styles.header}>
-          <h2>Gestión de Rutas (Admin)</h2>
-          <button type="button" onClick={onClose} style={styles.closeBtn}>
-            &times;
-          </button>
-        </div>
+    <>
+      <ConfirmDialog
+        isOpen={confirmDeleteId !== null}
+        title="Eliminar ruta"
+        message="¿Eliminar esta ruta? Verificá que no esté en uso por trenes o eventos."
+        confirmLabel="Eliminar"
+        cancelLabel="Cancelar"
+        danger
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => void ejecutarDeleteRuta()}
+        data-testid="modal-rutas-confirm-delete"
+      />
+      <div className="modal-overlay" style={styles.overlay} data-testid="modal-rutas-overlay">
+        <div className="modal-content" style={styles.modal} data-testid="modal-rutas">
+          <div style={styles.header}>
+            <h2>Gestión de Rutas (Admin)</h2>
+            <button type="button" onClick={onClose} style={styles.closeBtn} data-testid="modal-rutas-close">
+              &times;
+            </button>
+          </div>
 
-        <form onSubmit={handleSubmit} style={styles.form}>
+          {formFeedback && (
+            <FormFeedbackBanner
+              variant={formFeedback.variant}
+              message={formFeedback.text}
+              onDismiss={() => setFormFeedback(null)}
+              data-testid="modal-rutas-feedback"
+            />
+          )}
+
+          <form onSubmit={handleSubmit} style={styles.form} data-testid="modal-rutas-form">
           <input
             placeholder="Nombre de la ruta"
             value={nombre}
             onChange={e => setNombre(e.target.value)}
             required
+            data-testid="modal-rutas-input-nombre"
           />
 
-          <div style={styles.recorridoBox}>
+          <div style={styles.recorridoBox} data-testid="modal-rutas-recorrido">
             <strong>Recorrido (orden)</strong>
             <p style={styles.hint}>
               Opcional al crear: podés guardar solo el nombre y editar después. Si agregás estaciones,
@@ -197,6 +232,7 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
                 onChange={e =>
                   setIdParaAgregar(e.target.value === '' ? '' : Number(e.target.value))
                 }
+                data-testid="modal-rutas-select-estacion-agregar"
               >
                 <option value="">Elegir estación…</option>
                 {catalogoEstaciones.map(es => (
@@ -205,24 +241,29 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
                   </option>
                 ))}
               </select>
-              <button type="button" onClick={agregarEstacion}>
+              <button type="button" onClick={agregarEstacion} data-testid="modal-rutas-btn-agregar-estacion">
                 Agregar al final
               </button>
             </div>
-            <ol style={styles.ordenList}>
+            <ol style={styles.ordenList} data-testid="modal-rutas-orden-list">
               {ordenIds.map((id, idx) => (
-                <li key={`${id}-${idx}`} style={styles.ordenItem}>
+                <li key={`${id}-${idx}`} style={styles.ordenItem} data-testid={`modal-rutas-orden-item-${idx}`}>
                   <span>
                     {idx + 1}. {nombreEstacion(id)}
                   </span>
                   <span>
-                    <button type="button" onClick={() => subir(idx)}>
+                    <button type="button" onClick={() => subir(idx)} data-testid={`modal-rutas-btn-subir-${idx}`}>
                       ↑
                     </button>
-                    <button type="button" onClick={() => bajar(idx)}>
+                    <button type="button" onClick={() => bajar(idx)} data-testid={`modal-rutas-btn-bajar-${idx}`}>
                       ↓
                     </button>
-                    <button type="button" onClick={() => quitar(idx)} style={styles.quitarBtn}>
+                    <button
+                      type="button"
+                      onClick={() => quitar(idx)}
+                      style={styles.quitarBtn}
+                      data-testid={`modal-rutas-btn-quitar-${idx}`}
+                    >
                       Quitar
                     </button>
                   </span>
@@ -231,21 +272,21 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
             </ol>
           </div>
 
-          <button type="submit" style={styles.saveBtn}>
+          <button type="submit" style={styles.saveBtn} data-testid="modal-rutas-submit">
             {editItem ? 'Actualizar ruta' : 'Crear ruta'}
           </button>
           {editItem && (
-            <button type="button" onClick={resetForm}>
+            <button type="button" onClick={resetForm} data-testid="modal-rutas-cancel-edit">
               Cancelar edición
             </button>
           )}
         </form>
 
-        <div style={styles.listContainer}>
+        <div style={styles.listContainer} data-testid="modal-rutas-list">
           {loading ? (
-            <p>Cargando...</p>
+            <p data-testid="modal-rutas-loading">Cargando...</p>
           ) : (
-            <table style={styles.table}>
+            <table style={styles.table} data-testid="modal-rutas-table">
               <thead>
                 <tr>
                   <th>Nombre</th>
@@ -255,7 +296,7 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
               </thead>
               <tbody>
                 {rutas.map(r => (
-                  <tr key={r.idRutas}>
+                  <tr key={r.idRutas} data-testid={`modal-rutas-row-${r.idRutas}`}>
                     <td>{r.NombreRuta}</td>
                     <td style={styles.recorridoCell}>
                       {r.estaciones.length === 0
@@ -266,13 +307,14 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
                             .join(' → ')}
                     </td>
                     <td>
-                      <button type="button" onClick={() => iniciarEdicion(r)}>
+                      <button type="button" onClick={() => iniciarEdicion(r)} data-testid={`modal-rutas-btn-edit-${r.idRutas}`}>
                         Editar
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(r.idRutas)}
+                        onClick={() => setConfirmDeleteId(r.idRutas)}
                         style={styles.deleteBtn}
+                        data-testid={`modal-rutas-btn-delete-${r.idRutas}`}
                       >
                         Eliminar
                       </button>
@@ -285,6 +327,7 @@ export const RutasManagementModal: React.FC<RutasManagementModalProps> = ({ isOp
         </div>
       </div>
     </div>
+    </>
   );
 };
 
@@ -299,7 +342,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 1000
+    zIndex: 1100
   },
   modal: {
     backgroundColor: '#fff',

@@ -72,7 +72,13 @@ export class AuthController {
 
   static async forgotPassword(req: Request, res: Response) {
     try {
-      const { email } = req.body;
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+      if (!email) {
+        return res.status(400).json({ error: 'El correo electrónico es obligatorio' });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: 'El correo electrónico no es válido' });
+      }
       const nuevaPassword = generarPasswordAleatoria();
       const nuevoHash = await bcrypt.hash(nuevaPassword, 10);
       

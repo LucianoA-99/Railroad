@@ -156,12 +156,27 @@ export default function MapaTrenes() {
     return () => clearInterval(interval);
   }, []);
 
-  if (loading) return <div style={{ padding: '20px' }}>Cargando Red Ferroviaria...</div>;
+  if (loading) {
+    return (
+      <div style={{ padding: '20px' }} data-testid="mapa-loading">
+        Cargando Red Ferroviaria...
+      </div>
+    );
+  }
 
   return (
-    <div style={{ height: '100vh', width: '100%', background: '#aad3df', position: 'relative' }}>
+    <div
+      style={{ height: '100vh', width: '100%', background: '#aad3df', position: 'relative' }}
+      data-testid="mapa-root"
+    >
       <ControlPanel />
-      <MapContainer center={[-32.8, -56.0]} zoom={7} minZoom={6} style={{ height: '100%', width: '100%' }}>
+      <MapContainer
+        center={[-32.8, -56.0]}
+        zoom={7}
+        minZoom={6}
+        style={{ height: '100%', width: '100%' }}
+        data-testid="mapa-leaflet-container"
+      >
         <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" />
         <ZoomHandler setZoomLevel={setZoomLevel} />
 

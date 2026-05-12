@@ -1,0 +1,41 @@
+services:
+  db-railroad:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-railroad}
+    ports:
+      - "${MARIADB_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  railroad-server:
+    build:
+      context: .
+      args:
+        RUN_API_TESTS: ${DOCKER_RUN_API_TESTS:-1}
+    ports:
+      - "${API_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD}@${MARIADB_HOST:-db-railroad}:3306/${MARIADB_DATABASE:-railroad}
+    depends_on:
+      db-railroad:
+        condition: service_healthy
+    command: ["sh", "/app/scripts/docker-start-api.sh"]
+
+  railroad-web:
+    build:
+      context: .
+      args:
+        RUN_API_TESTS: ${DOCKER_RUN_API_TESTS:-1}
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    command: ["sh", "-c", "cd apps/web && npm run dev -- --host 0.0.0.0"]

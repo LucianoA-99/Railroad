@@ -1,0 +1,139 @@
+name: CI Railroad
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Tests unitarios (API)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar tests unitarios
+        run: npm run test:unit
+
+  newman-api:
+    name: Newman (API en Docker)
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_RUN_API_TESTS: '0'
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Configurar entorno Docker
+        run: |
+          cp .env.example .env
+          sed -i 's/change-me/ci-test-password/g' .env
+
+      - name: Levantar stack con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Esperar a que la API responda
+        run: npx wait-on http://localhost:3000 -t 120000
+
+      - name: Ejecutar Newman
+        run: npm run test:newman
+
+      - name: Ver logs si algo falla
+        if: failure()
+        run: docker compose logs
+
+      - name: Apagar contenedores
+        if: always()
+        run: docker compose down -v
+
+  e2e:
+    name: E2E Playwright (Docker)
+    needs: newman-api
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_RUN_API_TESTS: '0'
+      E2E_BASE_URL: http://localhost:5173
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Configurar entorno Docker y credenciales E2E
+        run: |
+          cp .env.example .env
+          sed -i 's/change-me/ci-test-password/g' .env
+          mkdir -p apps/e2e/auth
+          printf '%s\n' '{"email":"admin@ejemplo.com","password":"TuPassword1!"}' > apps/e2e/auth/user.json
+
+      - name: Levantar stack con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Esperar a que la API y el front respondan
+        run: npx wait-on http://localhost:3000 http://localhost:5173 -t 120000
+
+      - name: Alta usuario admin para E2E
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST http://localhost:3000/api/usuarios \
+            -H 'Content-Type: application/json' \
+            -H 'x-user-role: Admin' \
+            -d '{"nombre":"Admin CI","email":"admin@ejemplo.com","password":"TuPassword1!","idRol":1}')
+          if [ "$status" != "201" ] && [ "$status" != "400" ]; then
+            echo "Alta admin devolvió HTTP $status"
+            exit 1
+          fi
+
+      - name: Instalar Chromium para Playwright
+        working-directory: apps/e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar E2E
+        run: npm run test:e2e:ci
+
+      - name: Subir reporte Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/e2e/playwright-report/
+          if-no-files-found: ignore
+
+      - name: Ver logs si algo falla
+        if: failure()
+        run: docker compose logs
+
+      - name: Apagar contenedores
+        if: always()
+        run: docker compose down -v

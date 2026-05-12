@@ -117,6 +117,9 @@ export class SimuladorTick {
             fechainicio: { lte: ahora },
             OR: [{ fechafin: null }, { fechafin: { gte: ahora } }]
           },
+          /** Sin orden, Prisma puede devolver cualquier fila activa → asignación incorrecta y tren fuera del sim. */
+          orderBy: [{ fechainicio: 'desc' }, { idTrenRuta: 'desc' }],
+          take: 1,
           include: {
             rutas: {
               include: { rutaestacion: { orderBy: { Orden: 'asc' } } }
@@ -291,6 +294,8 @@ export class SimuladorTick {
 
   async tick(deltaMs: number) {
     const batchAcciones: any[] = [];
+    /** Si el tren se saca de memoria antes de persistir STOP en DB, GET /trenes queda RUNNING sin `sim` (flaky). */
+    const evictTrasPersistirStop = new Set<number>();
 
     for (const estado of this.estados.values()) {
       const tren = await prisma.trenes.findUnique({
@@ -364,7 +369,7 @@ export class SimuladorTick {
               data: { Estado: 'STOPPED', VelocidadKmh: 0 }
             })
           );
-          this.estados.delete(estado.trenId);
+          evictTrasPersistirStop.add(estado.trenId);
           continue;
         }
         const aristasO = grafoMov[estado.origen] ?? grafoMov[Number(estado.origen)] ?? [];
@@ -431,7 +436,7 @@ export class SimuladorTick {
             where: { idTren: estado.trenId },
             data: { Estado: 'STOPPED', VelocidadKmh: 0 }
           }));
-          this.estados.delete(estado.trenId);
+          evictTrasPersistirStop.add(estado.trenId);
           continue;
         }
         estado.planRuta = resultado.camino;
@@ -461,7 +466,7 @@ export class SimuladorTick {
               data: { Estado: 'STOPPED', VelocidadKmh: 0 }
             })
           );
-          this.estados.delete(estado.trenId);
+          evictTrasPersistirStop.add(estado.trenId);
           continue;
         }
 
@@ -493,7 +498,7 @@ export class SimuladorTick {
               data: { Estado: 'STOPPED', VelocidadKmh: 0 }
             })
           );
-          this.estados.delete(estado.trenId);
+          evictTrasPersistirStop.add(estado.trenId);
           continue;
         }
       }
@@ -563,7 +568,14 @@ export class SimuladorTick {
     }
 
     if (batchAcciones.length > 0) {
-      await Promise.allSettled(batchAcciones);
+      try {
+        await prisma.$transaction(batchAcciones);
+        for (const id of evictTrasPersistirStop) {
+          this.estados.delete(id);
+        }
+      } catch (e) {
+        console.error('[SIM] Falló la persistencia del tick (se mantiene estado en RAM para reintentar):', e);
+      }
     }
   }
 

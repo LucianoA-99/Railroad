@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { ConfirmDialog } from './ConfirmDialog';
+import { FormFeedbackBanner } from './FormFeedbackBanner';
 
 interface EstacionOpt {
   idEstacion: number;
@@ -36,6 +38,8 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
   const [velocidad, setVelocidad] = useState('0');
   const [estado, setEstado] = useState<string>('STOPPED');
   const [idEstacionInicial, setIdEstacionInicial] = useState<number | ''>('');
+  const [formFeedback, setFormFeedback] = useState<{ variant: 'error' | 'success'; text: string } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const API_TRENES = 'http://localhost:3000/api/trenes';
   const API_EST = 'http://localhost:3000/api/estaciones';
@@ -66,6 +70,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
   }, [isOpen]);
 
   const resetForm = () => {
+    setFormFeedback(null);
     setEditItem(null);
     setNombre('');
     setVelocidad('0');
@@ -75,14 +80,15 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormFeedback(null);
     if (!nombre.trim()) {
-      alert('El nombre es obligatorio');
+      setFormFeedback({ variant: 'error', text: 'El nombre es obligatorio.' });
       return;
     }
 
     const v = Number(velocidad);
     if (Number.isNaN(v) || v < 0) {
-      alert('Velocidad inválida');
+      setFormFeedback({ variant: 'error', text: 'Velocidad inválida.' });
       return;
     }
 
@@ -102,11 +108,14 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
           resetForm();
         } else {
           const err = (await res.json()) as { error?: string };
-          alert(err.error || 'Error al actualizar');
+          setFormFeedback({ variant: 'error', text: err.error || 'Error al actualizar.' });
         }
       } catch (err) {
         console.error(err);
-        alert('No se pudo actualizar el tren (red o servidor). Revisá la consola.');
+        setFormFeedback({
+          variant: 'error',
+          text: 'No se pudo actualizar el tren (red o servidor). Revisá la consola.',
+        });
       }
       return;
     }
@@ -130,30 +139,34 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
         resetForm();
       } else {
         const err = (await res.json()) as { error?: string; details?: string };
-        alert(err.error || err.details || 'Error al crear');
+        setFormFeedback({ variant: 'error', text: err.error || err.details || 'Error al crear.' });
       }
     } catch (err) {
       console.error(err);
-      alert('No se pudo crear el tren.');
+      setFormFeedback({ variant: 'error', text: 'No se pudo crear el tren.' });
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('¿Eliminar este tren? (no debe estar en marcha ni con ruta activa)')) return;
+  const ejecutarDeleteTren = async () => {
+    if (confirmDeleteId == null) return;
+    const id = confirmDeleteId;
+    setConfirmDeleteId(null);
     try {
       const res = await fetch(`${API_TRENES}/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
         const err = (await res.json()) as { error?: string; detalle?: string };
-        alert(err.error || err.detalle || 'No se pudo eliminar');
+        setFormFeedback({ variant: 'error', text: err.error || err.detalle || 'No se pudo eliminar.' });
         return;
       }
       fetchTodo();
     } catch (e) {
       console.error(e);
+      setFormFeedback({ variant: 'error', text: 'Error de red al eliminar el tren.' });
     }
   };
 
   const iniciarEdicion = (t: TrenAdminRow) => {
+    setFormFeedback(null);
     setEditItem(t);
     setNombre(t.Nombre);
     setVelocidad(String(t.VelocidadKmh));
@@ -163,21 +176,43 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" style={styles.overlay}>
-      <div className="modal-content" style={styles.modal}>
-        <div style={styles.header}>
-          <h2>Gestión de Trenes (Admin)</h2>
-          <button type="button" onClick={onClose} style={styles.closeBtn}>
-            &times;
-          </button>
-        </div>
+    <>
+      <ConfirmDialog
+        isOpen={confirmDeleteId !== null}
+        title="Eliminar tren"
+        message="¿Eliminar este tren? No debe estar en marcha ni tener ruta activa."
+        confirmLabel="Eliminar"
+        cancelLabel="Cancelar"
+        danger
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => void ejecutarDeleteTren()}
+        data-testid="modal-trenes-confirm-delete"
+      />
+      <div className="modal-overlay" style={styles.overlay} data-testid="modal-trenes-overlay">
+        <div className="modal-content" style={styles.modal} data-testid="modal-trenes">
+          <div style={styles.header}>
+            <h2>Gestión de Trenes (Admin)</h2>
+            <button type="button" onClick={onClose} style={styles.closeBtn} data-testid="modal-trenes-close">
+              &times;
+            </button>
+          </div>
 
-        <form onSubmit={handleSubmit} style={styles.form}>
+          {formFeedback && (
+            <FormFeedbackBanner
+              variant={formFeedback.variant}
+              message={formFeedback.text}
+              onDismiss={() => setFormFeedback(null)}
+              data-testid="modal-trenes-feedback"
+            />
+          )}
+
+          <form onSubmit={handleSubmit} style={styles.form} data-testid="modal-trenes-form">
           <input
             placeholder="Nombre del tren"
             value={nombre}
             onChange={e => setNombre(e.target.value)}
             required
+            data-testid="modal-trenes-input-nombre"
           />
           <input
             placeholder="Velocidad (km/h)"
@@ -186,12 +221,13 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
             value={velocidad}
             onChange={e => setVelocidad(e.target.value)}
             required
+            data-testid="modal-trenes-input-velocidad"
           />
 
           {editItem ? (
             <label style={styles.labelRow}>
               Estado:{' '}
-              <select value={estado} onChange={e => setEstado(e.target.value)}>
+              <select value={estado} onChange={e => setEstado(e.target.value)} data-testid="modal-trenes-select-estado">
                 {ESTADOS.map(es => (
                   <option key={es} value={es}>
                     {es}
@@ -207,6 +243,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
                 onChange={e =>
                   setIdEstacionInicial(e.target.value === '' ? '' : Number(e.target.value))
                 }
+                data-testid="modal-trenes-select-estacion-inicial"
               >
                 <option value="">(Por defecto Montevideo)</option>
                 {estaciones.map(es => (
@@ -218,21 +255,21 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
             </label>
           )}
 
-          <button type="submit" style={styles.saveBtn}>
+          <button type="submit" style={styles.saveBtn} data-testid="modal-trenes-submit">
             {editItem ? 'Actualizar tren' : 'Crear tren'}
           </button>
           {editItem && (
-            <button type="button" onClick={resetForm}>
+            <button type="button" onClick={resetForm} data-testid="modal-trenes-cancel-edit">
               Cancelar edición
             </button>
           )}
         </form>
 
-        <div style={styles.listContainer}>
+        <div style={styles.listContainer} data-testid="modal-trenes-list">
           {loading ? (
-            <p>Cargando...</p>
+            <p data-testid="modal-trenes-loading">Cargando...</p>
           ) : (
-            <table style={styles.table}>
+            <table style={styles.table} data-testid="modal-trenes-table">
               <thead>
                 <tr>
                   <th>Id</th>
@@ -245,20 +282,21 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
               </thead>
               <tbody>
                 {trenes.map(t => (
-                  <tr key={t.idTren}>
+                  <tr key={t.idTren} data-testid={`modal-trenes-row-${t.idTren}`}>
                     <td>{t.idTren}</td>
                     <td>{t.Nombre}</td>
                     <td>{t.VelocidadKmh}</td>
                     <td>{t.Estado}</td>
                     <td style={styles.cellSmall}>{t.rutaActiva?.NombreRuta ?? '—'}</td>
                     <td>
-                      <button type="button" onClick={() => iniciarEdicion(t)}>
+                      <button type="button" onClick={() => iniciarEdicion(t)} data-testid={`modal-trenes-btn-edit-${t.idTren}`}>
                         Editar
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(t.idTren)}
+                        onClick={() => setConfirmDeleteId(t.idTren)}
                         style={styles.deleteBtn}
+                        data-testid={`modal-trenes-btn-delete-${t.idTren}`}
                       >
                         Eliminar
                       </button>
@@ -271,6 +309,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
         </div>
       </div>
     </div>
+    </>
   );
 };
 
@@ -285,7 +324,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 1000
+    zIndex: 1100
   },
   modal: {
     backgroundColor: '#fff',

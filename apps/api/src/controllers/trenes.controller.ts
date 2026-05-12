@@ -476,7 +476,6 @@ static async delete(req: Request, res: Response) {
 
 
     await prisma.$transaction([
-      prisma.posiciontren.deleteMany({ where: { idTren: trenId } }),
       prisma.posiciontren_actual.deleteMany({ where: { idTren: trenId } }),
       prisma.trenruta.deleteMany({ where: { idTren: trenId } }),
       prisma.trenes.delete({ where: { idTren: trenId } })
@@ -596,8 +595,8 @@ static async delete(req: Request, res: Response) {
           data: {
             idTren: trenId,
             estacionActualId: primera.idEstacion,
-            lat: primera.estaciones.lat,
-            lon: primera.estaciones.lon,
+            lat: Number(primera.estaciones.lat),
+            lon: Number(primera.estaciones.lon),
             progreso: 0,
             siguienteEstacionId: null
           }
@@ -613,8 +612,8 @@ static async delete(req: Request, res: Response) {
         create: {
           idTren: trenId,
           estacionActualId: primera.idEstacion,
-          lat: primera.estaciones.lat,
-          lon: primera.estaciones.lon,
+          lat: Number(primera.estaciones.lat),
+          lon: Number(primera.estaciones.lon),
           progreso: 0,
           siguienteEstacionId: null
         }
@@ -629,8 +628,8 @@ static async delete(req: Request, res: Response) {
         create: {
           idTren: trenId,
           estacionActualId: primera.idEstacion,
-          lat: primera.estaciones.lat,
-          lon: primera.estaciones.lon,
+          lat: Number(primera.estaciones.lat),
+          lon: Number(primera.estaciones.lon),
           progreso: 0,
           siguienteEstacionId: null
         }
@@ -711,8 +710,8 @@ static async delete(req: Request, res: Response) {
       let rutaId: number | null = null;
       if (rawRuta !== undefined && rawRuta !== null && String(rawRuta).trim() !== '') {
         const n = Number(rawRuta);
-        if (isNaN(n)) {
-          return res.status(400).json({ error: 'idRuta inválido' });
+        if (!Number.isFinite(n) || n < 1) {
+          return res.status(400).json({ error: 'idRuta inválido', details: 'Debe ser un id de ruta >= 1.' });
         }
         rutaId = n;
       }
@@ -813,8 +812,8 @@ static async delete(req: Request, res: Response) {
       let rutaId: number | null = null;
       if (rawRuta !== undefined && rawRuta !== null && String(rawRuta).trim() !== '') {
         const n = Number(rawRuta);
-        if (isNaN(n)) {
-          return res.status(400).json({ error: 'idRuta inválido' });
+        if (!Number.isFinite(n) || n < 1) {
+          return res.status(400).json({ error: 'idRuta inválido', details: 'Debe ser un id de ruta >= 1.' });
         }
         rutaId = n;
       }

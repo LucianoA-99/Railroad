@@ -14,9 +14,7 @@ export class servicioSimulacionTren {
   private interval: NodeJS.Timeout | null = null;
 
   public eliminarTrenDeMemoria(trenId: number) {
-    if (this.simulador) {
-      this.simulador.eliminarTrenDeMemoria(trenId);
-    }
+    this.simulador.eliminarTrenDeMemoria(trenId);
   }
 
   async iniciar() {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FormFeedbackBanner } from './FormFeedbackBanner';
 
 interface TrenOption {
   idTren: number;
@@ -36,6 +37,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
   const [estaciones, setEstaciones] = useState<EstacionOpt[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [formFeedback, setFormFeedback] = useState<{ variant: 'error' | 'success'; text: string } | null>(null);
 
   const [idTren, setIdTren] = useState<number | ''>('');
   const [idRuta, setIdRuta] = useState<number | ''>('');
@@ -70,13 +72,20 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
       setRutas(listaRutas);
       setEstaciones(listaEst);
       if (listaTrenes.length === 1) setIdTren(listaTrenes[0].idTren);
+      /**
+       * No auto-rellenar `idRuta` en la pestaña "Un tren": si el fetch termina tarde (p. ej. red lenta),
+       * pisaba un modo "hacia destino sin recorrido" y el POST mandaba `idRuta` + `haciaMontevideo`, con
+       * comportamiento distinto al esperado en E2E y en "solo Montevideo".
+       */
       if (listaRutas.length === 1) {
-        setIdRuta(listaRutas[0].idRutas);
         setIdRutaVarios(listaRutas[0].idRutas);
       }
     } catch (e) {
       console.error(e);
-      alert('Error al cargar datos. ¿API en marcha y sesión de admin?');
+      setFormFeedback({
+        variant: 'error',
+        text: 'Error al cargar datos. ¿API en marcha y sesión de admin?',
+      });
     } finally {
       setLoading(false);
     }
@@ -84,6 +93,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    setFormFeedback(null);
     setPestana('uno');
     setIdTren('');
     setIdRuta('');
@@ -101,19 +111,25 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
 
   const handleSubmitUno = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormFeedback(null);
     if (idTren === '') {
-      alert('Elegí un tren');
+      setFormFeedback({ variant: 'error', text: 'Elegí un tren.' });
       return;
     }
     if (modo !== 'hacia_destino' && idRuta === '') {
-      alert('Elegí una ruta (obligatoria en modo normal o inverso)');
+      setFormFeedback({
+        variant: 'error',
+        text: 'Elegí una ruta (obligatoria en modo normal o inverso).',
+      });
       return;
     }
 
     const body: Record<string, unknown> = {
       idTren: Number(idTren)
     };
-    if (modo !== 'hacia_destino' || idRuta !== '') {
+    if (modo === 'normal' || modo === 'inverso') {
+      body.idRuta = Number(idRuta);
+    } else if (idRuta !== '') {
       body.idRuta = Number(idRuta);
     }
 
@@ -128,7 +144,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
       body.sentidoInverso = false;
     } else if (modo === 'hacia_destino') {
       if (destinoHacia === '') {
-        alert('Elegí la estación de destino');
+        setFormFeedback({ variant: 'error', text: 'Elegí la estación de destino.' });
         return;
       }
       if (destinoHacia === 'auto') {
@@ -147,14 +163,17 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
       });
       const data = (await res.json()) as { message?: string; error?: string; details?: string; detalles?: unknown };
       if (!res.ok) {
-        alert(data.error || data.details || 'No se pudo despachar');
+        setFormFeedback({ variant: 'error', text: data.error || data.details || 'No se pudo despachar.' });
         return;
       }
-      alert(data.message || 'Listo');
-      onClose();
+      setFormFeedback({ variant: 'success', text: data.message || 'Listo.' });
+      window.setTimeout(() => {
+        onClose();
+        setFormFeedback(null);
+      }, 1400);
     } catch (err) {
       console.error(err);
-      alert('Error de red');
+      setFormFeedback({ variant: 'error', text: 'Error de red.' });
     } finally {
       setSubmitting(false);
     }
@@ -162,15 +181,16 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
 
   const handleSubmitVarios = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormFeedback(null);
     const ids = Object.entries(seleccionVarios)
       .filter(([, v]) => v)
       .map(([k]) => Number(k));
     if (ids.length === 0) {
-      alert('Marcá al menos un tren');
+      setFormFeedback({ variant: 'error', text: 'Marcá al menos un tren.' });
       return;
     }
     if (destinoVarios === '') {
-      alert('Elegí la estación de destino');
+      setFormFeedback({ variant: 'error', text: 'Elegí la estación de destino.' });
       return;
     }
 
@@ -197,21 +217,25 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
         resultados?: { idTren: number; ok: boolean; error?: string }[];
       };
       if (!res.ok) {
-        alert(data.error || 'Error');
+        setFormFeedback({ variant: 'error', text: data.error || 'Error' });
         return;
       }
       const fallos = data.resultados?.filter(r => !r.ok) || [];
       if (fallos.length > 0) {
-        alert(
-          `${data.message}\nFallos: ${fallos.map(f => `#${f.idTren} ${f.error || ''}`).join('; ')}`
-        );
-      } else {
-        alert(data.message || 'Despachados');
+        setFormFeedback({
+          variant: 'error',
+          text: `${data.message || 'Operación con fallos.'}\nFallos: ${fallos.map(f => `#${f.idTren} ${f.error || ''}`).join('; ')}`,
+        });
+        return;
       }
-      onClose();
+      setFormFeedback({ variant: 'success', text: data.message || 'Despachados.' });
+      window.setTimeout(() => {
+        onClose();
+        setFormFeedback(null);
+      }, 1400);
     } catch (err) {
       console.error(err);
-      alert('Error de red');
+      setFormFeedback({ variant: 'error', text: 'Error de red.' });
     } finally {
       setSubmitting(false);
     }
@@ -220,36 +244,63 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div style={styles.overlay} onClick={e => e.target === e.currentTarget && onClose()}>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+    <div
+      style={styles.overlay}
+      data-testid="modal-despachar-overlay"
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
+      <div style={styles.modal} data-testid="modal-despachar" onClick={e => e.stopPropagation()}>
         <div style={styles.header}>
           <h2 style={styles.title}>Despachar trenes</h2>
-          <button type="button" onClick={onClose} style={styles.closeBtn} aria-label="Cerrar">
+          <button
+            type="button"
+            onClick={onClose}
+            style={styles.closeBtn}
+            aria-label="Cerrar"
+            data-testid="modal-despachar-close"
+          >
             &times;
           </button>
         </div>
 
-        <div style={styles.tabs}>
+        {formFeedback && (
+          <FormFeedbackBanner
+            variant={formFeedback.variant}
+            message={formFeedback.text}
+            onDismiss={() => setFormFeedback(null)}
+            data-testid="modal-despachar-feedback"
+          />
+        )}
+
+        <div style={styles.tabs} data-testid="modal-despachar-tabs">
           <button
             type="button"
-            onClick={() => setPestana('uno')}
+            onClick={() => {
+              setFormFeedback(null);
+              setPestana('uno');
+            }}
             style={pestana === 'uno' ? styles.tabActiva : styles.tab}
+            data-testid="modal-despachar-tab-uno"
           >
             Un tren
           </button>
           <button
             type="button"
-            onClick={() => setPestana('varios')}
+            onClick={() => {
+              setFormFeedback(null);
+              setPestana('varios');
+            }}
             style={pestana === 'varios' ? styles.tabActiva : styles.tab}
+            data-testid="modal-despachar-tab-varios"
           >
             Varios → destino
           </button>
         </div>
 
         {loading ? (
-          <p>Cargando…</p>
+          <p data-testid="modal-despachar-loading">Cargando…</p>
         ) : pestana === 'uno' ? (
-          <form onSubmit={handleSubmitUno} style={styles.form}>
+          <form onSubmit={handleSubmitUno} style={styles.form} data-testid="modal-despachar-form-uno">
             <p style={styles.lead}>
               <strong>Normal:</strong> hacia el fin del recorrido. <strong>Inverso:</strong> el viaje
               apunta a la 1.ª estación del recorrido.               <strong>Hacia destino:</strong> elegí la estación en la lista (o Montevideo autodetectado);
@@ -262,6 +313,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                 value={idTren === '' ? '' : String(idTren)}
                 onChange={e => setIdTren(e.target.value === '' ? '' : Number(e.target.value))}
                 required
+                data-testid="modal-despachar-select-tren"
               >
                 <option value="">Seleccionar…</option>
                 {trenes.map(t => (
@@ -281,6 +333,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                 value={idRuta === '' ? '' : String(idRuta)}
                 onChange={e => setIdRuta(e.target.value === '' ? '' : Number(e.target.value))}
                 required={modo !== 'hacia_destino'}
+                data-testid="modal-despachar-select-ruta"
               >
                 <option value="">
                   {modo === 'hacia_destino' ? '(Sin recorrido — solo destino)' : 'Seleccionar…'}
@@ -293,7 +346,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
               </select>
             </label>
 
-            <fieldset style={styles.fieldset}>
+            <fieldset style={styles.fieldset} data-testid="modal-despachar-fieldset-modo">
               <legend>Modo</legend>
               <label style={styles.radio}>
                 <input
@@ -301,6 +354,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                   name="modo"
                   checked={modo === 'normal'}
                   onChange={() => setModo('normal')}
+                  data-testid="modal-despachar-modo-normal"
                 />
                 Normal (sentido del recorrido)
               </label>
@@ -310,6 +364,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                   name="modo"
                   checked={modo === 'inverso'}
                   onChange={() => setModo('inverso')}
+                  data-testid="modal-despachar-modo-inverso"
                 />
                 Sentido inverso (vuelta hacia la primera estación del recorrido)
               </label>
@@ -318,20 +373,26 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                   type="radio"
                   name="modo"
                   checked={modo === 'hacia_destino'}
-                  onChange={() => setModo('hacia_destino')}
+                  onChange={() => {
+                    setModo('hacia_destino');
+                    /** Ruta opcional: al cambiar de modo, no arrastrar idRuta previo ni auto-set tardío del fetch. */
+                    setIdRuta('');
+                  }}
+                  data-testid="modal-despachar-modo-hacia-destino"
                 />
                 Hacia una estación destino (Montevideo u otra; ruta opcional)
               </label>
             </fieldset>
 
             {modo === 'hacia_destino' && (
-              <div style={styles.boxDestino}>
+              <div style={styles.boxDestino} data-testid="modal-despachar-box-destino">
                 <label style={styles.label}>
                   Estación de destino
                   <select
                     value={destinoHacia}
                     onChange={e => setDestinoHacia(e.target.value)}
                     required
+                    data-testid="modal-despachar-select-destino-hacia"
                   >
                     <option value="">Seleccioná la estación…</option>
                     {estaciones.map(es => (
@@ -345,8 +406,8 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
               </div>
             )}
 
-            <div style={styles.actions}>
-              <button type="button" onClick={onClose} style={styles.cancelBtn}>
+            <div style={styles.actions} data-testid="modal-despachar-actions-uno">
+              <button type="button" onClick={onClose} style={styles.cancelBtn} data-testid="modal-despachar-cancel-uno">
                 Cancelar
               </button>
               <button
@@ -357,13 +418,14 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                   trenes.length === 0 ||
                   (modo !== 'hacia_destino' && rutas.length === 0)
                 }
+                data-testid="modal-despachar-submit-uno"
               >
                 {submitting ? '…' : '🚀 Despachar'}
               </button>
             </div>
           </form>
         ) : (
-          <form onSubmit={handleSubmitVarios} style={styles.form}>
+          <form onSubmit={handleSubmitVarios} style={styles.form} data-testid="modal-despachar-form-varios">
             <p style={styles.lead}>
               Marcá los trenes y elegí destino en la lista (o Montevideo autodetectado). La ruta es
               opcional.
@@ -376,6 +438,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                 onChange={e =>
                   setIdRutaVarios(e.target.value === '' ? '' : Number(e.target.value))
                 }
+                data-testid="modal-despachar-select-ruta-varios"
               >
                 <option value="">(Sin recorrido — solo destino)</option>
                 {rutas.map(r => (
@@ -391,6 +454,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
               <select
                 value={destinoVarios === '' ? '' : String(destinoVarios)}
                 onChange={e => setDestinoVarios(e.target.value)}
+                data-testid="modal-despachar-select-destino-varios"
               >
                 <option value="">Seleccioná la estación…</option>
                 {estaciones.map(es => (
@@ -402,7 +466,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
               </select>
             </label>
 
-            <div style={styles.listaVarios}>
+            <div style={styles.listaVarios} data-testid="modal-despachar-lista-trenes">
               <strong>Trenes</strong>
               {trenes.map(t => (
                 <label key={t.idTren} style={styles.check}>
@@ -410,17 +474,18 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                     type="checkbox"
                     checked={!!seleccionVarios[t.idTren]}
                     onChange={() => toggleVarios(t.idTren)}
+                    data-testid={`modal-despachar-checkbox-tren-${t.idTren}`}
                   />
                   #{t.idTren} — {t.Nombre}
                 </label>
               ))}
             </div>
 
-            <div style={styles.actions}>
-              <button type="button" onClick={onClose} style={styles.cancelBtn}>
+            <div style={styles.actions} data-testid="modal-despachar-actions-varios">
+              <button type="button" onClick={onClose} style={styles.cancelBtn} data-testid="modal-despachar-cancel-varios">
                 Cancelar
               </button>
-              <button type="submit" style={styles.submitBtn} disabled={submitting}>
+              <button type="submit" style={styles.submitBtn} disabled={submitting} data-testid="modal-despachar-submit-varios">
                 {submitting ? '…' : 'Despachar selección'}
               </button>
             </div>

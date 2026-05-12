@@ -92,6 +92,27 @@ async function validarIdsTramos(tx: Tx, ids: number[]) {
   }
 }
 
+/** Convierte y valida `idTramo` (= idTramoRuta del catálogo); evita 500 por valores no numéricos vacíos desde clientes REST. */
+function normalizeTramosInput(tramosRaw: unknown[]): { idTramo: number; bloqueaPaso?: boolean }[] {
+  const out: { idTramo: number; bloqueaPaso?: boolean }[] = [];
+  for (let i = 0; i < tramosRaw.length; i++) {
+    const row = tramosRaw[i] as Record<string, unknown> | null | undefined;
+    const idRaw = row?.idTramo;
+    const idNum = typeof idRaw === 'number' && Number.isFinite(idRaw) ? idRaw : Number(idRaw);
+    if (!Number.isInteger(idNum) || idNum < 1) {
+      throw Object.assign(
+        new Error(`tramos[${i}].idTramo debe ser un entero ≥ 1 (idTramoRuta del catálogo)`),
+        { code: 'INVALID_TRAMO' }
+      );
+    }
+    const bp = row?.bloqueaPaso;
+    const entry: { idTramo: number; bloqueaPaso?: boolean } = { idTramo: idNum };
+    if (typeof bp === 'boolean') entry.bloqueaPaso = bp;
+    out.push(entry);
+  }
+  return out;
+}
+
 async function reemplazarEventoTramos(tx: Tx, idEvento: number, tramos: { idTramo: number; bloqueaPaso?: boolean }[]) {
   await tx.eventotramo.deleteMany({ where: { idEvento } });
   for (const t of tramos) {
@@ -203,7 +224,14 @@ export class EventosController {
         }
       }
 
-      const tramos = Array.isArray(body.tramos) ? body.tramos : [];
+      const tramosRaw = Array.isArray(body.tramos) ? body.tramos : [];
+      let tramos: { idTramo: number; bloqueaPaso?: boolean }[];
+      try {
+        tramos = normalizeTramosInput(tramosRaw);
+      } catch (e: any) {
+        if (e.code === 'INVALID_TRAMO') return res.status(400).json({ error: e.message });
+        throw e;
+      }
       const idsTramos = tramos.map(t => t.idTramo);
       if (new Set(idsTramos).size !== idsTramos.length) {
         return res.status(400).json({ error: 'No puede haber tramos duplicados en el mismo evento' });
@@ -334,10 +362,22 @@ export class EventosController {
         return res.status(400).json({ error: 'fechafin debe ser posterior a fechainicio' });
       }
 
+      let tramosUpdateNorm: { idTramo: number; bloqueaPaso?: boolean }[] | undefined;
+      if (body.tramos !== undefined && body.tramos !== null) {
+        if (!Array.isArray(body.tramos)) {
+          return res.status(400).json({ error: 'tramos debe ser un array' });
+        }
+        try {
+          tramosUpdateNorm = normalizeTramosInput(body.tramos);
+        } catch (e: any) {
+          if (e.code === 'INVALID_TRAMO') return res.status(400).json({ error: e.message });
+          throw e;
+        }
+      }
+
       const actualizado = await prisma.$transaction(async tx => {
-        if (body.tramos !== undefined && body.tramos !== null) {
-          const tramos = body.tramos;
-          const idsTramos = tramos.map(t => t.idTramo);
+        if (tramosUpdateNorm !== undefined) {
+          const idsTramos = tramosUpdateNorm.map(t => t.idTramo);
           if (new Set(idsTramos).size !== idsTramos.length) {
             throw Object.assign(new Error('No puede haber tramos duplicados'), { code: 'DUP_TRAMO' });
           }
@@ -351,8 +391,8 @@ export class EventosController {
           });
         }
 
-        if (body.tramos !== undefined && body.tramos !== null) {
-          await reemplazarEventoTramos(tx, id, body.tramos);
+        if (tramosUpdateNorm !== undefined) {
+          await reemplazarEventoTramos(tx, id, tramosUpdateNorm);
         }
 
         return tx.eventos.findUniqueOrThrow({

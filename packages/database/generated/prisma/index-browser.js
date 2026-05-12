@@ -145,15 +145,6 @@ exports.Prisma.EventotramoScalarFieldEnum = {
   bloqueaPaso: 'bloqueaPaso'
 };
 
-exports.Prisma.PosiciontrenScalarFieldEnum = {
-  idPosicion: 'idPosicion',
-  idTren: 'idTren',
-  lat: 'lat',
-  lon: 'lon',
-  TimeStamp: 'TimeStamp',
-  motivo: 'motivo'
-};
-
 exports.Prisma.Posiciontren_actualScalarFieldEnum = {
   idTren: 'idTren',
   lat: 'lat',
@@ -188,12 +179,6 @@ exports.Prisma.TramorutaScalarFieldEnum = {
   idEstacionFin: 'idEstacionFin',
   distancia_km: 'distancia_km',
   ordenTramo: 'ordenTramo'
-};
-
-exports.Prisma.Tramo_reservaScalarFieldEnum = {
-  origen: 'origen',
-  destino: 'destino',
-  ocupadoHasta: 'ocupadoHasta'
 };
 
 exports.Prisma.TrenesScalarFieldEnum = {
@@ -242,10 +227,6 @@ exports.Prisma.eventosOrderByRelevanceFieldEnum = {
   descripcion: 'descripcion'
 };
 
-exports.Prisma.posiciontrenOrderByRelevanceFieldEnum = {
-  motivo: 'motivo'
-};
-
 exports.Prisma.rolesOrderByRelevanceFieldEnum = {
   NombreRol: 'NombreRol'
 };
@@ -270,13 +251,11 @@ exports.Prisma.ModelName = {
   estaciones: 'estaciones',
   eventos: 'eventos',
   eventotramo: 'eventotramo',
-  posiciontren: 'posiciontren',
   posiciontren_actual: 'posiciontren_actual',
   roles: 'roles',
   rutaestacion: 'rutaestacion',
   rutas: 'rutas',
   tramoruta: 'tramoruta',
-  tramo_reserva: 'tramo_reserva',
   trenes: 'trenes',
   trenruta: 'trenruta',
   usuarios: 'usuarios'

@@ -24,6 +24,20 @@ async function main() {
   if (!prisma) {
     throw new Error("No se pudo inicializar el cliente de Prisma");
   }
+
+  const rolesSeed = [
+    { idRoles: 1, NombreRol: 'Admin' },
+    { idRoles: 2, NombreRol: 'Observador' },
+  ] as const;
+
+  for (const rol of rolesSeed) {
+    await prisma.roles.upsert({
+      where: { idRoles: rol.idRoles },
+      update: { NombreRol: rol.NombreRol },
+      create: { idRoles: rol.idRoles, NombreRol: rol.NombreRol },
+    });
+    console.log(`Rol ${rol.NombreRol} procesado.`);
+  }
     
     // Seed Estaciones
     for (const estacion of estacionesData.estaciones) { 
@@ -63,6 +77,10 @@ async function main() {
   if (!ruta) {
     throw new Error(`Ruta ${recorrido.ruta} no encontrada`);
   }
+
+  await prisma.tramoruta.deleteMany({
+    where: { idRuta: ruta.idRutas },
+  });
 
   await prisma.rutaestacion.deleteMany({
     where: { idRuta: ruta.idRutas },

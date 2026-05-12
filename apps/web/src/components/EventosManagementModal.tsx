@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { requestMapaRefetch } from '../utils/mapRefetch';
+import { ConfirmDialog } from './ConfirmDialog';
+import { FormFeedbackBanner } from './FormFeedbackBanner';
 
 export interface EventoTramoRow {
   idTramo: number;
@@ -89,6 +91,8 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
   const [idTramoAgregar, setIdTramoAgregar] = useState<number | ''>('');
   const [bloqueaNuevo, setBloqueaNuevo] = useState(true);
   const [tramosSel, setTramosSel] = useState<{ idTramo: number; bloqueaPaso: boolean; etiqueta: string }[]>([]);
+  const [formFeedback, setFormFeedback] = useState<{ variant: 'error' | 'success'; text: string } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const API = 'http://localhost:3000/api/eventos';
   const headers = {
@@ -127,6 +131,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
   }, [isOpen]);
 
   const resetForm = () => {
+    setFormFeedback(null);
     setEditItem(null);
     setCargandoEdicion(false);
     setTipo('');
@@ -150,7 +155,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     if (idTramoAgregar === '') return;
     const id = Number(idTramoAgregar);
     if (tramosSel.some(x => x.idTramo === id)) {
-      alert('Ese tramo ya está en la lista');
+      setFormFeedback({ variant: 'error', text: 'Ese tramo ya está en la lista.' });
       return;
     }
     setTramosSel([
@@ -174,12 +179,13 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cargandoEdicion) return;
+    setFormFeedback(null);
     if (!tipo.trim()) {
-      alert('El tipo es obligatorio');
+      setFormFeedback({ variant: 'error', text: 'El tipo es obligatorio.' });
       return;
     }
     if (!fechainicio) {
-      alert('La fecha/hora de inicio es obligatoria');
+      setFormFeedback({ variant: 'error', text: 'La fecha y hora de inicio son obligatorias.' });
       return;
     }
 
@@ -191,7 +197,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
 
     const sev = Number(severidad);
     if (Number.isNaN(sev) || sev < 1) {
-      alert('Severidad inválida');
+      setFormFeedback({ variant: 'error', text: 'Severidad inválida.' });
       return;
     }
 
@@ -243,7 +249,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     if (factorRetraso.trim() !== '') {
       const f = Number(factorRetraso);
       if (Number.isNaN(f) || f <= 0) {
-        alert('Factor de retraso debe ser un número positivo');
+        setFormFeedback({ variant: 'error', text: 'El factor de retraso debe ser un número positivo.' });
         return;
       }
       payload.factorRetraso = f;
@@ -266,15 +272,16 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
         resetForm();
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        alert(err.error || 'Error en la operación');
+        setFormFeedback({ variant: 'error', text: err.error || 'Error en la operación.' });
       }
     } catch (err) {
       console.error(err);
-      alert('No se pudo guardar el evento.');
+      setFormFeedback({ variant: 'error', text: 'No se pudo guardar el evento.' });
     }
   };
 
   const iniciarEdicion = async (ev: EventoRow) => {
+    setFormFeedback(null);
     setCargandoEdicion(true);
     setIdTramoAgregar('');
     try {
@@ -296,7 +303,10 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
         }))
       );
     } catch {
-      alert('No se pudo cargar el evento. Revisá la consola o el servidor.');
+      setFormFeedback({
+        variant: 'error',
+        text: 'No se pudo cargar el evento. Revisá la consola o el servidor.',
+      });
       setEditItem(null);
       setTramosSel([]);
     } finally {
@@ -304,49 +314,91 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('¿Eliminar este evento?')) return;
+  const ejecutarDeleteEvento = async () => {
+    if (confirmDeleteId == null) return;
+    const id = confirmDeleteId;
+    setConfirmDeleteId(null);
     try {
       const res = await fetch(`${API}/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
         const err = (await res.json()) as { error?: string };
-        alert(err.error || 'No se pudo eliminar');
+        setFormFeedback({ variant: 'error', text: err.error || 'No se pudo eliminar.' });
         return;
       }
       await fetchTodo();
       requestMapaRefetch();
     } catch (e) {
       console.error(e);
+      setFormFeedback({ variant: 'error', text: 'Error de red al eliminar el evento.' });
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" style={styles.overlay}>
-      <div className="modal-content" style={styles.modal}>
-        <div style={styles.header}>
-          <h2>Gestión de Eventos (Admin)</h2>
-          <button type="button" onClick={onClose} style={styles.closeBtn}>
-            &times;
-          </button>
-        </div>
+    <>
+      <ConfirmDialog
+        isOpen={confirmDeleteId !== null}
+        title="Eliminar evento"
+        message="¿Eliminar este evento? Esta acción no se puede deshacer desde la interfaz."
+        confirmLabel="Eliminar"
+        cancelLabel="Cancelar"
+        danger
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => void ejecutarDeleteEvento()}
+        data-testid="modal-eventos-confirm-delete"
+      />
+      <div className="modal-overlay" style={styles.overlay} data-testid="modal-eventos-overlay">
+        <div className="modal-content" style={styles.modal} data-testid="modal-eventos">
+          <div style={styles.header}>
+            <h2>Gestión de Eventos (Admin)</h2>
+            <button type="button" onClick={onClose} style={styles.closeBtn} data-testid="modal-eventos-close">
+              &times;
+            </button>
+          </div>
 
-        <form onSubmit={handleSubmit} style={styles.form}>
-          <input placeholder="Tipo (ej. obra, clima)" value={tipo} onChange={e => setTipo(e.target.value)} required />
+          {formFeedback && (
+            <FormFeedbackBanner
+              variant={formFeedback.variant}
+              message={formFeedback.text}
+              onDismiss={() => setFormFeedback(null)}
+              data-testid="modal-eventos-feedback"
+            />
+          )}
+
+          <form onSubmit={handleSubmit} style={styles.form} data-testid="modal-eventos-form">
+          <input
+            placeholder="Tipo (ej. obra, clima)"
+            value={tipo}
+            onChange={e => setTipo(e.target.value)}
+            required
+            data-testid="modal-eventos-input-tipo"
+          />
           <textarea
             placeholder="Descripción (opcional)"
             value={descripcion}
             onChange={e => setDescripcion(e.target.value)}
             rows={2}
+            data-testid="modal-eventos-textarea-descripcion"
           />
           <label style={styles.labelRow}>
             Inicio
-            <input type="datetime-local" value={fechainicio} onChange={e => setFechainicio(e.target.value)} required />
+            <input
+              type="datetime-local"
+              value={fechainicio}
+              onChange={e => setFechainicio(e.target.value)}
+              required
+              data-testid="modal-eventos-input-fechainicio"
+            />
           </label>
           <label style={styles.labelRow}>
             Fin (opcional)
-            <input type="datetime-local" value={fechafin} onChange={e => setFechafin(e.target.value)} />
+            <input
+              type="datetime-local"
+              value={fechafin}
+              onChange={e => setFechafin(e.target.value)}
+              data-testid="modal-eventos-input-fechafin"
+            />
           </label>
           <label style={styles.labelRow}>
             Severidad (1–255)
@@ -356,6 +408,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
               max={255}
               value={severidad}
               onChange={e => setSeveridad(e.target.value)}
+              data-testid="modal-eventos-input-severidad"
             />
           </label>
           <label style={styles.labelRow}>
@@ -366,10 +419,11 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
               value={factorRetraso}
               onChange={e => setFactorRetraso(e.target.value)}
               placeholder="1.0"
+              data-testid="modal-eventos-input-factor-retraso"
             />
           </label>
 
-          <div style={styles.tramosBox}>
+          <div style={styles.tramosBox} data-testid="modal-eventos-tramos">
             <strong>Tramos afectados</strong>
             <p style={styles.hint}>
               Elegí un tramo y podés pulsar <strong>Agregar</strong> o guardar directo: si hay algo seleccionado en
@@ -382,6 +436,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
                 onChange={e =>
                   setIdTramoAgregar(e.target.value === '' ? '' : Number(e.target.value))
                 }
+                data-testid="modal-eventos-select-tramo"
               >
                 <option value="">Elegir tramo…</option>
                 {catalogoTramos.map(t => (
@@ -395,26 +450,33 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
                   type="checkbox"
                   checked={bloqueaNuevo}
                   onChange={e => setBloqueaNuevo(e.target.checked)}
+                  data-testid="modal-eventos-checkbox-bloquea-nuevo"
                 />
                 Bloquea paso
               </label>
-              <button type="button" onClick={agregarTramo}>
+              <button type="button" onClick={agregarTramo} data-testid="modal-eventos-btn-agregar-tramo">
                 Agregar
               </button>
             </div>
-            <ul style={styles.tramoList}>
+            <ul style={styles.tramoList} data-testid="modal-eventos-lista-tramos-seleccionados">
               {tramosSel.map(t => (
-                <li key={t.idTramo} style={styles.tramoItem}>
+                <li key={t.idTramo} style={styles.tramoItem} data-testid={`modal-eventos-tramo-sel-${t.idTramo}`}>
                   <span style={styles.tramoEtiqueta}>{t.etiqueta}</span>
                   <label style={styles.inlineCheck}>
                     <input
                       type="checkbox"
                       checked={t.bloqueaPaso}
                       onChange={() => toggleBloquea(t.idTramo)}
+                      data-testid={`modal-eventos-checkbox-bloquea-tramo-${t.idTramo}`}
                     />
                     Bloquea
                   </label>
-                  <button type="button" onClick={() => quitarTramo(t.idTramo)} style={styles.quitarBtn}>
+                  <button
+                    type="button"
+                    onClick={() => quitarTramo(t.idTramo)}
+                    style={styles.quitarBtn}
+                    data-testid={`modal-eventos-btn-quitar-tramo-${t.idTramo}`}
+                  >
                     Quitar
                   </button>
                 </li>
@@ -422,21 +484,21 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
             </ul>
           </div>
 
-          <button type="submit" style={styles.saveBtn} disabled={cargandoEdicion}>
+          <button type="submit" style={styles.saveBtn} disabled={cargandoEdicion} data-testid="modal-eventos-submit">
             {cargandoEdicion ? 'Cargando…' : editItem ? 'Actualizar evento' : 'Crear evento'}
           </button>
           {editItem && (
-            <button type="button" onClick={resetForm}>
+            <button type="button" onClick={resetForm} data-testid="modal-eventos-cancel-edit">
               Cancelar edición
             </button>
           )}
         </form>
 
-        <div style={styles.listContainer}>
+        <div style={styles.listContainer} data-testid="modal-eventos-list">
           {loading ? (
-            <p>Cargando...</p>
+            <p data-testid="modal-eventos-loading">Cargando...</p>
           ) : (
-            <table style={styles.table}>
+            <table style={styles.table} data-testid="modal-eventos-table">
               <thead>
                 <tr>
                   <th>Tipo</th>
@@ -448,7 +510,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
               </thead>
               <tbody>
                 {eventos.map(ev => (
-                  <tr key={ev.idEventos}>
+                  <tr key={ev.idEventos} data-testid={`modal-eventos-row-${ev.idEventos}`}>
                     <td>{ev.tipo}</td>
                     <td style={styles.cellDate}>{new Date(ev.fechainicio).toLocaleString()}</td>
                     <td style={styles.cellDate}>
@@ -460,13 +522,15 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
                         type="button"
                         disabled={cargandoEdicion}
                         onClick={() => void iniciarEdicion(ev)}
+                        data-testid={`modal-eventos-btn-edit-${ev.idEventos}`}
                       >
                         Editar
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(ev.idEventos)}
+                        onClick={() => setConfirmDeleteId(ev.idEventos)}
                         style={styles.deleteBtn}
+                        data-testid={`modal-eventos-btn-delete-${ev.idEventos}`}
                       >
                         Eliminar
                       </button>
@@ -479,6 +543,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
         </div>
       </div>
     </div>
+    </>
   );
 };
 
@@ -493,7 +558,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 1000
+    zIndex: 1100
   },
   modal: {
     backgroundColor: '#fff',

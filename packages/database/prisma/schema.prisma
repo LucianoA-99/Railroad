@@ -43,19 +43,6 @@ model eventotramo {
   @@index([idTramo], map: "ix_eventotramo_tramo")
 }
 
-model posiciontren {
-  idPosicion Int      @id @default(autoincrement())
-  idTren     Int
-  lat        Decimal  @db.Decimal(10, 6)
-  lon        Decimal  @db.Decimal(10, 6)
-  TimeStamp  DateTime @db.DateTime(0)
-  motivo     String?  @db.VarChar(45)
-  trenes     trenes   @relation(fields: [idTren], references: [idTren], onDelete: Cascade, map: "fk_posiciontren_tren")
-
-  @@index([idTren], map: "ix_posiciontren_idtren")
-  @@index([TimeStamp], map: "ix_posiciontren_ts")
-}
-
 model posiciontren_actual {
   idTren              Int      @id
   lat                 Decimal  @db.Decimal(10, 6)
@@ -114,14 +101,6 @@ model tramoruta {
   @@index([idEstacionInicio], map: "ix_tramoruta_inicio")
 }
 
-model tramo_reserva {
-  origen       Int
-  destino      Int
-  ocupadoHasta DateTime
-
-  @@id([origen, destino])
-}
-
 model trenes {
   idTren              Int                  @id @default(autoincrement())
   Nombre              String               @db.VarChar(45)
@@ -129,7 +108,6 @@ model trenes {
   Estado              String               @default("RUNNING")
   /** Campo legado en algunas bases; mantener alineado con MySQL para no perder datos en migrate. */
   Avanzando           Boolean              @default(false)
-  posiciontren        posiciontren[]
   posiciontren_actual posiciontren_actual?
   trenruta            trenruta[]
 }

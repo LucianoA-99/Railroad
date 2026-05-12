@@ -1,0 +1,16 @@
+{
+  "name": "e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Playwright E2E (login y flujos admin)",
+  "scripts": {
+    "test": "playwright test --pass-with-no-tests",
+    "test:ui": "playwright test --ui",
+    "codegen": "playwright codegen",
+    "install:browsers": "playwright install"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "dotenv": "^16.4.5"
+  }
+}

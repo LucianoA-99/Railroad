@@ -6,12 +6,14 @@ import { RutasManagementModal } from './RutasManagementModal';
 import { TrenesManagementModal } from './TrenesManagementModal';
 import { EventosManagementModal } from './EventosManagementModal';
 import { DespacharTrenModal } from './DespacharTrenModal';
+import { FormFeedbackBanner } from './FormFeedbackBanner';
 
 export const ControlPanel: React.FC = () => {
   const navigate = useNavigate();
   const userData = JSON.parse(localStorage.getItem('user') || '{}');
   const isAdmin = userData.rol === 'Admin';
   const [loading, setLoading] = useState(false);
+  const [apiMessage, setApiMessage] = useState<{ variant: 'error' | 'success'; text: string } | null>(null);
   const [isUsersModalOpen, setIsUsersModalOpen] = useState(false);
   const [isEstacionesModalOpen, setIsEstacionesModalOpen] = useState(false);
   const [isRutasModalOpen, setIsRutasModalOpen] = useState(false);
@@ -26,6 +28,7 @@ export const ControlPanel: React.FC = () => {
 
   const callApi = async (endpoint: string, method: string, body?: any) => {
     setLoading(true);
+    setApiMessage(null);
     try {
       const base =
         endpoint.startsWith('/trenes') || endpoint.startsWith('/simulacion')
@@ -41,54 +44,108 @@ export const ControlPanel: React.FC = () => {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Error en la acción');
-      alert(data.message || 'Operación exitosa');
+      setApiMessage({ variant: 'success', text: data.message || 'Operación exitosa' });
     } catch (err: any) {
-      alert(err.message);
+      setApiMessage({ variant: 'error', text: err.message || 'Error en la acción' });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={styles.overlay}>
+    <div style={styles.overlay} data-testid="control-panel">
       <div style={styles.header}>
-        <span style={styles.userInfo}>👤 {userData.nombre} ({userData.rol})</span>
-        <button onClick={handleLogout} style={styles.logoutBtn}>Cerrar Sesión</button>
+        <span style={styles.userInfo} data-testid="control-user-summary">
+          👤 {userData.nombre} ({userData.rol})
+        </span>
+        <button onClick={handleLogout} style={styles.logoutBtn} type="button" data-testid="control-logout">
+          Cerrar Sesión
+        </button>
       </div>
 
+      {apiMessage && (
+        <FormFeedbackBanner
+          variant={apiMessage.variant}
+          message={apiMessage.text}
+          onDismiss={() => setApiMessage(null)}
+          data-testid="control-api-feedback"
+        />
+      )}
+
       {isAdmin && (
-        <div style={styles.adminSection}>
+        <div style={styles.adminSection} data-testid="control-admin-section">
           <h3 style={styles.sectionTitle}>Gestión de Flota (Admin)</h3>
           
           <div style={styles.buttonGrid}>
-            <button onClick={() => setIsUsersModalOpen(true)} style={styles.abmBtn}>👥 Usuarios</button>
-            <button onClick={() => setIsTrenesModalOpen(true)} style={styles.abmBtn}>🚆 Trenes</button>
-            <button onClick={() => setIsRutasModalOpen(true)} style={styles.abmBtn}>🗺️ Rutas</button>
-            <button onClick={() => setIsEstacionesModalOpen(true)} style={styles.abmBtn}>🏠 Estaciones</button>
-            <button onClick={() => setIsEventosModalOpen(true)} style={styles.abmBtn}>⚠️ Eventos</button>
+            <button
+              onClick={() => setIsUsersModalOpen(true)}
+              style={styles.abmBtn}
+              type="button"
+              data-testid="control-open-users"
+            >
+              👥 Usuarios
+            </button>
+            <button
+              onClick={() => setIsTrenesModalOpen(true)}
+              style={styles.abmBtn}
+              type="button"
+              data-testid="control-open-trenes"
+            >
+              🚆 Trenes
+            </button>
+            <button
+              onClick={() => setIsRutasModalOpen(true)}
+              style={styles.abmBtn}
+              type="button"
+              data-testid="control-open-rutas"
+            >
+              🗺️ Rutas
+            </button>
+            <button
+              onClick={() => setIsEstacionesModalOpen(true)}
+              style={styles.abmBtn}
+              type="button"
+              data-testid="control-open-estaciones"
+            >
+              🏠 Estaciones
+            </button>
+            <button
+              onClick={() => setIsEventosModalOpen(true)}
+              style={styles.abmBtn}
+              type="button"
+              data-testid="control-open-eventos"
+            >
+              ⚠️ Eventos
+            </button>
           </div>
 
           <hr style={styles.divider} />
 
-          <div style={styles.simulationControls}>
+          <div style={styles.simulationControls} data-testid="control-simulation">
             <button
               onClick={() => setIsDespacharModalOpen(true)}
               style={styles.dispatchBtn}
               disabled={loading}
+              type="button"
+              data-testid="control-despachar"
             >
               🚀 Despachar tren…
             </button>
             
             <div style={styles.row}>
-              <button 
-                onClick={() => callApi('/trenes/pausar', 'POST')} 
+              <button
+                onClick={() => callApi('/trenes/pausar', 'POST')}
                 style={styles.pauseBtn}
+                type="button"
+                data-testid="control-pausar-simulacion"
               >
                 ⏸️ Pausar Todo
               </button>
-              <button 
-                onClick={() => callApi('/trenes/reanudar', 'POST')} 
+              <button
+                onClick={() => callApi('/trenes/reanudar', 'POST')}
                 style={styles.resumeBtn}
+                type="button"
+                data-testid="control-reanudar-simulacion"
               >
                 ▶️ Reanudar
               </button>

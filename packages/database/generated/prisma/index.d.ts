@@ -29,11 +29,6 @@ export type eventos = $Result.DefaultSelection<Prisma.$eventosPayload>
  */
 export type eventotramo = $Result.DefaultSelection<Prisma.$eventotramoPayload>
 /**
- * Model posiciontren
- * 
- */
-export type posiciontren = $Result.DefaultSelection<Prisma.$posiciontrenPayload>
-/**
  * Model posiciontren_actual
  * 
  */
@@ -58,11 +53,6 @@ export type rutas = $Result.DefaultSelection<Prisma.$rutasPayload>
  * 
  */
 export type tramoruta = $Result.DefaultSelection<Prisma.$tramorutaPayload>
-/**
- * Model tramo_reserva
- * 
- */
-export type tramo_reserva = $Result.DefaultSelection<Prisma.$tramo_reservaPayload>
 /**
  * Model trenes
  * 
@@ -235,16 +225,6 @@ export class PrismaClient<
   get eventotramo(): Prisma.eventotramoDelegate<ExtArgs, ClientOptions>;
 
   /**
-   * `prisma.posiciontren`: Exposes CRUD operations for the **posiciontren** model.
-    * Example usage:
-    * ```ts
-    * // Fetch zero or more Posiciontrens
-    * const posiciontrens = await prisma.posiciontren.findMany()
-    * ```
-    */
-  get posiciontren(): Prisma.posiciontrenDelegate<ExtArgs, ClientOptions>;
-
-  /**
    * `prisma.posiciontren_actual`: Exposes CRUD operations for the **posiciontren_actual** model.
     * Example usage:
     * ```ts
@@ -293,16 +273,6 @@ export class PrismaClient<
     * ```
     */
   get tramoruta(): Prisma.tramorutaDelegate<ExtArgs, ClientOptions>;
-
-  /**
-   * `prisma.tramo_reserva`: Exposes CRUD operations for the **tramo_reserva** model.
-    * Example usage:
-    * ```ts
-    * // Fetch zero or more Tramo_reservas
-    * const tramo_reservas = await prisma.tramo_reserva.findMany()
-    * ```
-    */
-  get tramo_reserva(): Prisma.tramo_reservaDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.trenes`: Exposes CRUD operations for the **trenes** model.
@@ -770,13 +740,11 @@ export namespace Prisma {
     estaciones: 'estaciones',
     eventos: 'eventos',
     eventotramo: 'eventotramo',
-    posiciontren: 'posiciontren',
     posiciontren_actual: 'posiciontren_actual',
     roles: 'roles',
     rutaestacion: 'rutaestacion',
     rutas: 'rutas',
     tramoruta: 'tramoruta',
-    tramo_reserva: 'tramo_reserva',
     trenes: 'trenes',
     trenruta: 'trenruta',
     usuarios: 'usuarios'
@@ -795,7 +763,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "estaciones" | "eventos" | "eventotramo" | "posiciontren" | "posiciontren_actual" | "roles" | "rutaestacion" | "rutas" | "tramoruta" | "tramo_reserva" | "trenes" | "trenruta" | "usuarios"
+      modelProps: "estaciones" | "eventos" | "eventotramo" | "posiciontren_actual" | "roles" | "rutaestacion" | "rutas" | "tramoruta" | "trenes" | "trenruta" | "usuarios"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -994,72 +962,6 @@ export namespace Prisma {
           count: {
             args: Prisma.eventotramoCountArgs<ExtArgs>
             result: $Utils.Optional<EventotramoCountAggregateOutputType> | number
-          }
-        }
-      }
-      posiciontren: {
-        payload: Prisma.$posiciontrenPayload<ExtArgs>
-        fields: Prisma.posiciontrenFieldRefs
-        operations: {
-          findUnique: {
-            args: Prisma.posiciontrenFindUniqueArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload> | null
-          }
-          findUniqueOrThrow: {
-            args: Prisma.posiciontrenFindUniqueOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload>
-          }
-          findFirst: {
-            args: Prisma.posiciontrenFindFirstArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload> | null
-          }
-          findFirstOrThrow: {
-            args: Prisma.posiciontrenFindFirstOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload>
-          }
-          findMany: {
-            args: Prisma.posiciontrenFindManyArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload>[]
-          }
-          create: {
-            args: Prisma.posiciontrenCreateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload>
-          }
-          createMany: {
-            args: Prisma.posiciontrenCreateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          delete: {
-            args: Prisma.posiciontrenDeleteArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload>
-          }
-          update: {
-            args: Prisma.posiciontrenUpdateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload>
-          }
-          deleteMany: {
-            args: Prisma.posiciontrenDeleteManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateMany: {
-            args: Prisma.posiciontrenUpdateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          upsert: {
-            args: Prisma.posiciontrenUpsertArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$posiciontrenPayload>
-          }
-          aggregate: {
-            args: Prisma.PosiciontrenAggregateArgs<ExtArgs>
-            result: $Utils.Optional<AggregatePosiciontren>
-          }
-          groupBy: {
-            args: Prisma.posiciontrenGroupByArgs<ExtArgs>
-            result: $Utils.Optional<PosiciontrenGroupByOutputType>[]
-          }
-          count: {
-            args: Prisma.posiciontrenCountArgs<ExtArgs>
-            result: $Utils.Optional<PosiciontrenCountAggregateOutputType> | number
           }
         }
       }
@@ -1393,72 +1295,6 @@ export namespace Prisma {
           }
         }
       }
-      tramo_reserva: {
-        payload: Prisma.$tramo_reservaPayload<ExtArgs>
-        fields: Prisma.tramo_reservaFieldRefs
-        operations: {
-          findUnique: {
-            args: Prisma.tramo_reservaFindUniqueArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload> | null
-          }
-          findUniqueOrThrow: {
-            args: Prisma.tramo_reservaFindUniqueOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload>
-          }
-          findFirst: {
-            args: Prisma.tramo_reservaFindFirstArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload> | null
-          }
-          findFirstOrThrow: {
-            args: Prisma.tramo_reservaFindFirstOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload>
-          }
-          findMany: {
-            args: Prisma.tramo_reservaFindManyArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload>[]
-          }
-          create: {
-            args: Prisma.tramo_reservaCreateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload>
-          }
-          createMany: {
-            args: Prisma.tramo_reservaCreateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          delete: {
-            args: Prisma.tramo_reservaDeleteArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload>
-          }
-          update: {
-            args: Prisma.tramo_reservaUpdateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload>
-          }
-          deleteMany: {
-            args: Prisma.tramo_reservaDeleteManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateMany: {
-            args: Prisma.tramo_reservaUpdateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          upsert: {
-            args: Prisma.tramo_reservaUpsertArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$tramo_reservaPayload>
-          }
-          aggregate: {
-            args: Prisma.Tramo_reservaAggregateArgs<ExtArgs>
-            result: $Utils.Optional<AggregateTramo_reserva>
-          }
-          groupBy: {
-            args: Prisma.tramo_reservaGroupByArgs<ExtArgs>
-            result: $Utils.Optional<Tramo_reservaGroupByOutputType>[]
-          }
-          count: {
-            args: Prisma.tramo_reservaCountArgs<ExtArgs>
-            result: $Utils.Optional<Tramo_reservaCountAggregateOutputType> | number
-          }
-        }
-      }
       trenes: {
         payload: Prisma.$trenesPayload<ExtArgs>
         fields: Prisma.trenesFieldRefs
@@ -1768,13 +1604,11 @@ export namespace Prisma {
     estaciones?: estacionesOmit
     eventos?: eventosOmit
     eventotramo?: eventotramoOmit
-    posiciontren?: posiciontrenOmit
     posiciontren_actual?: posiciontren_actualOmit
     roles?: rolesOmit
     rutaestacion?: rutaestacionOmit
     rutas?: rutasOmit
     tramoruta?: tramorutaOmit
-    tramo_reserva?: tramo_reservaOmit
     trenes?: trenesOmit
     trenruta?: trenrutaOmit
     usuarios?: usuariosOmit
@@ -2058,12 +1892,10 @@ export namespace Prisma {
    */
 
   export type TrenesCountOutputType = {
-    posiciontren: number
     trenruta: number
   }
 
   export type TrenesCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    posiciontren?: boolean | TrenesCountOutputTypeCountPosiciontrenArgs
     trenruta?: boolean | TrenesCountOutputTypeCountTrenrutaArgs
   }
 
@@ -2076,13 +1908,6 @@ export namespace Prisma {
      * Select specific fields to fetch from the TrenesCountOutputType
      */
     select?: TrenesCountOutputTypeSelect<ExtArgs> | null
-  }
-
-  /**
-   * TrenesCountOutputType without action
-   */
-  export type TrenesCountOutputTypeCountPosiciontrenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: posiciontrenWhereInput
   }
 
   /**
@@ -5173,997 +4998,6 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: eventotramoInclude<ExtArgs> | null
-  }
-
-
-  /**
-   * Model posiciontren
-   */
-
-  export type AggregatePosiciontren = {
-    _count: PosiciontrenCountAggregateOutputType | null
-    _avg: PosiciontrenAvgAggregateOutputType | null
-    _sum: PosiciontrenSumAggregateOutputType | null
-    _min: PosiciontrenMinAggregateOutputType | null
-    _max: PosiciontrenMaxAggregateOutputType | null
-  }
-
-  export type PosiciontrenAvgAggregateOutputType = {
-    idPosicion: number | null
-    idTren: number | null
-    lat: Decimal | null
-    lon: Decimal | null
-  }
-
-  export type PosiciontrenSumAggregateOutputType = {
-    idPosicion: number | null
-    idTren: number | null
-    lat: Decimal | null
-    lon: Decimal | null
-  }
-
-  export type PosiciontrenMinAggregateOutputType = {
-    idPosicion: number | null
-    idTren: number | null
-    lat: Decimal | null
-    lon: Decimal | null
-    TimeStamp: Date | null
-    motivo: string | null
-  }
-
-  export type PosiciontrenMaxAggregateOutputType = {
-    idPosicion: number | null
-    idTren: number | null
-    lat: Decimal | null
-    lon: Decimal | null
-    TimeStamp: Date | null
-    motivo: string | null
-  }
-
-  export type PosiciontrenCountAggregateOutputType = {
-    idPosicion: number
-    idTren: number
-    lat: number
-    lon: number
-    TimeStamp: number
-    motivo: number
-    _all: number
-  }
-
-
-  export type PosiciontrenAvgAggregateInputType = {
-    idPosicion?: true
-    idTren?: true
-    lat?: true
-    lon?: true
-  }
-
-  export type PosiciontrenSumAggregateInputType = {
-    idPosicion?: true
-    idTren?: true
-    lat?: true
-    lon?: true
-  }
-
-  export type PosiciontrenMinAggregateInputType = {
-    idPosicion?: true
-    idTren?: true
-    lat?: true
-    lon?: true
-    TimeStamp?: true
-    motivo?: true
-  }
-
-  export type PosiciontrenMaxAggregateInputType = {
-    idPosicion?: true
-    idTren?: true
-    lat?: true
-    lon?: true
-    TimeStamp?: true
-    motivo?: true
-  }
-
-  export type PosiciontrenCountAggregateInputType = {
-    idPosicion?: true
-    idTren?: true
-    lat?: true
-    lon?: true
-    TimeStamp?: true
-    motivo?: true
-    _all?: true
-  }
-
-  export type PosiciontrenAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which posiciontren to aggregate.
-     */
-    where?: posiciontrenWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of posiciontrens to fetch.
-     */
-    orderBy?: posiciontrenOrderByWithRelationInput | posiciontrenOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the start position
-     */
-    cursor?: posiciontrenWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` posiciontrens from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` posiciontrens.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Count returned posiciontrens
-    **/
-    _count?: true | PosiciontrenCountAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to average
-    **/
-    _avg?: PosiciontrenAvgAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to sum
-    **/
-    _sum?: PosiciontrenSumAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the minimum value
-    **/
-    _min?: PosiciontrenMinAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the maximum value
-    **/
-    _max?: PosiciontrenMaxAggregateInputType
-  }
-
-  export type GetPosiciontrenAggregateType<T extends PosiciontrenAggregateArgs> = {
-        [P in keyof T & keyof AggregatePosiciontren]: P extends '_count' | 'count'
-      ? T[P] extends true
-        ? number
-        : GetScalarType<T[P], AggregatePosiciontren[P]>
-      : GetScalarType<T[P], AggregatePosiciontren[P]>
-  }
-
-
-
-
-  export type posiciontrenGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: posiciontrenWhereInput
-    orderBy?: posiciontrenOrderByWithAggregationInput | posiciontrenOrderByWithAggregationInput[]
-    by: PosiciontrenScalarFieldEnum[] | PosiciontrenScalarFieldEnum
-    having?: posiciontrenScalarWhereWithAggregatesInput
-    take?: number
-    skip?: number
-    _count?: PosiciontrenCountAggregateInputType | true
-    _avg?: PosiciontrenAvgAggregateInputType
-    _sum?: PosiciontrenSumAggregateInputType
-    _min?: PosiciontrenMinAggregateInputType
-    _max?: PosiciontrenMaxAggregateInputType
-  }
-
-  export type PosiciontrenGroupByOutputType = {
-    idPosicion: number
-    idTren: number
-    lat: Decimal
-    lon: Decimal
-    TimeStamp: Date
-    motivo: string | null
-    _count: PosiciontrenCountAggregateOutputType | null
-    _avg: PosiciontrenAvgAggregateOutputType | null
-    _sum: PosiciontrenSumAggregateOutputType | null
-    _min: PosiciontrenMinAggregateOutputType | null
-    _max: PosiciontrenMaxAggregateOutputType | null
-  }
-
-  type GetPosiciontrenGroupByPayload<T extends posiciontrenGroupByArgs> = Prisma.PrismaPromise<
-    Array<
-      PickEnumerable<PosiciontrenGroupByOutputType, T['by']> &
-        {
-          [P in ((keyof T) & (keyof PosiciontrenGroupByOutputType))]: P extends '_count'
-            ? T[P] extends boolean
-              ? number
-              : GetScalarType<T[P], PosiciontrenGroupByOutputType[P]>
-            : GetScalarType<T[P], PosiciontrenGroupByOutputType[P]>
-        }
-      >
-    >
-
-
-  export type posiciontrenSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    idPosicion?: boolean
-    idTren?: boolean
-    lat?: boolean
-    lon?: boolean
-    TimeStamp?: boolean
-    motivo?: boolean
-    trenes?: boolean | trenesDefaultArgs<ExtArgs>
-  }, ExtArgs["result"]["posiciontren"]>
-
-
-
-  export type posiciontrenSelectScalar = {
-    idPosicion?: boolean
-    idTren?: boolean
-    lat?: boolean
-    lon?: boolean
-    TimeStamp?: boolean
-    motivo?: boolean
-  }
-
-  export type posiciontrenOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"idPosicion" | "idTren" | "lat" | "lon" | "TimeStamp" | "motivo", ExtArgs["result"]["posiciontren"]>
-  export type posiciontrenInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    trenes?: boolean | trenesDefaultArgs<ExtArgs>
-  }
-
-  export type $posiciontrenPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    name: "posiciontren"
-    objects: {
-      trenes: Prisma.$trenesPayload<ExtArgs>
-    }
-    scalars: $Extensions.GetPayloadResult<{
-      idPosicion: number
-      idTren: number
-      lat: Prisma.Decimal
-      lon: Prisma.Decimal
-      TimeStamp: Date
-      motivo: string | null
-    }, ExtArgs["result"]["posiciontren"]>
-    composites: {}
-  }
-
-  type posiciontrenGetPayload<S extends boolean | null | undefined | posiciontrenDefaultArgs> = $Result.GetResult<Prisma.$posiciontrenPayload, S>
-
-  type posiciontrenCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
-    Omit<posiciontrenFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
-      select?: PosiciontrenCountAggregateInputType | true
-    }
-
-  export interface posiciontrenDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
-    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['posiciontren'], meta: { name: 'posiciontren' } }
-    /**
-     * Find zero or one Posiciontren that matches the filter.
-     * @param {posiciontrenFindUniqueArgs} args - Arguments to find a Posiciontren
-     * @example
-     * // Get one Posiciontren
-     * const posiciontren = await prisma.posiciontren.findUnique({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUnique<T extends posiciontrenFindUniqueArgs>(args: SelectSubset<T, posiciontrenFindUniqueArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find one Posiciontren that matches the filter or throw an error with `error.code='P2025'`
-     * if no matches were found.
-     * @param {posiciontrenFindUniqueOrThrowArgs} args - Arguments to find a Posiciontren
-     * @example
-     * // Get one Posiciontren
-     * const posiciontren = await prisma.posiciontren.findUniqueOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUniqueOrThrow<T extends posiciontrenFindUniqueOrThrowArgs>(args: SelectSubset<T, posiciontrenFindUniqueOrThrowArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Posiciontren that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {posiciontrenFindFirstArgs} args - Arguments to find a Posiciontren
-     * @example
-     * // Get one Posiciontren
-     * const posiciontren = await prisma.posiciontren.findFirst({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirst<T extends posiciontrenFindFirstArgs>(args?: SelectSubset<T, posiciontrenFindFirstArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Posiciontren that matches the filter or
-     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {posiciontrenFindFirstOrThrowArgs} args - Arguments to find a Posiciontren
-     * @example
-     * // Get one Posiciontren
-     * const posiciontren = await prisma.posiciontren.findFirstOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirstOrThrow<T extends posiciontrenFindFirstOrThrowArgs>(args?: SelectSubset<T, posiciontrenFindFirstOrThrowArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find zero or more Posiciontrens that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {posiciontrenFindManyArgs} args - Arguments to filter and select certain fields only.
-     * @example
-     * // Get all Posiciontrens
-     * const posiciontrens = await prisma.posiciontren.findMany()
-     * 
-     * // Get first 10 Posiciontrens
-     * const posiciontrens = await prisma.posiciontren.findMany({ take: 10 })
-     * 
-     * // Only select the `idPosicion`
-     * const posiciontrenWithIdPosicionOnly = await prisma.posiciontren.findMany({ select: { idPosicion: true } })
-     * 
-     */
-    findMany<T extends posiciontrenFindManyArgs>(args?: SelectSubset<T, posiciontrenFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
-
-    /**
-     * Create a Posiciontren.
-     * @param {posiciontrenCreateArgs} args - Arguments to create a Posiciontren.
-     * @example
-     * // Create one Posiciontren
-     * const Posiciontren = await prisma.posiciontren.create({
-     *   data: {
-     *     // ... data to create a Posiciontren
-     *   }
-     * })
-     * 
-     */
-    create<T extends posiciontrenCreateArgs>(args: SelectSubset<T, posiciontrenCreateArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Create many Posiciontrens.
-     * @param {posiciontrenCreateManyArgs} args - Arguments to create many Posiciontrens.
-     * @example
-     * // Create many Posiciontrens
-     * const posiciontren = await prisma.posiciontren.createMany({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     *     
-     */
-    createMany<T extends posiciontrenCreateManyArgs>(args?: SelectSubset<T, posiciontrenCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Delete a Posiciontren.
-     * @param {posiciontrenDeleteArgs} args - Arguments to delete one Posiciontren.
-     * @example
-     * // Delete one Posiciontren
-     * const Posiciontren = await prisma.posiciontren.delete({
-     *   where: {
-     *     // ... filter to delete one Posiciontren
-     *   }
-     * })
-     * 
-     */
-    delete<T extends posiciontrenDeleteArgs>(args: SelectSubset<T, posiciontrenDeleteArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Update one Posiciontren.
-     * @param {posiciontrenUpdateArgs} args - Arguments to update one Posiciontren.
-     * @example
-     * // Update one Posiciontren
-     * const posiciontren = await prisma.posiciontren.update({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    update<T extends posiciontrenUpdateArgs>(args: SelectSubset<T, posiciontrenUpdateArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Delete zero or more Posiciontrens.
-     * @param {posiciontrenDeleteManyArgs} args - Arguments to filter Posiciontrens to delete.
-     * @example
-     * // Delete a few Posiciontrens
-     * const { count } = await prisma.posiciontren.deleteMany({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     * 
-     */
-    deleteMany<T extends posiciontrenDeleteManyArgs>(args?: SelectSubset<T, posiciontrenDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more Posiciontrens.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {posiciontrenUpdateManyArgs} args - Arguments to update one or more rows.
-     * @example
-     * // Update many Posiciontrens
-     * const posiciontren = await prisma.posiciontren.updateMany({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    updateMany<T extends posiciontrenUpdateManyArgs>(args: SelectSubset<T, posiciontrenUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Create or update one Posiciontren.
-     * @param {posiciontrenUpsertArgs} args - Arguments to update or create a Posiciontren.
-     * @example
-     * // Update or create a Posiciontren
-     * const posiciontren = await prisma.posiciontren.upsert({
-     *   create: {
-     *     // ... data to create a Posiciontren
-     *   },
-     *   update: {
-     *     // ... in case it already exists, update
-     *   },
-     *   where: {
-     *     // ... the filter for the Posiciontren we want to update
-     *   }
-     * })
-     */
-    upsert<T extends posiciontrenUpsertArgs>(args: SelectSubset<T, posiciontrenUpsertArgs<ExtArgs>>): Prisma__posiciontrenClient<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-
-    /**
-     * Count the number of Posiciontrens.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {posiciontrenCountArgs} args - Arguments to filter Posiciontrens to count.
-     * @example
-     * // Count the number of Posiciontrens
-     * const count = await prisma.posiciontren.count({
-     *   where: {
-     *     // ... the filter for the Posiciontrens we want to count
-     *   }
-     * })
-    **/
-    count<T extends posiciontrenCountArgs>(
-      args?: Subset<T, posiciontrenCountArgs>,
-    ): Prisma.PrismaPromise<
-      T extends $Utils.Record<'select', any>
-        ? T['select'] extends true
-          ? number
-          : GetScalarType<T['select'], PosiciontrenCountAggregateOutputType>
-        : number
-    >
-
-    /**
-     * Allows you to perform aggregations operations on a Posiciontren.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {PosiciontrenAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
-     * @example
-     * // Ordered by age ascending
-     * // Where email contains prisma.io
-     * // Limited to the 10 users
-     * const aggregations = await prisma.user.aggregate({
-     *   _avg: {
-     *     age: true,
-     *   },
-     *   where: {
-     *     email: {
-     *       contains: "prisma.io",
-     *     },
-     *   },
-     *   orderBy: {
-     *     age: "asc",
-     *   },
-     *   take: 10,
-     * })
-    **/
-    aggregate<T extends PosiciontrenAggregateArgs>(args: Subset<T, PosiciontrenAggregateArgs>): Prisma.PrismaPromise<GetPosiciontrenAggregateType<T>>
-
-    /**
-     * Group by Posiciontren.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {posiciontrenGroupByArgs} args - Group by arguments.
-     * @example
-     * // Group by city, order by createdAt, get count
-     * const result = await prisma.user.groupBy({
-     *   by: ['city', 'createdAt'],
-     *   orderBy: {
-     *     createdAt: true
-     *   },
-     *   _count: {
-     *     _all: true
-     *   },
-     * })
-     * 
-    **/
-    groupBy<
-      T extends posiciontrenGroupByArgs,
-      HasSelectOrTake extends Or<
-        Extends<'skip', Keys<T>>,
-        Extends<'take', Keys<T>>
-      >,
-      OrderByArg extends True extends HasSelectOrTake
-        ? { orderBy: posiciontrenGroupByArgs['orderBy'] }
-        : { orderBy?: posiciontrenGroupByArgs['orderBy'] },
-      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
-      ByFields extends MaybeTupleToUnion<T['by']>,
-      ByValid extends Has<ByFields, OrderFields>,
-      HavingFields extends GetHavingFields<T['having']>,
-      HavingValid extends Has<ByFields, HavingFields>,
-      ByEmpty extends T['by'] extends never[] ? True : False,
-      InputErrors extends ByEmpty extends True
-      ? `Error: "by" must not be empty.`
-      : HavingValid extends False
-      ? {
-          [P in HavingFields]: P extends ByFields
-            ? never
-            : P extends string
-            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
-            : [
-                Error,
-                'Field ',
-                P,
-                ` in "having" needs to be provided in "by"`,
-              ]
-        }[HavingFields]
-      : 'take' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "take", you also need to provide "orderBy"'
-      : 'skip' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "skip", you also need to provide "orderBy"'
-      : ByValid extends True
-      ? {}
-      : {
-          [P in OrderFields]: P extends ByFields
-            ? never
-            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-        }[OrderFields]
-    >(args: SubsetIntersection<T, posiciontrenGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPosiciontrenGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
-  /**
-   * Fields of the posiciontren model
-   */
-  readonly fields: posiciontrenFieldRefs;
-  }
-
-  /**
-   * The delegate class that acts as a "Promise-like" for posiciontren.
-   * Why is this prefixed with `Prisma__`?
-   * Because we want to prevent naming conflicts as mentioned in
-   * https://github.com/prisma/prisma-client-js/issues/707
-   */
-  export interface Prisma__posiciontrenClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
-    readonly [Symbol.toStringTag]: "PrismaPromise"
-    trenes<T extends trenesDefaultArgs<ExtArgs> = {}>(args?: Subset<T, trenesDefaultArgs<ExtArgs>>): Prisma__trenesClient<$Result.GetResult<Prisma.$trenesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    /**
-     * Attaches callbacks for the resolution and/or rejection of the Promise.
-     * @param onfulfilled The callback to execute when the Promise is resolved.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of which ever callback is executed.
-     */
-    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
-    /**
-     * Attaches a callback for only the rejection of the Promise.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of the callback.
-     */
-    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
-    /**
-     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
-     * resolved value cannot be modified from the callback.
-     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
-     * @returns A Promise for the completion of the callback.
-     */
-    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
-  }
-
-
-
-
-  /**
-   * Fields of the posiciontren model
-   */
-  interface posiciontrenFieldRefs {
-    readonly idPosicion: FieldRef<"posiciontren", 'Int'>
-    readonly idTren: FieldRef<"posiciontren", 'Int'>
-    readonly lat: FieldRef<"posiciontren", 'Decimal'>
-    readonly lon: FieldRef<"posiciontren", 'Decimal'>
-    readonly TimeStamp: FieldRef<"posiciontren", 'DateTime'>
-    readonly motivo: FieldRef<"posiciontren", 'String'>
-  }
-    
-
-  // Custom InputTypes
-  /**
-   * posiciontren findUnique
-   */
-  export type posiciontrenFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * Filter, which posiciontren to fetch.
-     */
-    where: posiciontrenWhereUniqueInput
-  }
-
-  /**
-   * posiciontren findUniqueOrThrow
-   */
-  export type posiciontrenFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * Filter, which posiciontren to fetch.
-     */
-    where: posiciontrenWhereUniqueInput
-  }
-
-  /**
-   * posiciontren findFirst
-   */
-  export type posiciontrenFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * Filter, which posiciontren to fetch.
-     */
-    where?: posiciontrenWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of posiciontrens to fetch.
-     */
-    orderBy?: posiciontrenOrderByWithRelationInput | posiciontrenOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for posiciontrens.
-     */
-    cursor?: posiciontrenWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` posiciontrens from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` posiciontrens.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of posiciontrens.
-     */
-    distinct?: PosiciontrenScalarFieldEnum | PosiciontrenScalarFieldEnum[]
-  }
-
-  /**
-   * posiciontren findFirstOrThrow
-   */
-  export type posiciontrenFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * Filter, which posiciontren to fetch.
-     */
-    where?: posiciontrenWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of posiciontrens to fetch.
-     */
-    orderBy?: posiciontrenOrderByWithRelationInput | posiciontrenOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for posiciontrens.
-     */
-    cursor?: posiciontrenWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` posiciontrens from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` posiciontrens.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of posiciontrens.
-     */
-    distinct?: PosiciontrenScalarFieldEnum | PosiciontrenScalarFieldEnum[]
-  }
-
-  /**
-   * posiciontren findMany
-   */
-  export type posiciontrenFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * Filter, which posiciontrens to fetch.
-     */
-    where?: posiciontrenWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of posiciontrens to fetch.
-     */
-    orderBy?: posiciontrenOrderByWithRelationInput | posiciontrenOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for listing posiciontrens.
-     */
-    cursor?: posiciontrenWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` posiciontrens from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` posiciontrens.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of posiciontrens.
-     */
-    distinct?: PosiciontrenScalarFieldEnum | PosiciontrenScalarFieldEnum[]
-  }
-
-  /**
-   * posiciontren create
-   */
-  export type posiciontrenCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * The data needed to create a posiciontren.
-     */
-    data: XOR<posiciontrenCreateInput, posiciontrenUncheckedCreateInput>
-  }
-
-  /**
-   * posiciontren createMany
-   */
-  export type posiciontrenCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to create many posiciontrens.
-     */
-    data: posiciontrenCreateManyInput | posiciontrenCreateManyInput[]
-    skipDuplicates?: boolean
-  }
-
-  /**
-   * posiciontren update
-   */
-  export type posiciontrenUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * The data needed to update a posiciontren.
-     */
-    data: XOR<posiciontrenUpdateInput, posiciontrenUncheckedUpdateInput>
-    /**
-     * Choose, which posiciontren to update.
-     */
-    where: posiciontrenWhereUniqueInput
-  }
-
-  /**
-   * posiciontren updateMany
-   */
-  export type posiciontrenUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to update posiciontrens.
-     */
-    data: XOR<posiciontrenUpdateManyMutationInput, posiciontrenUncheckedUpdateManyInput>
-    /**
-     * Filter which posiciontrens to update
-     */
-    where?: posiciontrenWhereInput
-    /**
-     * Limit how many posiciontrens to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * posiciontren upsert
-   */
-  export type posiciontrenUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * The filter to search for the posiciontren to update in case it exists.
-     */
-    where: posiciontrenWhereUniqueInput
-    /**
-     * In case the posiciontren found by the `where` argument doesn't exist, create a new posiciontren with this data.
-     */
-    create: XOR<posiciontrenCreateInput, posiciontrenUncheckedCreateInput>
-    /**
-     * In case the posiciontren was found with the provided `where` argument, update it with this data.
-     */
-    update: XOR<posiciontrenUpdateInput, posiciontrenUncheckedUpdateInput>
-  }
-
-  /**
-   * posiciontren delete
-   */
-  export type posiciontrenDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    /**
-     * Filter which posiciontren to delete.
-     */
-    where: posiciontrenWhereUniqueInput
-  }
-
-  /**
-   * posiciontren deleteMany
-   */
-  export type posiciontrenDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which posiciontrens to delete
-     */
-    where?: posiciontrenWhereInput
-    /**
-     * Limit how many posiciontrens to delete.
-     */
-    limit?: number
-  }
-
-  /**
-   * posiciontren without action
-   */
-  export type posiciontrenDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
   }
 
 
@@ -11166,909 +10000,6 @@ export namespace Prisma {
 
 
   /**
-   * Model tramo_reserva
-   */
-
-  export type AggregateTramo_reserva = {
-    _count: Tramo_reservaCountAggregateOutputType | null
-    _avg: Tramo_reservaAvgAggregateOutputType | null
-    _sum: Tramo_reservaSumAggregateOutputType | null
-    _min: Tramo_reservaMinAggregateOutputType | null
-    _max: Tramo_reservaMaxAggregateOutputType | null
-  }
-
-  export type Tramo_reservaAvgAggregateOutputType = {
-    origen: number | null
-    destino: number | null
-  }
-
-  export type Tramo_reservaSumAggregateOutputType = {
-    origen: number | null
-    destino: number | null
-  }
-
-  export type Tramo_reservaMinAggregateOutputType = {
-    origen: number | null
-    destino: number | null
-    ocupadoHasta: Date | null
-  }
-
-  export type Tramo_reservaMaxAggregateOutputType = {
-    origen: number | null
-    destino: number | null
-    ocupadoHasta: Date | null
-  }
-
-  export type Tramo_reservaCountAggregateOutputType = {
-    origen: number
-    destino: number
-    ocupadoHasta: number
-    _all: number
-  }
-
-
-  export type Tramo_reservaAvgAggregateInputType = {
-    origen?: true
-    destino?: true
-  }
-
-  export type Tramo_reservaSumAggregateInputType = {
-    origen?: true
-    destino?: true
-  }
-
-  export type Tramo_reservaMinAggregateInputType = {
-    origen?: true
-    destino?: true
-    ocupadoHasta?: true
-  }
-
-  export type Tramo_reservaMaxAggregateInputType = {
-    origen?: true
-    destino?: true
-    ocupadoHasta?: true
-  }
-
-  export type Tramo_reservaCountAggregateInputType = {
-    origen?: true
-    destino?: true
-    ocupadoHasta?: true
-    _all?: true
-  }
-
-  export type Tramo_reservaAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which tramo_reserva to aggregate.
-     */
-    where?: tramo_reservaWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of tramo_reservas to fetch.
-     */
-    orderBy?: tramo_reservaOrderByWithRelationInput | tramo_reservaOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the start position
-     */
-    cursor?: tramo_reservaWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` tramo_reservas from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` tramo_reservas.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Count returned tramo_reservas
-    **/
-    _count?: true | Tramo_reservaCountAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to average
-    **/
-    _avg?: Tramo_reservaAvgAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to sum
-    **/
-    _sum?: Tramo_reservaSumAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the minimum value
-    **/
-    _min?: Tramo_reservaMinAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the maximum value
-    **/
-    _max?: Tramo_reservaMaxAggregateInputType
-  }
-
-  export type GetTramo_reservaAggregateType<T extends Tramo_reservaAggregateArgs> = {
-        [P in keyof T & keyof AggregateTramo_reserva]: P extends '_count' | 'count'
-      ? T[P] extends true
-        ? number
-        : GetScalarType<T[P], AggregateTramo_reserva[P]>
-      : GetScalarType<T[P], AggregateTramo_reserva[P]>
-  }
-
-
-
-
-  export type tramo_reservaGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: tramo_reservaWhereInput
-    orderBy?: tramo_reservaOrderByWithAggregationInput | tramo_reservaOrderByWithAggregationInput[]
-    by: Tramo_reservaScalarFieldEnum[] | Tramo_reservaScalarFieldEnum
-    having?: tramo_reservaScalarWhereWithAggregatesInput
-    take?: number
-    skip?: number
-    _count?: Tramo_reservaCountAggregateInputType | true
-    _avg?: Tramo_reservaAvgAggregateInputType
-    _sum?: Tramo_reservaSumAggregateInputType
-    _min?: Tramo_reservaMinAggregateInputType
-    _max?: Tramo_reservaMaxAggregateInputType
-  }
-
-  export type Tramo_reservaGroupByOutputType = {
-    origen: number
-    destino: number
-    ocupadoHasta: Date
-    _count: Tramo_reservaCountAggregateOutputType | null
-    _avg: Tramo_reservaAvgAggregateOutputType | null
-    _sum: Tramo_reservaSumAggregateOutputType | null
-    _min: Tramo_reservaMinAggregateOutputType | null
-    _max: Tramo_reservaMaxAggregateOutputType | null
-  }
-
-  type GetTramo_reservaGroupByPayload<T extends tramo_reservaGroupByArgs> = Prisma.PrismaPromise<
-    Array<
-      PickEnumerable<Tramo_reservaGroupByOutputType, T['by']> &
-        {
-          [P in ((keyof T) & (keyof Tramo_reservaGroupByOutputType))]: P extends '_count'
-            ? T[P] extends boolean
-              ? number
-              : GetScalarType<T[P], Tramo_reservaGroupByOutputType[P]>
-            : GetScalarType<T[P], Tramo_reservaGroupByOutputType[P]>
-        }
-      >
-    >
-
-
-  export type tramo_reservaSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    origen?: boolean
-    destino?: boolean
-    ocupadoHasta?: boolean
-  }, ExtArgs["result"]["tramo_reserva"]>
-
-
-
-  export type tramo_reservaSelectScalar = {
-    origen?: boolean
-    destino?: boolean
-    ocupadoHasta?: boolean
-  }
-
-  export type tramo_reservaOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"origen" | "destino" | "ocupadoHasta", ExtArgs["result"]["tramo_reserva"]>
-
-  export type $tramo_reservaPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    name: "tramo_reserva"
-    objects: {}
-    scalars: $Extensions.GetPayloadResult<{
-      origen: number
-      destino: number
-      ocupadoHasta: Date
-    }, ExtArgs["result"]["tramo_reserva"]>
-    composites: {}
-  }
-
-  type tramo_reservaGetPayload<S extends boolean | null | undefined | tramo_reservaDefaultArgs> = $Result.GetResult<Prisma.$tramo_reservaPayload, S>
-
-  type tramo_reservaCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
-    Omit<tramo_reservaFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
-      select?: Tramo_reservaCountAggregateInputType | true
-    }
-
-  export interface tramo_reservaDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
-    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['tramo_reserva'], meta: { name: 'tramo_reserva' } }
-    /**
-     * Find zero or one Tramo_reserva that matches the filter.
-     * @param {tramo_reservaFindUniqueArgs} args - Arguments to find a Tramo_reserva
-     * @example
-     * // Get one Tramo_reserva
-     * const tramo_reserva = await prisma.tramo_reserva.findUnique({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUnique<T extends tramo_reservaFindUniqueArgs>(args: SelectSubset<T, tramo_reservaFindUniqueArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find one Tramo_reserva that matches the filter or throw an error with `error.code='P2025'`
-     * if no matches were found.
-     * @param {tramo_reservaFindUniqueOrThrowArgs} args - Arguments to find a Tramo_reserva
-     * @example
-     * // Get one Tramo_reserva
-     * const tramo_reserva = await prisma.tramo_reserva.findUniqueOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUniqueOrThrow<T extends tramo_reservaFindUniqueOrThrowArgs>(args: SelectSubset<T, tramo_reservaFindUniqueOrThrowArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Tramo_reserva that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {tramo_reservaFindFirstArgs} args - Arguments to find a Tramo_reserva
-     * @example
-     * // Get one Tramo_reserva
-     * const tramo_reserva = await prisma.tramo_reserva.findFirst({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirst<T extends tramo_reservaFindFirstArgs>(args?: SelectSubset<T, tramo_reservaFindFirstArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first Tramo_reserva that matches the filter or
-     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {tramo_reservaFindFirstOrThrowArgs} args - Arguments to find a Tramo_reserva
-     * @example
-     * // Get one Tramo_reserva
-     * const tramo_reserva = await prisma.tramo_reserva.findFirstOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirstOrThrow<T extends tramo_reservaFindFirstOrThrowArgs>(args?: SelectSubset<T, tramo_reservaFindFirstOrThrowArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find zero or more Tramo_reservas that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {tramo_reservaFindManyArgs} args - Arguments to filter and select certain fields only.
-     * @example
-     * // Get all Tramo_reservas
-     * const tramo_reservas = await prisma.tramo_reserva.findMany()
-     * 
-     * // Get first 10 Tramo_reservas
-     * const tramo_reservas = await prisma.tramo_reserva.findMany({ take: 10 })
-     * 
-     * // Only select the `origen`
-     * const tramo_reservaWithOrigenOnly = await prisma.tramo_reserva.findMany({ select: { origen: true } })
-     * 
-     */
-    findMany<T extends tramo_reservaFindManyArgs>(args?: SelectSubset<T, tramo_reservaFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
-
-    /**
-     * Create a Tramo_reserva.
-     * @param {tramo_reservaCreateArgs} args - Arguments to create a Tramo_reserva.
-     * @example
-     * // Create one Tramo_reserva
-     * const Tramo_reserva = await prisma.tramo_reserva.create({
-     *   data: {
-     *     // ... data to create a Tramo_reserva
-     *   }
-     * })
-     * 
-     */
-    create<T extends tramo_reservaCreateArgs>(args: SelectSubset<T, tramo_reservaCreateArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Create many Tramo_reservas.
-     * @param {tramo_reservaCreateManyArgs} args - Arguments to create many Tramo_reservas.
-     * @example
-     * // Create many Tramo_reservas
-     * const tramo_reserva = await prisma.tramo_reserva.createMany({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     *     
-     */
-    createMany<T extends tramo_reservaCreateManyArgs>(args?: SelectSubset<T, tramo_reservaCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Delete a Tramo_reserva.
-     * @param {tramo_reservaDeleteArgs} args - Arguments to delete one Tramo_reserva.
-     * @example
-     * // Delete one Tramo_reserva
-     * const Tramo_reserva = await prisma.tramo_reserva.delete({
-     *   where: {
-     *     // ... filter to delete one Tramo_reserva
-     *   }
-     * })
-     * 
-     */
-    delete<T extends tramo_reservaDeleteArgs>(args: SelectSubset<T, tramo_reservaDeleteArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Update one Tramo_reserva.
-     * @param {tramo_reservaUpdateArgs} args - Arguments to update one Tramo_reserva.
-     * @example
-     * // Update one Tramo_reserva
-     * const tramo_reserva = await prisma.tramo_reserva.update({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    update<T extends tramo_reservaUpdateArgs>(args: SelectSubset<T, tramo_reservaUpdateArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Delete zero or more Tramo_reservas.
-     * @param {tramo_reservaDeleteManyArgs} args - Arguments to filter Tramo_reservas to delete.
-     * @example
-     * // Delete a few Tramo_reservas
-     * const { count } = await prisma.tramo_reserva.deleteMany({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     * 
-     */
-    deleteMany<T extends tramo_reservaDeleteManyArgs>(args?: SelectSubset<T, tramo_reservaDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more Tramo_reservas.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {tramo_reservaUpdateManyArgs} args - Arguments to update one or more rows.
-     * @example
-     * // Update many Tramo_reservas
-     * const tramo_reserva = await prisma.tramo_reserva.updateMany({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    updateMany<T extends tramo_reservaUpdateManyArgs>(args: SelectSubset<T, tramo_reservaUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Create or update one Tramo_reserva.
-     * @param {tramo_reservaUpsertArgs} args - Arguments to update or create a Tramo_reserva.
-     * @example
-     * // Update or create a Tramo_reserva
-     * const tramo_reserva = await prisma.tramo_reserva.upsert({
-     *   create: {
-     *     // ... data to create a Tramo_reserva
-     *   },
-     *   update: {
-     *     // ... in case it already exists, update
-     *   },
-     *   where: {
-     *     // ... the filter for the Tramo_reserva we want to update
-     *   }
-     * })
-     */
-    upsert<T extends tramo_reservaUpsertArgs>(args: SelectSubset<T, tramo_reservaUpsertArgs<ExtArgs>>): Prisma__tramo_reservaClient<$Result.GetResult<Prisma.$tramo_reservaPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-
-    /**
-     * Count the number of Tramo_reservas.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {tramo_reservaCountArgs} args - Arguments to filter Tramo_reservas to count.
-     * @example
-     * // Count the number of Tramo_reservas
-     * const count = await prisma.tramo_reserva.count({
-     *   where: {
-     *     // ... the filter for the Tramo_reservas we want to count
-     *   }
-     * })
-    **/
-    count<T extends tramo_reservaCountArgs>(
-      args?: Subset<T, tramo_reservaCountArgs>,
-    ): Prisma.PrismaPromise<
-      T extends $Utils.Record<'select', any>
-        ? T['select'] extends true
-          ? number
-          : GetScalarType<T['select'], Tramo_reservaCountAggregateOutputType>
-        : number
-    >
-
-    /**
-     * Allows you to perform aggregations operations on a Tramo_reserva.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {Tramo_reservaAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
-     * @example
-     * // Ordered by age ascending
-     * // Where email contains prisma.io
-     * // Limited to the 10 users
-     * const aggregations = await prisma.user.aggregate({
-     *   _avg: {
-     *     age: true,
-     *   },
-     *   where: {
-     *     email: {
-     *       contains: "prisma.io",
-     *     },
-     *   },
-     *   orderBy: {
-     *     age: "asc",
-     *   },
-     *   take: 10,
-     * })
-    **/
-    aggregate<T extends Tramo_reservaAggregateArgs>(args: Subset<T, Tramo_reservaAggregateArgs>): Prisma.PrismaPromise<GetTramo_reservaAggregateType<T>>
-
-    /**
-     * Group by Tramo_reserva.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {tramo_reservaGroupByArgs} args - Group by arguments.
-     * @example
-     * // Group by city, order by createdAt, get count
-     * const result = await prisma.user.groupBy({
-     *   by: ['city', 'createdAt'],
-     *   orderBy: {
-     *     createdAt: true
-     *   },
-     *   _count: {
-     *     _all: true
-     *   },
-     * })
-     * 
-    **/
-    groupBy<
-      T extends tramo_reservaGroupByArgs,
-      HasSelectOrTake extends Or<
-        Extends<'skip', Keys<T>>,
-        Extends<'take', Keys<T>>
-      >,
-      OrderByArg extends True extends HasSelectOrTake
-        ? { orderBy: tramo_reservaGroupByArgs['orderBy'] }
-        : { orderBy?: tramo_reservaGroupByArgs['orderBy'] },
-      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
-      ByFields extends MaybeTupleToUnion<T['by']>,
-      ByValid extends Has<ByFields, OrderFields>,
-      HavingFields extends GetHavingFields<T['having']>,
-      HavingValid extends Has<ByFields, HavingFields>,
-      ByEmpty extends T['by'] extends never[] ? True : False,
-      InputErrors extends ByEmpty extends True
-      ? `Error: "by" must not be empty.`
-      : HavingValid extends False
-      ? {
-          [P in HavingFields]: P extends ByFields
-            ? never
-            : P extends string
-            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
-            : [
-                Error,
-                'Field ',
-                P,
-                ` in "having" needs to be provided in "by"`,
-              ]
-        }[HavingFields]
-      : 'take' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "take", you also need to provide "orderBy"'
-      : 'skip' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "skip", you also need to provide "orderBy"'
-      : ByValid extends True
-      ? {}
-      : {
-          [P in OrderFields]: P extends ByFields
-            ? never
-            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-        }[OrderFields]
-    >(args: SubsetIntersection<T, tramo_reservaGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetTramo_reservaGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
-  /**
-   * Fields of the tramo_reserva model
-   */
-  readonly fields: tramo_reservaFieldRefs;
-  }
-
-  /**
-   * The delegate class that acts as a "Promise-like" for tramo_reserva.
-   * Why is this prefixed with `Prisma__`?
-   * Because we want to prevent naming conflicts as mentioned in
-   * https://github.com/prisma/prisma-client-js/issues/707
-   */
-  export interface Prisma__tramo_reservaClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
-    readonly [Symbol.toStringTag]: "PrismaPromise"
-    /**
-     * Attaches callbacks for the resolution and/or rejection of the Promise.
-     * @param onfulfilled The callback to execute when the Promise is resolved.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of which ever callback is executed.
-     */
-    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
-    /**
-     * Attaches a callback for only the rejection of the Promise.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of the callback.
-     */
-    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
-    /**
-     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
-     * resolved value cannot be modified from the callback.
-     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
-     * @returns A Promise for the completion of the callback.
-     */
-    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
-  }
-
-
-
-
-  /**
-   * Fields of the tramo_reserva model
-   */
-  interface tramo_reservaFieldRefs {
-    readonly origen: FieldRef<"tramo_reserva", 'Int'>
-    readonly destino: FieldRef<"tramo_reserva", 'Int'>
-    readonly ocupadoHasta: FieldRef<"tramo_reserva", 'DateTime'>
-  }
-    
-
-  // Custom InputTypes
-  /**
-   * tramo_reserva findUnique
-   */
-  export type tramo_reservaFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * Filter, which tramo_reserva to fetch.
-     */
-    where: tramo_reservaWhereUniqueInput
-  }
-
-  /**
-   * tramo_reserva findUniqueOrThrow
-   */
-  export type tramo_reservaFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * Filter, which tramo_reserva to fetch.
-     */
-    where: tramo_reservaWhereUniqueInput
-  }
-
-  /**
-   * tramo_reserva findFirst
-   */
-  export type tramo_reservaFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * Filter, which tramo_reserva to fetch.
-     */
-    where?: tramo_reservaWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of tramo_reservas to fetch.
-     */
-    orderBy?: tramo_reservaOrderByWithRelationInput | tramo_reservaOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for tramo_reservas.
-     */
-    cursor?: tramo_reservaWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` tramo_reservas from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` tramo_reservas.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of tramo_reservas.
-     */
-    distinct?: Tramo_reservaScalarFieldEnum | Tramo_reservaScalarFieldEnum[]
-  }
-
-  /**
-   * tramo_reserva findFirstOrThrow
-   */
-  export type tramo_reservaFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * Filter, which tramo_reserva to fetch.
-     */
-    where?: tramo_reservaWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of tramo_reservas to fetch.
-     */
-    orderBy?: tramo_reservaOrderByWithRelationInput | tramo_reservaOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for tramo_reservas.
-     */
-    cursor?: tramo_reservaWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` tramo_reservas from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` tramo_reservas.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of tramo_reservas.
-     */
-    distinct?: Tramo_reservaScalarFieldEnum | Tramo_reservaScalarFieldEnum[]
-  }
-
-  /**
-   * tramo_reserva findMany
-   */
-  export type tramo_reservaFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * Filter, which tramo_reservas to fetch.
-     */
-    where?: tramo_reservaWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of tramo_reservas to fetch.
-     */
-    orderBy?: tramo_reservaOrderByWithRelationInput | tramo_reservaOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for listing tramo_reservas.
-     */
-    cursor?: tramo_reservaWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` tramo_reservas from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` tramo_reservas.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of tramo_reservas.
-     */
-    distinct?: Tramo_reservaScalarFieldEnum | Tramo_reservaScalarFieldEnum[]
-  }
-
-  /**
-   * tramo_reserva create
-   */
-  export type tramo_reservaCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * The data needed to create a tramo_reserva.
-     */
-    data: XOR<tramo_reservaCreateInput, tramo_reservaUncheckedCreateInput>
-  }
-
-  /**
-   * tramo_reserva createMany
-   */
-  export type tramo_reservaCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to create many tramo_reservas.
-     */
-    data: tramo_reservaCreateManyInput | tramo_reservaCreateManyInput[]
-    skipDuplicates?: boolean
-  }
-
-  /**
-   * tramo_reserva update
-   */
-  export type tramo_reservaUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * The data needed to update a tramo_reserva.
-     */
-    data: XOR<tramo_reservaUpdateInput, tramo_reservaUncheckedUpdateInput>
-    /**
-     * Choose, which tramo_reserva to update.
-     */
-    where: tramo_reservaWhereUniqueInput
-  }
-
-  /**
-   * tramo_reserva updateMany
-   */
-  export type tramo_reservaUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to update tramo_reservas.
-     */
-    data: XOR<tramo_reservaUpdateManyMutationInput, tramo_reservaUncheckedUpdateManyInput>
-    /**
-     * Filter which tramo_reservas to update
-     */
-    where?: tramo_reservaWhereInput
-    /**
-     * Limit how many tramo_reservas to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * tramo_reserva upsert
-   */
-  export type tramo_reservaUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * The filter to search for the tramo_reserva to update in case it exists.
-     */
-    where: tramo_reservaWhereUniqueInput
-    /**
-     * In case the tramo_reserva found by the `where` argument doesn't exist, create a new tramo_reserva with this data.
-     */
-    create: XOR<tramo_reservaCreateInput, tramo_reservaUncheckedCreateInput>
-    /**
-     * In case the tramo_reserva was found with the provided `where` argument, update it with this data.
-     */
-    update: XOR<tramo_reservaUpdateInput, tramo_reservaUncheckedUpdateInput>
-  }
-
-  /**
-   * tramo_reserva delete
-   */
-  export type tramo_reservaDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-    /**
-     * Filter which tramo_reserva to delete.
-     */
-    where: tramo_reservaWhereUniqueInput
-  }
-
-  /**
-   * tramo_reserva deleteMany
-   */
-  export type tramo_reservaDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which tramo_reservas to delete
-     */
-    where?: tramo_reservaWhereInput
-    /**
-     * Limit how many tramo_reservas to delete.
-     */
-    limit?: number
-  }
-
-  /**
-   * tramo_reserva without action
-   */
-  export type tramo_reservaDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the tramo_reserva
-     */
-    select?: tramo_reservaSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the tramo_reserva
-     */
-    omit?: tramo_reservaOmit<ExtArgs> | null
-  }
-
-
-  /**
    * Model trenes
    */
 
@@ -12270,7 +10201,6 @@ export namespace Prisma {
     VelocidadKmh?: boolean
     Estado?: boolean
     Avanzando?: boolean
-    posiciontren?: boolean | trenes$posiciontrenArgs<ExtArgs>
     posiciontren_actual?: boolean | trenes$posiciontren_actualArgs<ExtArgs>
     trenruta?: boolean | trenes$trenrutaArgs<ExtArgs>
     _count?: boolean | TrenesCountOutputTypeDefaultArgs<ExtArgs>
@@ -12288,7 +10218,6 @@ export namespace Prisma {
 
   export type trenesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"idTren" | "Nombre" | "VelocidadKmh" | "Estado" | "Avanzando", ExtArgs["result"]["trenes"]>
   export type trenesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    posiciontren?: boolean | trenes$posiciontrenArgs<ExtArgs>
     posiciontren_actual?: boolean | trenes$posiciontren_actualArgs<ExtArgs>
     trenruta?: boolean | trenes$trenrutaArgs<ExtArgs>
     _count?: boolean | TrenesCountOutputTypeDefaultArgs<ExtArgs>
@@ -12297,7 +10226,6 @@ export namespace Prisma {
   export type $trenesPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "trenes"
     objects: {
-      posiciontren: Prisma.$posiciontrenPayload<ExtArgs>[]
       posiciontren_actual: Prisma.$posiciontren_actualPayload<ExtArgs> | null
       trenruta: Prisma.$trenrutaPayload<ExtArgs>[]
     }
@@ -12650,7 +10578,6 @@ export namespace Prisma {
    */
   export interface Prisma__trenesClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    posiciontren<T extends trenes$posiciontrenArgs<ExtArgs> = {}>(args?: Subset<T, trenes$posiciontrenArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$posiciontrenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     posiciontren_actual<T extends trenes$posiciontren_actualArgs<ExtArgs> = {}>(args?: Subset<T, trenes$posiciontren_actualArgs<ExtArgs>>): Prisma__posiciontren_actualClient<$Result.GetResult<Prisma.$posiciontren_actualPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     trenruta<T extends trenes$trenrutaArgs<ExtArgs> = {}>(args?: Subset<T, trenes$trenrutaArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$trenrutaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
@@ -13035,30 +10962,6 @@ export namespace Prisma {
   }
 
   /**
-   * trenes.posiciontren
-   */
-  export type trenes$posiciontrenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the posiciontren
-     */
-    select?: posiciontrenSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the posiciontren
-     */
-    omit?: posiciontrenOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: posiciontrenInclude<ExtArgs> | null
-    where?: posiciontrenWhereInput
-    orderBy?: posiciontrenOrderByWithRelationInput | posiciontrenOrderByWithRelationInput[]
-    cursor?: posiciontrenWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: PosiciontrenScalarFieldEnum | PosiciontrenScalarFieldEnum[]
-  }
-
-  /**
    * trenes.posiciontren_actual
    */
   export type trenes$posiciontren_actualArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -13387,7 +11290,7 @@ export namespace Prisma {
       fechainicio: Date
       fechafin: Date | null
       /**
-       * * Si true: el viaje va hacia la 1.ª estación del recorrido (ej. vuelta a Montevideo).
+       * * Si true: fin de línea (última en Orden). Si false: vuelta hacia la 1.ª (alineado al despacho y al simulador).
        */
       sentidoInverso: boolean
       /**
@@ -15208,18 +13111,6 @@ export namespace Prisma {
   export type EventotramoScalarFieldEnum = (typeof EventotramoScalarFieldEnum)[keyof typeof EventotramoScalarFieldEnum]
 
 
-  export const PosiciontrenScalarFieldEnum: {
-    idPosicion: 'idPosicion',
-    idTren: 'idTren',
-    lat: 'lat',
-    lon: 'lon',
-    TimeStamp: 'TimeStamp',
-    motivo: 'motivo'
-  };
-
-  export type PosiciontrenScalarFieldEnum = (typeof PosiciontrenScalarFieldEnum)[keyof typeof PosiciontrenScalarFieldEnum]
-
-
   export const Posiciontren_actualScalarFieldEnum: {
     idTren: 'idTren',
     lat: 'lat',
@@ -15269,15 +13160,6 @@ export namespace Prisma {
   };
 
   export type TramorutaScalarFieldEnum = (typeof TramorutaScalarFieldEnum)[keyof typeof TramorutaScalarFieldEnum]
-
-
-  export const Tramo_reservaScalarFieldEnum: {
-    origen: 'origen',
-    destino: 'destino',
-    ocupadoHasta: 'ocupadoHasta'
-  };
-
-  export type Tramo_reservaScalarFieldEnum = (typeof Tramo_reservaScalarFieldEnum)[keyof typeof Tramo_reservaScalarFieldEnum]
 
 
   export const TrenesScalarFieldEnum: {
@@ -15345,13 +13227,6 @@ export namespace Prisma {
   };
 
   export type eventosOrderByRelevanceFieldEnum = (typeof eventosOrderByRelevanceFieldEnum)[keyof typeof eventosOrderByRelevanceFieldEnum]
-
-
-  export const posiciontrenOrderByRelevanceFieldEnum: {
-    motivo: 'motivo'
-  };
-
-  export type posiciontrenOrderByRelevanceFieldEnum = (typeof posiciontrenOrderByRelevanceFieldEnum)[keyof typeof posiciontrenOrderByRelevanceFieldEnum]
 
 
   export const rolesOrderByRelevanceFieldEnum: {
@@ -15623,69 +13498,6 @@ export namespace Prisma {
     idEvento?: IntWithAggregatesFilter<"eventotramo"> | number
     idTramo?: IntWithAggregatesFilter<"eventotramo"> | number
     bloqueaPaso?: BoolWithAggregatesFilter<"eventotramo"> | boolean
-  }
-
-  export type posiciontrenWhereInput = {
-    AND?: posiciontrenWhereInput | posiciontrenWhereInput[]
-    OR?: posiciontrenWhereInput[]
-    NOT?: posiciontrenWhereInput | posiciontrenWhereInput[]
-    idPosicion?: IntFilter<"posiciontren"> | number
-    idTren?: IntFilter<"posiciontren"> | number
-    lat?: DecimalFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFilter<"posiciontren"> | Date | string
-    motivo?: StringNullableFilter<"posiciontren"> | string | null
-    trenes?: XOR<TrenesScalarRelationFilter, trenesWhereInput>
-  }
-
-  export type posiciontrenOrderByWithRelationInput = {
-    idPosicion?: SortOrder
-    idTren?: SortOrder
-    lat?: SortOrder
-    lon?: SortOrder
-    TimeStamp?: SortOrder
-    motivo?: SortOrderInput | SortOrder
-    trenes?: trenesOrderByWithRelationInput
-    _relevance?: posiciontrenOrderByRelevanceInput
-  }
-
-  export type posiciontrenWhereUniqueInput = Prisma.AtLeast<{
-    idPosicion?: number
-    AND?: posiciontrenWhereInput | posiciontrenWhereInput[]
-    OR?: posiciontrenWhereInput[]
-    NOT?: posiciontrenWhereInput | posiciontrenWhereInput[]
-    idTren?: IntFilter<"posiciontren"> | number
-    lat?: DecimalFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFilter<"posiciontren"> | Date | string
-    motivo?: StringNullableFilter<"posiciontren"> | string | null
-    trenes?: XOR<TrenesScalarRelationFilter, trenesWhereInput>
-  }, "idPosicion">
-
-  export type posiciontrenOrderByWithAggregationInput = {
-    idPosicion?: SortOrder
-    idTren?: SortOrder
-    lat?: SortOrder
-    lon?: SortOrder
-    TimeStamp?: SortOrder
-    motivo?: SortOrderInput | SortOrder
-    _count?: posiciontrenCountOrderByAggregateInput
-    _avg?: posiciontrenAvgOrderByAggregateInput
-    _max?: posiciontrenMaxOrderByAggregateInput
-    _min?: posiciontrenMinOrderByAggregateInput
-    _sum?: posiciontrenSumOrderByAggregateInput
-  }
-
-  export type posiciontrenScalarWhereWithAggregatesInput = {
-    AND?: posiciontrenScalarWhereWithAggregatesInput | posiciontrenScalarWhereWithAggregatesInput[]
-    OR?: posiciontrenScalarWhereWithAggregatesInput[]
-    NOT?: posiciontrenScalarWhereWithAggregatesInput | posiciontrenScalarWhereWithAggregatesInput[]
-    idPosicion?: IntWithAggregatesFilter<"posiciontren"> | number
-    idTren?: IntWithAggregatesFilter<"posiciontren"> | number
-    lat?: DecimalWithAggregatesFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    lon?: DecimalWithAggregatesFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeWithAggregatesFilter<"posiciontren"> | Date | string
-    motivo?: StringNullableWithAggregatesFilter<"posiciontren"> | string | null
   }
 
   export type posiciontren_actualWhereInput = {
@@ -15976,51 +13788,6 @@ export namespace Prisma {
     ordenTramo?: IntWithAggregatesFilter<"tramoruta"> | number
   }
 
-  export type tramo_reservaWhereInput = {
-    AND?: tramo_reservaWhereInput | tramo_reservaWhereInput[]
-    OR?: tramo_reservaWhereInput[]
-    NOT?: tramo_reservaWhereInput | tramo_reservaWhereInput[]
-    origen?: IntFilter<"tramo_reserva"> | number
-    destino?: IntFilter<"tramo_reserva"> | number
-    ocupadoHasta?: DateTimeFilter<"tramo_reserva"> | Date | string
-  }
-
-  export type tramo_reservaOrderByWithRelationInput = {
-    origen?: SortOrder
-    destino?: SortOrder
-    ocupadoHasta?: SortOrder
-  }
-
-  export type tramo_reservaWhereUniqueInput = Prisma.AtLeast<{
-    origen_destino?: tramo_reservaOrigenDestinoCompoundUniqueInput
-    AND?: tramo_reservaWhereInput | tramo_reservaWhereInput[]
-    OR?: tramo_reservaWhereInput[]
-    NOT?: tramo_reservaWhereInput | tramo_reservaWhereInput[]
-    origen?: IntFilter<"tramo_reserva"> | number
-    destino?: IntFilter<"tramo_reserva"> | number
-    ocupadoHasta?: DateTimeFilter<"tramo_reserva"> | Date | string
-  }, "origen_destino">
-
-  export type tramo_reservaOrderByWithAggregationInput = {
-    origen?: SortOrder
-    destino?: SortOrder
-    ocupadoHasta?: SortOrder
-    _count?: tramo_reservaCountOrderByAggregateInput
-    _avg?: tramo_reservaAvgOrderByAggregateInput
-    _max?: tramo_reservaMaxOrderByAggregateInput
-    _min?: tramo_reservaMinOrderByAggregateInput
-    _sum?: tramo_reservaSumOrderByAggregateInput
-  }
-
-  export type tramo_reservaScalarWhereWithAggregatesInput = {
-    AND?: tramo_reservaScalarWhereWithAggregatesInput | tramo_reservaScalarWhereWithAggregatesInput[]
-    OR?: tramo_reservaScalarWhereWithAggregatesInput[]
-    NOT?: tramo_reservaScalarWhereWithAggregatesInput | tramo_reservaScalarWhereWithAggregatesInput[]
-    origen?: IntWithAggregatesFilter<"tramo_reserva"> | number
-    destino?: IntWithAggregatesFilter<"tramo_reserva"> | number
-    ocupadoHasta?: DateTimeWithAggregatesFilter<"tramo_reserva"> | Date | string
-  }
-
   export type trenesWhereInput = {
     AND?: trenesWhereInput | trenesWhereInput[]
     OR?: trenesWhereInput[]
@@ -16030,7 +13797,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFilter<"trenes"> | number
     Estado?: StringFilter<"trenes"> | string
     Avanzando?: BoolFilter<"trenes"> | boolean
-    posiciontren?: PosiciontrenListRelationFilter
     posiciontren_actual?: XOR<Posiciontren_actualNullableScalarRelationFilter, posiciontren_actualWhereInput> | null
     trenruta?: TrenrutaListRelationFilter
   }
@@ -16041,7 +13807,6 @@ export namespace Prisma {
     VelocidadKmh?: SortOrder
     Estado?: SortOrder
     Avanzando?: SortOrder
-    posiciontren?: posiciontrenOrderByRelationAggregateInput
     posiciontren_actual?: posiciontren_actualOrderByWithRelationInput
     trenruta?: trenrutaOrderByRelationAggregateInput
     _relevance?: trenesOrderByRelevanceInput
@@ -16056,7 +13821,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFilter<"trenes"> | number
     Estado?: StringFilter<"trenes"> | string
     Avanzando?: BoolFilter<"trenes"> | boolean
-    posiciontren?: PosiciontrenListRelationFilter
     posiciontren_actual?: XOR<Posiciontren_actualNullableScalarRelationFilter, posiciontren_actualWhereInput> | null
     trenruta?: TrenrutaListRelationFilter
   }, "idTren">
@@ -16405,65 +14169,6 @@ export namespace Prisma {
     bloqueaPaso?: BoolFieldUpdateOperationsInput | boolean
   }
 
-  export type posiciontrenCreateInput = {
-    lat: Decimal | DecimalJsLike | number | string
-    lon: Decimal | DecimalJsLike | number | string
-    TimeStamp: Date | string
-    motivo?: string | null
-    trenes: trenesCreateNestedOneWithoutPosiciontrenInput
-  }
-
-  export type posiciontrenUncheckedCreateInput = {
-    idPosicion?: number
-    idTren: number
-    lat: Decimal | DecimalJsLike | number | string
-    lon: Decimal | DecimalJsLike | number | string
-    TimeStamp: Date | string
-    motivo?: string | null
-  }
-
-  export type posiciontrenUpdateInput = {
-    lat?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFieldUpdateOperationsInput | Date | string
-    motivo?: NullableStringFieldUpdateOperationsInput | string | null
-    trenes?: trenesUpdateOneRequiredWithoutPosiciontrenNestedInput
-  }
-
-  export type posiciontrenUncheckedUpdateInput = {
-    idPosicion?: IntFieldUpdateOperationsInput | number
-    idTren?: IntFieldUpdateOperationsInput | number
-    lat?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFieldUpdateOperationsInput | Date | string
-    motivo?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type posiciontrenCreateManyInput = {
-    idPosicion?: number
-    idTren: number
-    lat: Decimal | DecimalJsLike | number | string
-    lon: Decimal | DecimalJsLike | number | string
-    TimeStamp: Date | string
-    motivo?: string | null
-  }
-
-  export type posiciontrenUpdateManyMutationInput = {
-    lat?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFieldUpdateOperationsInput | Date | string
-    motivo?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type posiciontrenUncheckedUpdateManyInput = {
-    idPosicion?: IntFieldUpdateOperationsInput | number
-    idTren?: IntFieldUpdateOperationsInput | number
-    lat?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFieldUpdateOperationsInput | Date | string
-    motivo?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
   export type posiciontren_actualCreateInput = {
     lat: Decimal | DecimalJsLike | number | string
     lon: Decimal | DecimalJsLike | number | string
@@ -16718,54 +14423,11 @@ export namespace Prisma {
     ordenTramo?: IntFieldUpdateOperationsInput | number
   }
 
-  export type tramo_reservaCreateInput = {
-    origen: number
-    destino: number
-    ocupadoHasta: Date | string
-  }
-
-  export type tramo_reservaUncheckedCreateInput = {
-    origen: number
-    destino: number
-    ocupadoHasta: Date | string
-  }
-
-  export type tramo_reservaUpdateInput = {
-    origen?: IntFieldUpdateOperationsInput | number
-    destino?: IntFieldUpdateOperationsInput | number
-    ocupadoHasta?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type tramo_reservaUncheckedUpdateInput = {
-    origen?: IntFieldUpdateOperationsInput | number
-    destino?: IntFieldUpdateOperationsInput | number
-    ocupadoHasta?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type tramo_reservaCreateManyInput = {
-    origen: number
-    destino: number
-    ocupadoHasta: Date | string
-  }
-
-  export type tramo_reservaUpdateManyMutationInput = {
-    origen?: IntFieldUpdateOperationsInput | number
-    destino?: IntFieldUpdateOperationsInput | number
-    ocupadoHasta?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type tramo_reservaUncheckedUpdateManyInput = {
-    origen?: IntFieldUpdateOperationsInput | number
-    destino?: IntFieldUpdateOperationsInput | number
-    ocupadoHasta?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
   export type trenesCreateInput = {
     Nombre: string
     VelocidadKmh?: number
     Estado?: string
     Avanzando?: boolean
-    posiciontren?: posiciontrenCreateNestedManyWithoutTrenesInput
     posiciontren_actual?: posiciontren_actualCreateNestedOneWithoutTrenesInput
     trenruta?: trenrutaCreateNestedManyWithoutTrenesInput
   }
@@ -16776,7 +14438,6 @@ export namespace Prisma {
     VelocidadKmh?: number
     Estado?: string
     Avanzando?: boolean
-    posiciontren?: posiciontrenUncheckedCreateNestedManyWithoutTrenesInput
     posiciontren_actual?: posiciontren_actualUncheckedCreateNestedOneWithoutTrenesInput
     trenruta?: trenrutaUncheckedCreateNestedManyWithoutTrenesInput
   }
@@ -16786,7 +14447,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFieldUpdateOperationsInput | number
     Estado?: StringFieldUpdateOperationsInput | string
     Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren?: posiciontrenUpdateManyWithoutTrenesNestedInput
     posiciontren_actual?: posiciontren_actualUpdateOneWithoutTrenesNestedInput
     trenruta?: trenrutaUpdateManyWithoutTrenesNestedInput
   }
@@ -16797,7 +14457,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFieldUpdateOperationsInput | number
     Estado?: StringFieldUpdateOperationsInput | string
     Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren?: posiciontrenUncheckedUpdateManyWithoutTrenesNestedInput
     posiciontren_actual?: posiciontren_actualUncheckedUpdateOneWithoutTrenesNestedInput
     trenruta?: trenrutaUncheckedUpdateManyWithoutTrenesNestedInput
   }
@@ -17336,58 +14995,6 @@ export namespace Prisma {
     idTramo?: SortOrder
   }
 
-  export type TrenesScalarRelationFilter = {
-    is?: trenesWhereInput
-    isNot?: trenesWhereInput
-  }
-
-  export type posiciontrenOrderByRelevanceInput = {
-    fields: posiciontrenOrderByRelevanceFieldEnum | posiciontrenOrderByRelevanceFieldEnum[]
-    sort: SortOrder
-    search: string
-  }
-
-  export type posiciontrenCountOrderByAggregateInput = {
-    idPosicion?: SortOrder
-    idTren?: SortOrder
-    lat?: SortOrder
-    lon?: SortOrder
-    TimeStamp?: SortOrder
-    motivo?: SortOrder
-  }
-
-  export type posiciontrenAvgOrderByAggregateInput = {
-    idPosicion?: SortOrder
-    idTren?: SortOrder
-    lat?: SortOrder
-    lon?: SortOrder
-  }
-
-  export type posiciontrenMaxOrderByAggregateInput = {
-    idPosicion?: SortOrder
-    idTren?: SortOrder
-    lat?: SortOrder
-    lon?: SortOrder
-    TimeStamp?: SortOrder
-    motivo?: SortOrder
-  }
-
-  export type posiciontrenMinOrderByAggregateInput = {
-    idPosicion?: SortOrder
-    idTren?: SortOrder
-    lat?: SortOrder
-    lon?: SortOrder
-    TimeStamp?: SortOrder
-    motivo?: SortOrder
-  }
-
-  export type posiciontrenSumOrderByAggregateInput = {
-    idPosicion?: SortOrder
-    idTren?: SortOrder
-    lat?: SortOrder
-    lon?: SortOrder
-  }
-
   export type FloatFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel>
     in?: number[]
@@ -17408,6 +15015,11 @@ export namespace Prisma {
     gt?: number | IntFieldRefInput<$PrismaModel>
     gte?: number | IntFieldRefInput<$PrismaModel>
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
+  export type TrenesScalarRelationFilter = {
+    is?: trenesWhereInput
+    isNot?: trenesWhereInput
   }
 
   export type posiciontren_actualCountOrderByAggregateInput = {
@@ -17663,52 +15275,9 @@ export namespace Prisma {
     ordenTramo?: SortOrder
   }
 
-  export type tramo_reservaOrigenDestinoCompoundUniqueInput = {
-    origen: number
-    destino: number
-  }
-
-  export type tramo_reservaCountOrderByAggregateInput = {
-    origen?: SortOrder
-    destino?: SortOrder
-    ocupadoHasta?: SortOrder
-  }
-
-  export type tramo_reservaAvgOrderByAggregateInput = {
-    origen?: SortOrder
-    destino?: SortOrder
-  }
-
-  export type tramo_reservaMaxOrderByAggregateInput = {
-    origen?: SortOrder
-    destino?: SortOrder
-    ocupadoHasta?: SortOrder
-  }
-
-  export type tramo_reservaMinOrderByAggregateInput = {
-    origen?: SortOrder
-    destino?: SortOrder
-    ocupadoHasta?: SortOrder
-  }
-
-  export type tramo_reservaSumOrderByAggregateInput = {
-    origen?: SortOrder
-    destino?: SortOrder
-  }
-
-  export type PosiciontrenListRelationFilter = {
-    every?: posiciontrenWhereInput
-    some?: posiciontrenWhereInput
-    none?: posiciontrenWhereInput
-  }
-
   export type Posiciontren_actualNullableScalarRelationFilter = {
     is?: posiciontren_actualWhereInput | null
     isNot?: posiciontren_actualWhereInput | null
-  }
-
-  export type posiciontrenOrderByRelationAggregateInput = {
-    _count?: SortOrder
   }
 
   export type trenesOrderByRelevanceInput = {
@@ -18135,20 +15704,6 @@ export namespace Prisma {
     update?: XOR<XOR<tramorutaUpdateToOneWithWhereWithoutEventotramoInput, tramorutaUpdateWithoutEventotramoInput>, tramorutaUncheckedUpdateWithoutEventotramoInput>
   }
 
-  export type trenesCreateNestedOneWithoutPosiciontrenInput = {
-    create?: XOR<trenesCreateWithoutPosiciontrenInput, trenesUncheckedCreateWithoutPosiciontrenInput>
-    connectOrCreate?: trenesCreateOrConnectWithoutPosiciontrenInput
-    connect?: trenesWhereUniqueInput
-  }
-
-  export type trenesUpdateOneRequiredWithoutPosiciontrenNestedInput = {
-    create?: XOR<trenesCreateWithoutPosiciontrenInput, trenesUncheckedCreateWithoutPosiciontrenInput>
-    connectOrCreate?: trenesCreateOrConnectWithoutPosiciontrenInput
-    upsert?: trenesUpsertWithoutPosiciontrenInput
-    connect?: trenesWhereUniqueInput
-    update?: XOR<XOR<trenesUpdateToOneWithWhereWithoutPosiciontrenInput, trenesUpdateWithoutPosiciontrenInput>, trenesUncheckedUpdateWithoutPosiciontrenInput>
-  }
-
   export type trenesCreateNestedOneWithoutPosiciontren_actualInput = {
     create?: XOR<trenesCreateWithoutPosiciontren_actualInput, trenesUncheckedCreateWithoutPosiciontren_actualInput>
     connectOrCreate?: trenesCreateOrConnectWithoutPosiciontren_actualInput
@@ -18459,13 +16014,6 @@ export namespace Prisma {
     deleteMany?: eventotramoScalarWhereInput | eventotramoScalarWhereInput[]
   }
 
-  export type posiciontrenCreateNestedManyWithoutTrenesInput = {
-    create?: XOR<posiciontrenCreateWithoutTrenesInput, posiciontrenUncheckedCreateWithoutTrenesInput> | posiciontrenCreateWithoutTrenesInput[] | posiciontrenUncheckedCreateWithoutTrenesInput[]
-    connectOrCreate?: posiciontrenCreateOrConnectWithoutTrenesInput | posiciontrenCreateOrConnectWithoutTrenesInput[]
-    createMany?: posiciontrenCreateManyTrenesInputEnvelope
-    connect?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-  }
-
   export type posiciontren_actualCreateNestedOneWithoutTrenesInput = {
     create?: XOR<posiciontren_actualCreateWithoutTrenesInput, posiciontren_actualUncheckedCreateWithoutTrenesInput>
     connectOrCreate?: posiciontren_actualCreateOrConnectWithoutTrenesInput
@@ -18479,13 +16027,6 @@ export namespace Prisma {
     connect?: trenrutaWhereUniqueInput | trenrutaWhereUniqueInput[]
   }
 
-  export type posiciontrenUncheckedCreateNestedManyWithoutTrenesInput = {
-    create?: XOR<posiciontrenCreateWithoutTrenesInput, posiciontrenUncheckedCreateWithoutTrenesInput> | posiciontrenCreateWithoutTrenesInput[] | posiciontrenUncheckedCreateWithoutTrenesInput[]
-    connectOrCreate?: posiciontrenCreateOrConnectWithoutTrenesInput | posiciontrenCreateOrConnectWithoutTrenesInput[]
-    createMany?: posiciontrenCreateManyTrenesInputEnvelope
-    connect?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-  }
-
   export type posiciontren_actualUncheckedCreateNestedOneWithoutTrenesInput = {
     create?: XOR<posiciontren_actualCreateWithoutTrenesInput, posiciontren_actualUncheckedCreateWithoutTrenesInput>
     connectOrCreate?: posiciontren_actualCreateOrConnectWithoutTrenesInput
@@ -18497,20 +16038,6 @@ export namespace Prisma {
     connectOrCreate?: trenrutaCreateOrConnectWithoutTrenesInput | trenrutaCreateOrConnectWithoutTrenesInput[]
     createMany?: trenrutaCreateManyTrenesInputEnvelope
     connect?: trenrutaWhereUniqueInput | trenrutaWhereUniqueInput[]
-  }
-
-  export type posiciontrenUpdateManyWithoutTrenesNestedInput = {
-    create?: XOR<posiciontrenCreateWithoutTrenesInput, posiciontrenUncheckedCreateWithoutTrenesInput> | posiciontrenCreateWithoutTrenesInput[] | posiciontrenUncheckedCreateWithoutTrenesInput[]
-    connectOrCreate?: posiciontrenCreateOrConnectWithoutTrenesInput | posiciontrenCreateOrConnectWithoutTrenesInput[]
-    upsert?: posiciontrenUpsertWithWhereUniqueWithoutTrenesInput | posiciontrenUpsertWithWhereUniqueWithoutTrenesInput[]
-    createMany?: posiciontrenCreateManyTrenesInputEnvelope
-    set?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    disconnect?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    delete?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    connect?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    update?: posiciontrenUpdateWithWhereUniqueWithoutTrenesInput | posiciontrenUpdateWithWhereUniqueWithoutTrenesInput[]
-    updateMany?: posiciontrenUpdateManyWithWhereWithoutTrenesInput | posiciontrenUpdateManyWithWhereWithoutTrenesInput[]
-    deleteMany?: posiciontrenScalarWhereInput | posiciontrenScalarWhereInput[]
   }
 
   export type posiciontren_actualUpdateOneWithoutTrenesNestedInput = {
@@ -18535,20 +16062,6 @@ export namespace Prisma {
     update?: trenrutaUpdateWithWhereUniqueWithoutTrenesInput | trenrutaUpdateWithWhereUniqueWithoutTrenesInput[]
     updateMany?: trenrutaUpdateManyWithWhereWithoutTrenesInput | trenrutaUpdateManyWithWhereWithoutTrenesInput[]
     deleteMany?: trenrutaScalarWhereInput | trenrutaScalarWhereInput[]
-  }
-
-  export type posiciontrenUncheckedUpdateManyWithoutTrenesNestedInput = {
-    create?: XOR<posiciontrenCreateWithoutTrenesInput, posiciontrenUncheckedCreateWithoutTrenesInput> | posiciontrenCreateWithoutTrenesInput[] | posiciontrenUncheckedCreateWithoutTrenesInput[]
-    connectOrCreate?: posiciontrenCreateOrConnectWithoutTrenesInput | posiciontrenCreateOrConnectWithoutTrenesInput[]
-    upsert?: posiciontrenUpsertWithWhereUniqueWithoutTrenesInput | posiciontrenUpsertWithWhereUniqueWithoutTrenesInput[]
-    createMany?: posiciontrenCreateManyTrenesInputEnvelope
-    set?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    disconnect?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    delete?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    connect?: posiciontrenWhereUniqueInput | posiciontrenWhereUniqueInput[]
-    update?: posiciontrenUpdateWithWhereUniqueWithoutTrenesInput | posiciontrenUpdateWithWhereUniqueWithoutTrenesInput[]
-    updateMany?: posiciontrenUpdateManyWithWhereWithoutTrenesInput | posiciontrenUpdateManyWithWhereWithoutTrenesInput[]
-    deleteMany?: posiciontrenScalarWhereInput | posiciontrenScalarWhereInput[]
   }
 
   export type posiciontren_actualUncheckedUpdateOneWithoutTrenesNestedInput = {
@@ -19262,66 +16775,11 @@ export namespace Prisma {
     ordenTramo?: IntFieldUpdateOperationsInput | number
   }
 
-  export type trenesCreateWithoutPosiciontrenInput = {
-    Nombre: string
-    VelocidadKmh?: number
-    Estado?: string
-    Avanzando?: boolean
-    posiciontren_actual?: posiciontren_actualCreateNestedOneWithoutTrenesInput
-    trenruta?: trenrutaCreateNestedManyWithoutTrenesInput
-  }
-
-  export type trenesUncheckedCreateWithoutPosiciontrenInput = {
-    idTren?: number
-    Nombre: string
-    VelocidadKmh?: number
-    Estado?: string
-    Avanzando?: boolean
-    posiciontren_actual?: posiciontren_actualUncheckedCreateNestedOneWithoutTrenesInput
-    trenruta?: trenrutaUncheckedCreateNestedManyWithoutTrenesInput
-  }
-
-  export type trenesCreateOrConnectWithoutPosiciontrenInput = {
-    where: trenesWhereUniqueInput
-    create: XOR<trenesCreateWithoutPosiciontrenInput, trenesUncheckedCreateWithoutPosiciontrenInput>
-  }
-
-  export type trenesUpsertWithoutPosiciontrenInput = {
-    update: XOR<trenesUpdateWithoutPosiciontrenInput, trenesUncheckedUpdateWithoutPosiciontrenInput>
-    create: XOR<trenesCreateWithoutPosiciontrenInput, trenesUncheckedCreateWithoutPosiciontrenInput>
-    where?: trenesWhereInput
-  }
-
-  export type trenesUpdateToOneWithWhereWithoutPosiciontrenInput = {
-    where?: trenesWhereInput
-    data: XOR<trenesUpdateWithoutPosiciontrenInput, trenesUncheckedUpdateWithoutPosiciontrenInput>
-  }
-
-  export type trenesUpdateWithoutPosiciontrenInput = {
-    Nombre?: StringFieldUpdateOperationsInput | string
-    VelocidadKmh?: IntFieldUpdateOperationsInput | number
-    Estado?: StringFieldUpdateOperationsInput | string
-    Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren_actual?: posiciontren_actualUpdateOneWithoutTrenesNestedInput
-    trenruta?: trenrutaUpdateManyWithoutTrenesNestedInput
-  }
-
-  export type trenesUncheckedUpdateWithoutPosiciontrenInput = {
-    idTren?: IntFieldUpdateOperationsInput | number
-    Nombre?: StringFieldUpdateOperationsInput | string
-    VelocidadKmh?: IntFieldUpdateOperationsInput | number
-    Estado?: StringFieldUpdateOperationsInput | string
-    Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren_actual?: posiciontren_actualUncheckedUpdateOneWithoutTrenesNestedInput
-    trenruta?: trenrutaUncheckedUpdateManyWithoutTrenesNestedInput
-  }
-
   export type trenesCreateWithoutPosiciontren_actualInput = {
     Nombre: string
     VelocidadKmh?: number
     Estado?: string
     Avanzando?: boolean
-    posiciontren?: posiciontrenCreateNestedManyWithoutTrenesInput
     trenruta?: trenrutaCreateNestedManyWithoutTrenesInput
   }
 
@@ -19331,7 +16789,6 @@ export namespace Prisma {
     VelocidadKmh?: number
     Estado?: string
     Avanzando?: boolean
-    posiciontren?: posiciontrenUncheckedCreateNestedManyWithoutTrenesInput
     trenruta?: trenrutaUncheckedCreateNestedManyWithoutTrenesInput
   }
 
@@ -19356,7 +16813,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFieldUpdateOperationsInput | number
     Estado?: StringFieldUpdateOperationsInput | string
     Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren?: posiciontrenUpdateManyWithoutTrenesNestedInput
     trenruta?: trenrutaUpdateManyWithoutTrenesNestedInput
   }
 
@@ -19366,7 +16822,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFieldUpdateOperationsInput | number
     Estado?: StringFieldUpdateOperationsInput | string
     Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren?: posiciontrenUncheckedUpdateManyWithoutTrenesNestedInput
     trenruta?: trenrutaUncheckedUpdateManyWithoutTrenesNestedInput
   }
 
@@ -19841,31 +17296,6 @@ export namespace Prisma {
     trenruta?: trenrutaUncheckedUpdateManyWithoutRutasNestedInput
   }
 
-  export type posiciontrenCreateWithoutTrenesInput = {
-    lat: Decimal | DecimalJsLike | number | string
-    lon: Decimal | DecimalJsLike | number | string
-    TimeStamp: Date | string
-    motivo?: string | null
-  }
-
-  export type posiciontrenUncheckedCreateWithoutTrenesInput = {
-    idPosicion?: number
-    lat: Decimal | DecimalJsLike | number | string
-    lon: Decimal | DecimalJsLike | number | string
-    TimeStamp: Date | string
-    motivo?: string | null
-  }
-
-  export type posiciontrenCreateOrConnectWithoutTrenesInput = {
-    where: posiciontrenWhereUniqueInput
-    create: XOR<posiciontrenCreateWithoutTrenesInput, posiciontrenUncheckedCreateWithoutTrenesInput>
-  }
-
-  export type posiciontrenCreateManyTrenesInputEnvelope = {
-    data: posiciontrenCreateManyTrenesInput | posiciontrenCreateManyTrenesInput[]
-    skipDuplicates?: boolean
-  }
-
   export type posiciontren_actualCreateWithoutTrenesInput = {
     lat: Decimal | DecimalJsLike | number | string
     lon: Decimal | DecimalJsLike | number | string
@@ -19914,34 +17344,6 @@ export namespace Prisma {
   export type trenrutaCreateManyTrenesInputEnvelope = {
     data: trenrutaCreateManyTrenesInput | trenrutaCreateManyTrenesInput[]
     skipDuplicates?: boolean
-  }
-
-  export type posiciontrenUpsertWithWhereUniqueWithoutTrenesInput = {
-    where: posiciontrenWhereUniqueInput
-    update: XOR<posiciontrenUpdateWithoutTrenesInput, posiciontrenUncheckedUpdateWithoutTrenesInput>
-    create: XOR<posiciontrenCreateWithoutTrenesInput, posiciontrenUncheckedCreateWithoutTrenesInput>
-  }
-
-  export type posiciontrenUpdateWithWhereUniqueWithoutTrenesInput = {
-    where: posiciontrenWhereUniqueInput
-    data: XOR<posiciontrenUpdateWithoutTrenesInput, posiciontrenUncheckedUpdateWithoutTrenesInput>
-  }
-
-  export type posiciontrenUpdateManyWithWhereWithoutTrenesInput = {
-    where: posiciontrenScalarWhereInput
-    data: XOR<posiciontrenUpdateManyMutationInput, posiciontrenUncheckedUpdateManyWithoutTrenesInput>
-  }
-
-  export type posiciontrenScalarWhereInput = {
-    AND?: posiciontrenScalarWhereInput | posiciontrenScalarWhereInput[]
-    OR?: posiciontrenScalarWhereInput[]
-    NOT?: posiciontrenScalarWhereInput | posiciontrenScalarWhereInput[]
-    idPosicion?: IntFilter<"posiciontren"> | number
-    idTren?: IntFilter<"posiciontren"> | number
-    lat?: DecimalFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFilter<"posiciontren"> | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFilter<"posiciontren"> | Date | string
-    motivo?: StringNullableFilter<"posiciontren"> | string | null
   }
 
   export type posiciontren_actualUpsertWithoutTrenesInput = {
@@ -20012,7 +17414,6 @@ export namespace Prisma {
     VelocidadKmh?: number
     Estado?: string
     Avanzando?: boolean
-    posiciontren?: posiciontrenCreateNestedManyWithoutTrenesInput
     posiciontren_actual?: posiciontren_actualCreateNestedOneWithoutTrenesInput
   }
 
@@ -20022,7 +17423,6 @@ export namespace Prisma {
     VelocidadKmh?: number
     Estado?: string
     Avanzando?: boolean
-    posiciontren?: posiciontrenUncheckedCreateNestedManyWithoutTrenesInput
     posiciontren_actual?: posiciontren_actualUncheckedCreateNestedOneWithoutTrenesInput
   }
 
@@ -20097,7 +17497,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFieldUpdateOperationsInput | number
     Estado?: StringFieldUpdateOperationsInput | string
     Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren?: posiciontrenUpdateManyWithoutTrenesNestedInput
     posiciontren_actual?: posiciontren_actualUpdateOneWithoutTrenesNestedInput
   }
 
@@ -20107,7 +17506,6 @@ export namespace Prisma {
     VelocidadKmh?: IntFieldUpdateOperationsInput | number
     Estado?: StringFieldUpdateOperationsInput | string
     Avanzando?: BoolFieldUpdateOperationsInput | boolean
-    posiciontren?: posiciontrenUncheckedUpdateManyWithoutTrenesNestedInput
     posiciontren_actual?: posiciontren_actualUncheckedUpdateOneWithoutTrenesNestedInput
   }
 
@@ -20469,14 +17867,6 @@ export namespace Prisma {
     bloqueaPaso?: BoolFieldUpdateOperationsInput | boolean
   }
 
-  export type posiciontrenCreateManyTrenesInput = {
-    idPosicion?: number
-    lat: Decimal | DecimalJsLike | number | string
-    lon: Decimal | DecimalJsLike | number | string
-    TimeStamp: Date | string
-    motivo?: string | null
-  }
-
   export type trenrutaCreateManyTrenesInput = {
     idTrenRuta?: number
     idRuta?: number | null
@@ -20484,29 +17874,6 @@ export namespace Prisma {
     fechafin?: Date | string | null
     sentidoInverso?: boolean
     destinoPersonalizadoId?: number | null
-  }
-
-  export type posiciontrenUpdateWithoutTrenesInput = {
-    lat?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFieldUpdateOperationsInput | Date | string
-    motivo?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type posiciontrenUncheckedUpdateWithoutTrenesInput = {
-    idPosicion?: IntFieldUpdateOperationsInput | number
-    lat?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFieldUpdateOperationsInput | Date | string
-    motivo?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type posiciontrenUncheckedUpdateManyWithoutTrenesInput = {
-    idPosicion?: IntFieldUpdateOperationsInput | number
-    lat?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    lon?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    TimeStamp?: DateTimeFieldUpdateOperationsInput | Date | string
-    motivo?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type trenrutaUpdateWithoutTrenesInput = {

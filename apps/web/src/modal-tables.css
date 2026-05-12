@@ -1,0 +1,11 @@
+/* Tablas dentro de modales ABM (.modal-content) */
+.modal-content table th,
+.modal-content table td {
+  text-align: center;
+  vertical-align: middle;
+  padding: 8px 6px;
+}
+
+.modal-content table thead th {
+  border-bottom: 1px solid #ddd;
+}

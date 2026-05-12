@@ -13,29 +13,54 @@ export const AdminDashboard: React.FC = () => {
   const [isEventosModalOpen, setIsEventosModalOpen] = useState(false);
 
   return (
-    <div style={styles.container}>
+    <div style={styles.container} data-testid="admin-dashboard">
       <header style={styles.header}>
         <h1>Panel de Control Ferroviario</h1>
-        <div style={styles.nav}>
-          <button onClick={() => setIsUsersModalOpen(true)} style={styles.userBtn}>
+        <div style={styles.nav} data-testid="admin-nav">
+          <button
+            onClick={() => setIsUsersModalOpen(true)}
+            style={styles.userBtn}
+            type="button"
+            data-testid="admin-open-users"
+          >
             👤 Gestionar Usuarios
           </button>
-          <button onClick={() => setIsEstacionesModalOpen(true)} style={styles.stationBtn}>
+          <button
+            onClick={() => setIsEstacionesModalOpen(true)}
+            style={styles.stationBtn}
+            type="button"
+            data-testid="admin-open-estaciones"
+          >
             🏠 Gestionar Estaciones
           </button>
-          <button onClick={() => setIsRutasModalOpen(true)} style={styles.routeBtn}>
+          <button
+            onClick={() => setIsRutasModalOpen(true)}
+            style={styles.routeBtn}
+            type="button"
+            data-testid="admin-open-rutas"
+          >
             🗺️ Gestionar Rutas
           </button>
-          <button onClick={() => setIsTrenesModalOpen(true)} style={styles.trainBtn}>
+          <button
+            onClick={() => setIsTrenesModalOpen(true)}
+            style={styles.trainBtn}
+            type="button"
+            data-testid="admin-open-trenes"
+          >
             🚆 Gestionar Trenes
           </button>
-          <button onClick={() => setIsEventosModalOpen(true)} style={styles.eventBtn}>
+          <button
+            onClick={() => setIsEventosModalOpen(true)}
+            style={styles.eventBtn}
+            type="button"
+            data-testid="admin-open-eventos"
+          >
             ⚠️ Gestionar Eventos
           </button>
         </div>
       </header>
 
-      <main style={styles.main}>
+      <main style={styles.main} data-testid="admin-main">
         <h2>Estado de la Flota</h2>
         <p>Selecciona una opción del menú superior para administrar el sistema.</p>
       </main>

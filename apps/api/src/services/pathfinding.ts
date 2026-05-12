@@ -66,31 +66,6 @@ function interpolar(estA: any, estB: any, t: number) {
   };
 }
 
-async function estaTramoOcupado(origen: number, destino: number) {
-  const r = await prisma.tramo_reserva.findUnique({
-    where: { origen_destino: { origen, destino } }
-  });
-
-  if (!r) return false;
-  return new Date() < r.ocupadoHasta;
-}
-
-async function reservarTramo(origen: number, destino: number, duracionMs: number) {
-  const ocupadoHasta = new Date(Date.now() + duracionMs);
-
-  try {
-    await prisma.tramo_reserva.upsert({
-      where: { origen_destino: { origen, destino } },
-      update: { ocupadoHasta },
-      create: { origen, destino, ocupadoHasta }
-    });
-
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** Par de estaciones sin orientación (mismo tramo físico en ambos sentidos). */
 function parCanonicoEstaciones(a: number, b: number): string {
   return a < b ? `${a}-${b}` : `${b}-${a}`;
@@ -299,12 +274,12 @@ function dijkstra(grafo: Grafo, origen: number, destino: number) {
   const camino: number[] = [];
   let a: number | null = destino;
 
-  while (a !== null) {
+  while (a != null) {
     camino.unshift(a);
-    a = prev[a];
+    a = prev[a as number] ?? null;
   }
 
-  if (camino[0] !== origen) return null;
+  if (camino.length === 0 || camino[0] !== origen) return null;
 
   return { camino };
 }
@@ -410,3 +385,4 @@ export async function siguientePasoRecorridoLinea(
     if (io > jd) return ids[io - 1]!;
   }
   return null;
+}

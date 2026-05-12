@@ -7,9 +7,15 @@
     "packages/*"
   ],
   "scripts": {
+    "test:coverage:api": "npm run test:coverage -w api",
+    "test:unit": "npm run test -w api",
+    "test:newman": "newman run apps/postman/Railroad_collection.json -e apps/postman/Railroad_environment.example.json",
+    "test:e2e": "npm run test -w e2e",
+    "test:e2e:ci": "npm run test -w e2e -- --project=chromium",
     "dev:api": "cd apps/api && npm run dev",
     "dev:web": "cd apps/web && npm run dev",
-    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\""
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "test:e2e:ui": "npm run test:ui -w e2e"
   },
   "dependencies": {
     "@prisma/client": "^7.3.0"
@@ -17,6 +23,8 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "concurrently": "^9.2.1",
-    "prisma": "^7.3.0"
+    "newman": "^6.2.1",
+    "prisma": "^7.3.0",
+    "wait-on": "^8.0.3"
   }
 }

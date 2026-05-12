@@ -47,5 +47,18 @@ Desktop.ini
 # Cursor (config local / artefactos que no deben versionarse)
 .cursor/
 
+# Playwright E2E: credenciales reales (copiá user.json.example → user.json en tu máquina)
+apps/e2e/auth/user.json
+apps/e2e/playwright/.auth/
+
+# Newman: entorno local con credenciales propias (copiá Railroad_environment.example.json)
+apps/postman/Railroad_environment.json
+
+# Overrides locales de Docker (secretos o puertos propios)
+docker-compose.override.yml
+
+# Util local opcional en la API (no versionar si llega a tener datos)
+apps/api/src/utils/user.json
+
 # Prisma: descomentá la siguiente línea si preferís generar el client solo en `npm ci` / CI
 # packages/database/generated/

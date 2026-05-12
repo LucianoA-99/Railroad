@@ -1,0 +1,2495 @@
+{
+  "info": {
+    "_postman_id": "e5bd8831-3cca-48ea-b00c-520d6f42b8b4",
+    "name": "Railroad",
+    "description": "Validación funcional + comprobaciones de forma (campos obligatorios) alineadas a apps/api.\n\n**Uso:** Importar este JSON en Postman (Import → archivo). Importá `Railroad-API.postman_environment.json` o definí variables sin dejar valores vacíos que pisen la colección.\n\n**Orden:** «00 Setup» (incluye **POST cuenta Admin** con `adminEmail`/`adminPassword` + header `x-user-role: Admin`) → «1 Auth» **Login OK** guarda `nombreLogin` y valida credenciales reales en BD.\n\n**Headers:** no uses `Content-Type` ni `x-user-role` como query params en la URL; el servidor los toma sólo desde cabeceras (+ JSON en Body).\n\n**Login:** las variables `adminEmail`/`adminPassword` deben ser las mismas que el POST de alta del Setup (201) o un admin ya existente (400 duplicado).\n\n**Bootstrap:** el POST de admin en Setup, como cualquier ABM, requiere que el middleware acepte `x-user-role: Admin` (entorno local / SDET). Sin eso, sembrá un admin en BD y alineá variables.\n\n**Eventos:** sin `idTramoCatalogo` del Setup falla prerequest si no hay tramoruta.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "53433476",
+    "_collection_link": "https://go.postman.co/collection/53433476-e5bd8831-3cca-48ea-b00c-520d6f42b8b4?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "0 Setup",
+      "item": [
+        {
+          "name": "GET usuarios — capturar roles y usuario muestra",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const rows = pm.response.json();",
+                  "pm.test(\"lista de usuarios es array\", () => pm.expect(rows).to.be.an(\"array\"));",
+                  "const obs = rows.find(u => u.roles && u.roles.NombreRol === 'Observador');",
+                  "const adm = rows.find(u => u.roles && u.roles.NombreRol === 'Admin');",
+                  "if (obs) pm.collectionVariables.set('idRolObservador', String(obs.idRol));",
+                  "if (adm) pm.collectionVariables.set('idRolAdmin', String(adm.idRol));",
+                  "if (rows[0]) pm.collectionVariables.set('idUsuarioMuestra', String(rows[0].idUsuarios));",
+                  "pm.test(\"si hay usuarios, esquema mínimo\", () => {",
+                  "  if (!rows.length) return;",
+                  "  const u = rows[0];",
+                  "  pm.expect(u).to.include.keys(\"idUsuarios\",\"nombre\",\"email\",\"activo\",\"idRol\",\"roles\");",
+                  "  pm.expect(u.roles).to.have.property(\"NombreRol\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST cuenta Admin (credenciales Login OK)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "function resolvedCred(v) {",
+                  "  if (v === undefined || v === null) return null;",
+                  "  var s = String(v).trim();",
+                  "  if (!s || s.indexOf('{{') !== -1) return null;",
+                  "  return s;",
+                  "}",
+                  "var em = resolvedCred(pm.environment.get('adminEmail'))",
+                  "  || resolvedCred(pm.collectionVariables.get('adminEmail'))",
+                  "  || 'admin@ejemplo.com';",
+                  "var pw = resolvedCred(pm.environment.get('adminPassword'))",
+                  "  || resolvedCred(pm.collectionVariables.get('adminPassword'))",
+                  "  || 'TuPassword1!';",
+                  "var rol = resolvedCred(pm.collectionVariables.get('idRolAdmin'));",
+                  "var idRol = rol != null ? Number(rol) : 1;",
+                  "if (!Number.isFinite(idRol) || idRol < 1) idRol = 1;",
+                  "pm.request.body.raw = JSON.stringify({",
+                  "  nombre: 'Admin Postman SDET',",
+                  "  email: em,",
+                  "  password: pw,",
+                  "  idRol: idRol",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201 alta o 400 duplicado\", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"schema sin hash\", () => {",
+                  "    var u = pm.response.json();",
+                  "    pm.expect(u).to.not.have.property(\"passwordHash\");",
+                  "    pm.expect(u.email).to.be.a(\"string\");",
+                  "  });",
+                  "  var created = pm.response.json();",
+                  "  if (created && created.idUsuarios != null) pm.collectionVariables.set('idUsuarioMuestra', String(created.idUsuarios));",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Admin Postman SDET\",\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"idRol\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET estaciones — capturar ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const arr = pm.response.json();",
+                  "pm.test(\"array\", () => pm.expect(arr).to.be.an(\"array\"));",
+                  "pm.test(\"elemento con campos esperados si hay datos\", () => {",
+                  "  if (!arr.length) {",
+                  "    console.warn(\"Sin estaciones en BD: varios tests siguientes pueden fallar.\");",
+                  "    return;",
+                  "  }",
+                  "  pm.expect(arr[0]).to.include.keys(\"idEstacion\",\"NombreEstacion\",\"lat\",\"lon\",\"Accesible\");",
+                  "});",
+                  "if (arr.length >= 1) pm.collectionVariables.set('idEstacion1', String(arr[0].idEstacion));",
+                  "if (arr.length >= 2) pm.collectionVariables.set('idEstacion2', String(arr[1].idEstacion));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/estaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "estaciones"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET rutas — capturar id ruta seed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const arr = pm.response.json();",
+                  "pm.test(\"array\", () => pm.expect(arr).to.be.an(\"array\"));",
+                  "pm.test(\"ruta tiene idRutas y estaciones si hay datos\", () => {",
+                  "  if (!arr.length) return;",
+                  "  pm.expect(arr[0]).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\");",
+                  "  pm.expect(arr[0].estaciones).to.be.an(\"array\");",
+                  "});",
+                  "if (arr.length) pm.collectionVariables.set('idRutaSeed', String(arr[0].idRutas));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rutas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rutas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET catálogo tramos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const arr = pm.response.json();",
+                  "pm.test(\"array\", () => pm.expect(arr).to.be.an(\"array\"));",
+                  "pm.test(\"tram schema si hay datos\", () => {",
+                  "  if (!arr.length) return;",
+                  "  pm.expect(arr[0]).to.include.keys(\"idTramoRuta\",\"idRuta\",\"NombreRuta\",\"ordenTramo\",\"origen\",\"destino\",\"distancia_km\");",
+                  "});",
+                  "if (arr.length) pm.collectionVariables.set('idTramoCatalogo', String(arr[0].idTramoRuta));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos/tramos/catalogo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos",
+                "tramos",
+                "catalogo"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Ejecutar en orden. Incluye alta idempotente del admin de prueba (mismas credenciales que Login OK). Requiere header x-user-role: Admin para endpoints protegidos."
+    },
+    {
+      "name": "1 Auth",
+      "item": [
+        {
+          "name": "Login OK",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Si el env «Variables» tiene adminEmail/password vacíos, usar colección / literales.",
+                  "function resolved(v) {",
+                  "  if (v === undefined || v === null) return null;",
+                  "  var s = String(v).trim();",
+                  "  if (!s || s.indexOf('{{') !== -1) return null;",
+                  "  return s;",
+                  "}",
+                  "var email = resolved(pm.environment.get('adminEmail'))",
+                  "  || resolved(pm.collectionVariables.get('adminEmail'))",
+                  "  || 'admin@ejemplo.com';",
+                  "var pwd = resolved(pm.environment.get('adminPassword'))",
+                  "  || resolved(pm.collectionVariables.get('adminPassword'))",
+                  "  || 'TuPassword1!';",
+                  "pm.request.body.raw = JSON.stringify({ email: email, password: pwd });"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var hint401 = pm.response.code === 401 ? (function(){ try { var b = pm.response.json(); if (String(b.error || '').indexOf('cuenta inactiva') !== -1) return '401: no existe usuario con ese email o activo=false (¡otros pasan con sólo x-user-role!). Creá ese usuario en BD o usá Railroad local.'; return '401: contraseña incorrecta vs hash en BD, o ejecutaste forgot-password.'; } catch (e) { return '401 login'; }})() : '';",
+                  "pm.test(\"200 login\", () => pm.expect(pm.response.code, hint401).to.eql(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const j = pm.response.json();",
+                  "pm.test(\"schema login\", () => {",
+                  "  pm.expect(j).to.be.an(\"object\");",
+                  "  pm.expect(j).to.have.keys(\"message\",\"rol\",\"nombre\");",
+                  "  pm.expect(j.message).to.be.a(\"string\");",
+                  "  pm.expect(j.rol).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set('nombreLogin', j.nombre);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login 401 contraseña inválida",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "function r401(v) {",
+                  "  if (v === undefined || v === null) return null;",
+                  "  var s = String(v).trim();",
+                  "  if (!s || s.indexOf('{{') !== -1) return null;",
+                  "  return s;",
+                  "}",
+                  "var em401 = r401(pm.environment.get('adminEmail'))",
+                  "  || r401(pm.collectionVariables.get('adminEmail'))",
+                  "  || 'admin@ejemplo.com';",
+                  "pm.request.body.raw = JSON.stringify({ email: em401, password: 'Incorrecta999!' });"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"error string\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"Incorrecta999!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register (email único timestamp)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"schema register\", () => pm.expect(j).to.include.keys(\"message\",\"nombre\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Postman QA\",\n  \"email\": \"qa.register.{{$timestamp}}@postman.invalid\",\n  \"password\": \"Aa1!abcd\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot password — email inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"body error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no-es-email\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "forgot-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot password — usuario inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no-registrado.{{$timestamp}}@postman.invalid\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "forgot-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot password — éxito (OPCIONAL: cambia contraseña en BD; reemplazá el email antes de correr)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Desactivá este request si no querés alterar BD. Si el email existe, esperá 200 + nuevaPassword.",
+                  "pm.test(\"200 si usuario existe / 404 si no\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "const j = pm.response.json();",
+                  "if (pm.response.code === 200) pm.test(\"schema\", () => pm.expect(j).to.include.keys(\"message\",\"nuevaPassword\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"usuario-de-prueba@example.invalid\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "forgot-password"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2 Seguridad (negativo)",
+      "item": [
+        {
+          "name": "403 GET /api/usuarios sin x-user-role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"schema error acceso\", () => pm.expect(j).to.include.keys(\"error\",\"mensaje\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "403 GET /api/estaciones como Observador (requiere Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{observadorRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/estaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "estaciones"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 Usuarios ABM (Admin)",
+      "item": [
+        {
+          "name": "GET listar usuarios activos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const rows = pm.response.json();",
+                  "pm.test(\"array\", () => pm.expect(rows).to.be.an(\"array\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET por id — usa idUsuarioMuestra",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const id = pm.collectionVariables.get('idUsuarioMuestra');",
+                  "pm.test(\"requiere idUsuarioMuestra (Setup)\", () => pm.expect(id, \"Ejecutá 00 Setup completo (GET usuarios o POST admin 201)\").to.be.ok);",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"usuario + rol anidado\", () => {",
+                  "  pm.expect(u).to.include.keys(\"idUsuarios\",\"nombre\",\"email\",\"activo\",\"roles\");",
+                  "  pm.expect(u.roles).to.include.keys(\"NombreRol\",\"idRoles\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{idUsuarioMuestra}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{idUsuarioMuestra}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST crear usuario Observador (usuario temporal ABM)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"sin passwordHash expuesto\", () => pm.expect(u).to.not.have.property(\"passwordHash\"));",
+                  "pm.test(\"campos\", () => pm.expect(u).to.include.keys(\"idUsuarios\",\"nombre\",\"email\",\"idRol\",\"activo\"));",
+                  "pm.collectionVariables.set('idUsuarioABM', String(u.idUsuarios));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario ABM {{$timestamp}}\",\n  \"email\": \"usuario.abm.{{$timestamp}}@postman.invalid\",\n  \"password\": \"Aa1!abcd\",\n  \"idRol\": \"{{idRolObservador}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH actualizar usuario ABM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"nombre actualizado si id set\", () => {",
+                  "  if (!pm.collectionVariables.get('idUsuarioABM')) return;",
+                  "  pm.expect(pm.response.json().nombre).to.eql('Usuario ABM Actualizado');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario ABM Actualizado\",\n  \"activo\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{idUsuarioABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{idUsuarioABM}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE baja lógica usuario ABM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"mensaje\", () => pm.expect(pm.response.json()).to.have.property(\"message\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{idUsuarioABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{idUsuarioABM}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4 Estaciones ABM (Admin)",
+      "item": [
+        {
+          "name": "GET listar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/estaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "estaciones"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 o 404\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) pm.test(\"schema\", () => pm.expect(pm.response.json()).to.include.keys(\"idEstacion\",\"NombreEstacion\",\"lat\",\"lon\",\"Accesible\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/estaciones/{{idEstacion1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "estaciones",
+                "{{idEstacion1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST crear estación temporal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"schema\", () => pm.expect(e).to.include.keys(\"idEstacion\",\"NombreEstacion\",\"lat\",\"lon\",\"Accesible\"));",
+                  "pm.collectionVariables.set('idEstacionABM', String(e.idEstacion));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"NombreEstacion\": \"PM Estación {{$timestamp}}\",\n  \"lat\": -34.9,\n  \"lon\": -56.16,\n  \"Accesible\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/estaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "estaciones"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH estación temporal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Accesible\": false,\n  \"NombreEstacion\": \"PM Estación Renombrada {{$timestamp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/estaciones/{{idEstacionABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "estaciones",
+                "{{idEstacionABM}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE estación temporal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 o error negocio si tramos enlazados\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 500]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/estaciones/{{idEstacionABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "estaciones",
+                "{{idEstacionABM}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5 Rutas ABM (Admin)",
+      "item": [
+        {
+          "name": "GET listar rutas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rutas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rutas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET ruta por id seed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 si hay idRutaSeed\", () => {",
+                  "  const id = pm.collectionVariables.get('idRutaSeed');",
+                  "  pm.expect(pm.response.code).to.eql(id ? 200 : 404);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const r = pm.response.json();",
+                  "  pm.test(\"serializeRuta\", () => pm.expect(r).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\"));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rutas/{{idRutaSeed}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rutas",
+                "{{idRutaSeed}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST crear ruta (2 estaciones)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Requiere idEstacion1 y idEstacion2 del Setup",
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"campos\", () => pm.expect(r).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\"));",
+                  "pm.collectionVariables.set('idRutaABM', String(r.idRutas));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"NombreRuta\": \"PM Ruta {{$timestamp}}\",\n  \"idEstaciones\": [\n    \"{{idEstacion1}}\",\n    \"{{idEstacion2}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rutas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rutas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH ruta ABM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"NombreRuta\": \"PM Ruta Editada {{$timestamp}}\",\n  \"idEstaciones\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rutas/{{idRutaABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rutas",
+                "{{idRutaABM}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE ruta ABM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rutas/{{idRutaABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rutas",
+                "{{idRutaABM}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6 Trenes /api/trenes (Admin)",
+      "item": [
+        {
+          "name": "GET listar admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const arr = pm.response.json();",
+                  "pm.test(\"array\", () => pm.expect(arr).to.be.an(\"array\"));",
+                  "pm.test(\"tren schema si existe\", () => {",
+                  "  if (!arr.length) return;",
+                  "  pm.expect(arr[0]).to.include.keys(\"idTren\",\"Nombre\",\"VelocidadKmh\",\"Estado\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trenes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trenes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST crear tren ABM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"serialize admin\", () => pm.expect(t).to.include.keys(\"idTren\",\"Nombre\",\"VelocidadKmh\",\"Estado\",\"posicion\"));",
+                  "pm.collectionVariables.set('idTrenABM', String(t.idTren));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Nombre\": \"PM Tren {{$timestamp}}\",\n  \"VelocidadKmh\": 80,\n  \"idEstacionInicial\": \"{{idEstacion1}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trenes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trenes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET tren por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"id coincide\", () => pm.expect(pm.response.json().idTren).to.eql(Number(pm.collectionVariables.get(\"idTrenABM\"))));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trenes/{{idTrenABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trenes",
+                "{{idTrenABM}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH tren ABM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Nombre\": \"PM Tren Upd {{$timestamp}}\",\n  \"VelocidadKmh\": 90,\n  \"Estado\": \"STOPPED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trenes/{{idTrenABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trenes",
+                "{{idTrenABM}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE tren ABM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 esperado si STOPPED y sin ruta activa\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trenes/{{idTrenABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trenes",
+                "{{idTrenABM}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7 Trenes operación",
+      "item": [
+        {
+          "name": "POST crear tren para despacho",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.collectionVariables.set('idTrenDespacho', String(t.idTren));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Nombre\": \"PM Despacho {{$timestamp}}\",\n  \"VelocidadKmh\": 70,\n  \"idEstacionInicial\": \"{{idEstacion1}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trenes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET lista operativa Observador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"schema { trenes: [] }\", () => pm.expect(j).to.have.keys(\"trenes\"));",
+                  "pm.test(\"cada tren tiene campos clave si hay elementos\", () => {",
+                  "  const list = j.trenes;",
+                  "  if (!list.length) return;",
+                  "  pm.expect(list[0]).to.include.keys(\"idTren\",\"Nombre\",\"Estado\",\"VelocidadKmh\",\"posicion\",\"direccion\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{observadorRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trenes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /trenes/:id estado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"schema estado\", () => pm.expect(j).to.include.keys(\"message\",\"tren\"));",
+                  "pm.expect(j.tren).to.include.keys(\"idTren\",\"Estado\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"STOPPED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trenes/{{idTrenDespacho}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes",
+                "{{idTrenDespacho}}",
+                "estado"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST despachar hacia estación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Puede 400 si el tren ya está en destino o datos insuficientes",
+                  "pm.test(\"200 o 400 negocio\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test(\"despacho ok\", () => pm.expect(j).to.include.keys(\"message\",\"detalles\"));",
+                  "  pm.expect(j.detalles).to.include.keys(\"trenId\",\"modo\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idTren\": \"{{idTrenDespacho}}\",\n  \"destinoEstacionId\": \"{{idEstacion2}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trenes/despachar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes",
+                "despachar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST despachar varios hacia destino",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"schema batch\", () => {",
+                  "  pm.expect(j).to.include.keys(\"message\",\"destinoEstacionId\",\"resultados\");",
+                  "  pm.expect(j.resultados).to.be.an(\"array\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idTrenes\": [\n    \"{{idTrenDespacho}}\"\n  ],\n  \"idRuta\": null,\n  \"destinoEstacionId\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trenes/despachar-varios-hacia-destino",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes",
+                "despachar-varios-hacia-destino"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST pausar simulación global",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trenes/pausar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes",
+                "pausar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST reanudar simulación global",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trenes/reanudar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes",
+                "reanudar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH tren despacho STOPPED (limpiar ruta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Estado\": \"STOPPED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trenes/{{idTrenDespacho}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes",
+                "{{idTrenDespacho}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE tren despacho",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Puede 400 si aún hay ruta activa",
+                  "pm.test(\"200 o 400\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trenes/{{idTrenDespacho}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trenes",
+                "{{idTrenDespacho}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8 Eventos ABM (Admin)",
+      "item": [
+        {
+          "name": "GET listar eventos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST crear evento",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const idCat = pm.collectionVariables.get('idTramoCatalogo');",
+                  "const idNum = Number(idCat);",
+                  "if (!idCat || !Number.isFinite(idNum) || idNum < 1) {",
+                  "  throw new Error('Falta idTramoCatalogo (>0). Corré 00 Setup → GET catálogo tramos (la BD debe tener tramoruta).');",
+                  "}",
+                  "const b = JSON.parse(pm.request.body.raw);",
+                  "b.tramos = [{ idTramo: idNum, bloqueaPaso: true }];",
+                  "pm.request.body.raw = JSON.stringify(b);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201 o 400 (tramo inexistente), no 500 por id inválido\", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));",
+                  "if (pm.response.code === 201) {",
+                  "  const e = pm.response.json();",
+                  "  pm.test(\"schema evento\", () => pm.expect(e).to.include.keys(\"idEventos\",\"tipo\",\"fechainicio\",\"severidad\",\"tramos\"));",
+                  "  pm.collectionVariables.set('idEventoABM', String(e.idEventos));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"Mantenimiento\",\n  \"descripcion\": \"Postman SDET\",\n  \"fechainicio\": \"2026-05-06T10:00:00.000Z\",\n  \"fechafin\": \"2026-05-06T18:00:00.000Z\",\n  \"severidad\": 1,\n  \"factorRetraso\": 1.5,\n  \"tramos\": [\n    {\n      \"idTramo\": 1,\n      \"bloqueaPaso\": true\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET evento por id",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const idEv = pm.collectionVariables.get('idEventoABM');",
+                  "const n = Number(idEv);",
+                  "if (!idEv || !Number.isFinite(n) || n < 1) {",
+                  "  throw new Error('Falta idEventoABM: el POST crear evento debe haber respondido 201.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"detalle evento (objeto, no lista)\", () => pm.expect(e).to.have.property(\"idEventos\"));",
+                  "pm.test(\"tramos con etiqueta cuando aplica\", () => {",
+                  "  pm.expect(e.tramos).to.be.an(\"array\");",
+                  "  if (e.tramos.length) pm.expect(e.tramos[0]).to.include.keys('idTramo','bloqueaPaso','etiqueta');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos/{{idEventoABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos",
+                "{{idEventoABM}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH evento",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const idEv = pm.collectionVariables.get('idEventoABM');",
+                  "const n = Number(idEv);",
+                  "if (!idEv || !Number.isFinite(n) || n < 1) {",
+                  "  throw new Error('Falta idEventoABM: ejecutá antes POST crear evento (201).');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Extendido Postman\",\n  \"tramos\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos/{{idEventoABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos",
+                "{{idEventoABM}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE evento",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const idEv = pm.collectionVariables.get('idEventoABM');",
+                  "const n = Number(idEv);",
+                  "if (!idEv || !Number.isFinite(n) || n < 1) {",
+                  "  throw new Error('Falta idEventoABM: ejecutá antes POST crear evento (201).');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-role",
+                "value": "{{adminRole}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos/{{idEventoABM}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos",
+                "{{idEventoABM}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9 Mapa (lectura)",
+      "item": [
+        {
+          "name": "GET /api/mapa/config",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"schema mapa\", () => {",
+                  "  pm.expect(j).to.have.keys(\"estaciones\",\"recorridos\",\"tramosBloqueados\");",
+                  "  pm.expect(j.estaciones).to.be.an(\"array\");",
+                  "  pm.expect(j.recorridos).to.be.an(\"array\");",
+                  "  pm.expect(j.tramosBloqueados).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"estación en mapa si hay\", () => {",
+                  "  if (!j.estaciones.length) return;",
+                  "  pm.expect(j.estaciones[0]).to.include.keys(\"idEstacion\",\"NombreEstacion\",\"lat\",\"lon\",\"Accesible\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/mapa/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "mapa",
+                "config"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10 Simulación",
+      "item": [
+        {
+          "name": "GET estado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"simulacion array\", () => {",
+                  "  pm.expect(j).to.have.key(\"simulacion\");",
+                  "  pm.expect(j.simulacion).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"item sim si no vacío\", () => {",
+                  "  const s = j.simulacion;",
+                  "  if (!s.length) return;",
+                  "  pm.expect(s[0]).to.include.keys(\"trenId\",\"origen\",\"destino\",\"siguiente\",\"progreso\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/simulacion/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacion",
+                "estado"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST tick manual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ms\": 1000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/simulacion/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacion",
+                "tick"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST start loop",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/simulacion/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacion",
+                "start"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST stop loop",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/simulacion/stop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacion",
+                "stop"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST tick 400 sin ms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/simulacion/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacion",
+                "tick"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "adminRole",
+      "value": "Admin"
+    },
+    {
+      "key": "observadorRole",
+      "value": "Observador"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@ejemplo.com"
+    },
+    {
+      "key": "adminPassword",
+      "value": "TuPassword1!"
+    },
+    {
+      "key": "idEstacion1",
+      "value": ""
+    },
+    {
+      "key": "idEstacion2",
+      "value": ""
+    },
+    {
+      "key": "idRutaSeed",
+      "value": ""
+    },
+    {
+      "key": "idTramoCatalogo",
+      "value": ""
+    },
+    {
+      "key": "idRolObservador",
+      "value": "2"
+    },
+    {
+      "key": "idRolAdmin",
+      "value": "1"
+    },
+    {
+      "key": "idUsuarioABM",
+      "value": ""
+    },
+    {
+      "key": "idEstacionABM",
+      "value": ""
+    },
+    {
+      "key": "idRutaABM",
+      "value": ""
+    },
+    {
+      "key": "idTrenABM",
+      "value": ""
+    },
+    {
+      "key": "idTrenDespacho",
+      "value": ""
+    },
+    {
+      "key": "idEventoABM",
+      "value": ""
+    },
+    {
+      "key": "idUsuarioMuestra",
+      "value": ""
+    },
+    {
+      "key": "nombreLogin",
+      "value": ""
+    }
+  ]
+}
