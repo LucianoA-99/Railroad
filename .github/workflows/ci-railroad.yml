@@ -57,7 +57,7 @@ jobs:
         run: docker compose up -d --build
 
       - name: Esperar a que la API responda
-        run: npx wait-on http://localhost:3000 -t 120000
+        run: npx wait-on http://localhost:3000/api/mapa/config -t 120000
 
       - name: Ejecutar Newman
         run: npm run test:newman
@@ -101,7 +101,7 @@ jobs:
         run: docker compose up -d --build
 
       - name: Esperar a que la API y el front respondan
-        run: npx wait-on http://localhost:3000 http://localhost:5173 -t 120000
+        run: npx wait-on http://localhost:3000/api/mapa/config http://localhost:5173 -t 120000
 
       - name: Alta usuario admin para E2E
         run: |
