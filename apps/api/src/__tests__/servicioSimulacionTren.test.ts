@@ -9,37 +9,37 @@ jest.mock('../services/simuladorTick', () => ({
   }))
 }));
 
-describe('servicioSimulacionTren', () => {
+describe('train simulation service (servicioSimulacionTren)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('tickManual delega al simulador', async () => {
+  it('tickManual delegates to simulator', async () => {
     const svc = new servicioSimulacionTren();
     await svc.tickManual(250);
     expect(svc.simulador.tick).toHaveBeenCalledWith(250);
   });
 
-  it('getEstado delega al simulador', () => {
+  it('getEstado delegates to simulator', () => {
     const svc = new servicioSimulacionTren();
     const e = svc.getEstado();
     expect(e).toHaveLength(1);
     expect(svc.simulador.getEstado).toHaveBeenCalled();
   });
 
-  it('eliminarTrenDeMemoria delega al simulador', () => {
+  it('eliminarTrenDeMemoria delegates to simulator', () => {
     const svc = new servicioSimulacionTren();
     svc.eliminarTrenDeMemoria(9);
     expect(svc.simulador.eliminarTrenDeMemoria).toHaveBeenCalledWith(9);
   });
 
-  it('detener sin interval previo no lanza', () => {
+  it('detener without prior interval does not throw', () => {
     const svc = new servicioSimulacionTren();
     svc.detener();
     svc.detener();
   });
 
-  it('iniciar delega inicializarTrenes y detener limpia interval', async () => {
+  it('iniciar delegates inicializarTrenes and detener clears interval', async () => {
     jest.useFakeTimers();
     const svc = new servicioSimulacionTren();
     await svc.iniciar();
@@ -51,7 +51,7 @@ describe('servicioSimulacionTren', () => {
     jest.useRealTimers();
   });
 
-  it('el interval periódico llama tick(1000)', async () => {
+  it('periodic interval calls tick(1000)', async () => {
     jest.useFakeTimers();
     const svc = new servicioSimulacionTren();
     await svc.iniciar();
@@ -62,24 +62,24 @@ describe('servicioSimulacionTren', () => {
     jest.useRealTimers();
   });
 
-  it('iniciar escribe log al arrancar la simulación', async () => {
+  it('iniciar writes log when starting simulation', async () => {
     const log = jest.spyOn(console, 'log').mockImplementation();
     jest.useFakeTimers();
     const svc = new servicioSimulacionTren();
     await svc.iniciar();
-    expect(log).toHaveBeenCalledWith('🚂 Simulación iniciada');
+    expect(log).toHaveBeenCalledWith('🚂 Simulation started');
     svc.detener();
     log.mockRestore();
     jest.useRealTimers();
   });
 
-  it('detener con interval activo limpia y escribe log', async () => {
+  it('detener with active interval clears and writes log', async () => {
     const log = jest.spyOn(console, 'log').mockImplementation();
     jest.useFakeTimers();
     const svc = new servicioSimulacionTren();
     await svc.iniciar();
     svc.detener();
-    expect(log).toHaveBeenCalledWith('⛔ Simulación detenida');
+    expect(log).toHaveBeenCalledWith('⛔ Simulation stopped');
     log.mockRestore();
     jest.useRealTimers();
   });

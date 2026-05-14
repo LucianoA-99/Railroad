@@ -1,60 +1,59 @@
 /**
- * - Humo: red del mapa + Leaflet montado.
- * - Híbrido: antes se fabrica un tren nuevo por API en una estación lejana de Montevideo (sin depender de
- *   “si quedó otro tren en destino”); al final se intenta borrar para no ensuciar la BD.
+ * - Smoke: map network + Leaflet mounted.
+ * - Hybrid: create a fresh train via API at a station far from Montevideo; cleanup tries to delete it.
  */
 import { expect, test } from '@playwright/test';
 
 import {
-  aplicarVelocidadAltaAlTrenParaE2e,
-  bumpVelocidadParaResincronizarSimE2e,
-  reanudarSimulacion,
-} from '../lib/apiTrenes';
+  applyHighSpeedTrainForE2e,
+  bumpSpeedToResyncSimE2e,
+  resumeSimulation,
+} from '../lib/apiTrains';
 import {
-  comprobarQueElMapaSeMostróEnLaPantalla,
-  esperarDistintoParLatLonEnApi,
-  esperarEstadoDelTrenEnApi,
-  esperarQueGetTrenesReflejeSimulacionDelTren,
-  irAMapaCuandoYaHayConfigYTrenes200,
-  leerClaveEspacialViaApiParaMapa,
-  obtenerTextoDelFeedbackDelDespacho,
-  textoSugiereDespachoCorrecto,
-  tiemposE2eDespachoMapaPorProyecto,
+  dispatchFeedbackLooksSuccessful,
+  expectMapVisibleWithLeaflet,
+  getDispatchModalFeedbackText,
+  mapDispatchE2eTimeouts,
+  navigateToMapWhenConfigAndTrainsReturn200,
+  readTrainSpatialSnapshotKeyFromApi,
+  waitForSimulatorVisibleOnPublicTrainList,
+  waitForTrainSpatialSnapshotToChange,
+  waitForTrainStateViaPublicApi,
 } from '../lib/mapaTestUtils';
-import { crearTrenFrescoParaTestDespachoMontevideo, intentarBorrarTrenE2e } from '../lib/trenE2eFabrica';
-import { omitirSiNoHayUsuarioAdmin } from '../lib/testUtils';
+import { createFreshTrainForMontevideoDispatchE2e, tryDeleteE2eTrain } from '../lib/trainE2eFactory';
+import { skipIfNotAdminUser } from '../lib/testUtils';
 import { HomePage } from '../pages/homePage';
 
-test.describe('Mapa: carga y red', () => {
-  test('config y lista de trenes vuelven 200 y el mapa deja de cargar', async ({ page }) => {
-    await irAMapaCuandoYaHayConfigYTrenes200(page);
-    await comprobarQueElMapaSeMostróEnLaPantalla(page);
+test.describe('Map: load and network', () => {
+  test('config and train list return 200 and map finishes loading', async ({ page }) => {
+    await navigateToMapWhenConfigAndTrainsReturn200(page);
+    await expectMapVisibleWithLeaflet(page);
   });
 });
 
-test.describe('Mapa: despacho desde la pantalla', () => {
+test.describe('Map: dispatch from UI', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/mapa');
-    await omitirSiNoHayUsuarioAdmin(page);
+    await skipIfNotAdminUser(page);
   });
 
-  test.describe('despacho hacia Montevideo (reintentos por simulación asíncrona)', () => {
+  test.describe('Dispatch toward Montevideo (retries for async simulation)', () => {
     test.describe.configure({ retries: 2 });
 
-    test('despacho hacia Montevideo: RUNNING en API y después cambian lat/lon (misma fuente que el mapa)', async ({
+    test('Montevideo dispatch: RUNNING in API then lat/lon change (same source as map)', async ({
       page,
       request,
     }) => {
-      const { timeoutTestMs, timeoutPollMovimientoMs, timeoutEsperaSimEnGetTrenesMs } =
-        tiemposE2eDespachoMapaPorProyecto(test.info().project.name);
+      const { timeoutTestMs, timeoutPollMovementMs, timeoutWaitSimulatorOnGetTrainsMs } =
+        mapDispatchE2eTimeouts(test.info().project.name);
       test.setTimeout(timeoutTestMs);
       let idTren = 0;
       try {
-        await reanudarSimulacion(request);
+        await resumeSimulation(request);
 
-        idTren = await crearTrenFrescoParaTestDespachoMontevideo({
+        idTren = await createFreshTrainForMontevideoDispatchE2e({
           request,
-          etiquetaEjecución: test.info().project.name,
+          runLabel: test.info().project.name,
         });
 
         const home = new HomePage(page);
@@ -65,7 +64,7 @@ test.describe('Mapa: despacho desde la pantalla', () => {
 
         await expect(
           home.dispatchSelectTren.locator(`option[value="${idTren}"]`),
-          'El modal debe listar el tren recién creado',
+          'Modal should list the newly created train',
         ).toHaveCount(1);
 
         await home.dispatchSelectTren.selectOption({ value: String(idTren) });
@@ -80,7 +79,7 @@ test.describe('Mapa: despacho desde la pantalla', () => {
         await selectDestino.selectOption('auto');
         await expect(selectDestino).toHaveValue('auto', { timeout: 15_000 });
 
-        const respuestaDespacho = page.waitForResponse(
+        const dispatchResponse = page.waitForResponse(
           (r) =>
             r.url().includes('/trenes/despachar') &&
             r.request().method() === 'POST' &&
@@ -88,41 +87,36 @@ test.describe('Mapa: despacho desde la pantalla', () => {
           { timeout: 90_000 },
         );
         await home.dispatchSubmitOne.click();
-        await respuestaDespacho;
+        await dispatchResponse;
 
-        const textoRespuestaUi = await obtenerTextoDelFeedbackDelDespacho(page);
+        const feedbackText = await getDispatchModalFeedbackText(page);
         expect(
-          textoSugiereDespachoCorrecto(textoRespuestaUi),
-          `Se esperaba mensaje de despacho correcto; la UI mostró: ${textoRespuestaUi.slice(0, 300)}`,
+          dispatchFeedbackLooksSuccessful(feedbackText),
+          `Expected successful dispatch message; UI showed: ${feedbackText.slice(0, 300)}`,
         ).toBe(true);
 
-        await esperarEstadoDelTrenEnApi(request, idTren, 'RUNNING');
+        await waitForTrainStateViaPublicApi(request, idTren, 'RUNNING');
 
-        // `ejecutarDespacho` fija VelocidadKmh en 100; un PATCH antes del despacho queda anulado.
-        await aplicarVelocidadAltaAlTrenParaE2e(request, idTren);
+        await applyHighSpeedTrainForE2e(request, idTren);
 
-        await esperarQueGetTrenesReflejeSimulacionDelTren(request, idTren, {
-          timeoutMs: timeoutEsperaSimEnGetTrenesMs,
-          resyncSiSigueFallando:
+        await waitForSimulatorVisibleOnPublicTrainList(request, idTren, {
+          timeoutMs: timeoutWaitSimulatorOnGetTrainsMs,
+          resyncIfStillFailing:
             test.info().project.name === 'firefox'
-              ? () => bumpVelocidadParaResincronizarSimE2e(request, idTren)
+              ? () => bumpSpeedToResyncSimE2e(request, idTren)
               : undefined,
         });
 
-        const ubicacionAlPasarARunning = await leerClaveEspacialViaApiParaMapa(request, idTren);
-        await esperarDistintoParLatLonEnApi({
+        const snapshotWhenRunning = await readTrainSpatialSnapshotKeyFromApi(request, idTren);
+        await waitForTrainSpatialSnapshotToChange({
           request,
           idTren,
-          referencia: ubicacionAlPasarARunning,
-          timeoutMs: timeoutPollMovimientoMs,
+          baselineSnapshot: snapshotWhenRunning,
+          timeoutMs: timeoutPollMovementMs,
         });
       } finally {
-        await intentarBorrarTrenE2e(request, idTren);
+        await tryDeleteE2eTrain(request, idTren);
       }
     });
   });
-});
-
-test.afterAll(async ({ browser }) => {
-  browser.close();
 });

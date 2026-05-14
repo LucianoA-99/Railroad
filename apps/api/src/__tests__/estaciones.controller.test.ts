@@ -28,14 +28,14 @@ describe('EstacionesController', () => {
   });
 
   describe('getAll', () => {
-    it('debería retornar 500 si la base falla', async () => {
+    it('should return 500 when the database fails', async () => {
       (prisma.estaciones.findMany as jest.Mock).mockRejectedValueOnce(new Error('db'));
       await EstacionesController.getAll(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al obtener estaciones' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not load stations' });
     });
 
-    it('debería retornar todas las estaciones ordenadas', async () => {
+    it('should return all stations sorted', async () => {
       const mockEstaciones = [
         { idEstacion: 1, NombreEstacion: 'Estación A', lat: '-34.6', lon: '-58.4', Accesible: true },
         { idEstacion: 2, NombreEstacion: 'Estación B', lat: '-34.7', lon: '-58.5', Accesible: false }
@@ -58,7 +58,7 @@ describe('EstacionesController', () => {
   });
 
   describe('getById', () => {
-    it('debería retornar una estación por ID', async () => {
+    it('should return a station by ID', async () => {
       const mockEstacion = {
         idEstacion: 1,
         NombreEstacion: 'Estación Central',
@@ -81,17 +81,17 @@ describe('EstacionesController', () => {
       });
     });
 
-    it('debería retornar 404 si la estación no existe', async () => {
+    it('should return 404 when the station does not exist', async () => {
       mockReq.params = { id: '999' };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue(null);
 
       await EstacionesController.getById(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(404);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Estación no encontrada' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Station not found' });
     });
 
-    it('debería retornar 500 si la base falla', async () => {
+    it('should return 500 when the database fails', async () => {
       mockReq.params = { id: '1' };
       (prisma.estaciones.findUnique as jest.Mock).mockRejectedValueOnce(new Error('db'));
       await EstacionesController.getById(mockReq as any, mockRes as any);
@@ -100,7 +100,7 @@ describe('EstacionesController', () => {
   });
 
   describe('create', () => {
-    it('debería crear una estación exitosamente', async () => {
+    it('should create a station successfully', async () => {
       mockReq.body = {
         NombreEstacion: 'Nueva Estación',
         lat: -34.6037,
@@ -127,46 +127,46 @@ describe('EstacionesController', () => {
       }));
     });
 
-    it('debería fallar si faltan campos requeridos', async () => {
+    it('should fail when required fields are missing', async () => {
       mockReq.body = { NombreEstacion: 'Sin coordenadas' };
 
       await EstacionesController.create(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({ 
-        error: 'NombreEstacion, lat y lon son obligatorios' 
+        error: 'NombreEstacion, lat and lon are required' 
       });
     });
 
-    it('debería fallar si falta solo lat', async () => {
+    it('should fail when only lat is missing', async () => {
       mockReq.body = { NombreEstacion: 'X', lon: -58 };
       await EstacionesController.create(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería fallar si falta solo lon', async () => {
+    it('should fail when only lon is missing', async () => {
       mockReq.body = { NombreEstacion: 'X', lat: -34 };
       await EstacionesController.create(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería retornar 400 si el nombre viola unicidad', async () => {
+    it('should return 400 when name violates uniqueness', async () => {
       mockReq.body = { NombreEstacion: 'Dup', lat: -34, lon: -58, Accesible: true };
       const err = Object.assign(new Error('dup'), { code: 'P2002' });
       (prisma.estaciones.create as jest.Mock).mockRejectedValueOnce(err);
       await EstacionesController.create(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Ya existe una estación con ese nombre' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'A station with that name already exists' });
     });
 
-    it('debería retornar 500 ante error genérico al crear', async () => {
+    it('should return 500 on generic create error', async () => {
       mockReq.body = { NombreEstacion: 'X', lat: -34, lon: -58, Accesible: true };
       (prisma.estaciones.create as jest.Mock).mockRejectedValueOnce(new Error('x'));
       await EstacionesController.create(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
     });
 
-    it('debería crear aunque refrescar falle y registrar warn', async () => {
+    it('should create even when refresh fails and log warn', async () => {
       const warn = jest.spyOn(console, 'warn').mockImplementation();
       (simulacionService.recargarCacheEstaciones as jest.Mock).mockRejectedValueOnce(new Error('cache'));
       mockReq.body = { NombreEstacion: '  Ok  ', lat: -34, lon: -58, Accesible: false };
@@ -189,7 +189,7 @@ describe('EstacionesController', () => {
   });
 
   describe('update', () => {
-    it('debería actualizar una estación', async () => {
+    it('should update a station', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { 
         NombreEstacion: 'Estación Actualizada',
@@ -213,33 +213,33 @@ describe('EstacionesController', () => {
       expect(mockJson).toHaveBeenCalledWith(mockUpdated);
     });
 
-    it('debería validar coordenadas inválidas', async () => {
+    it('should validate invalid coordinates', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { lat: 'invalido' };
 
       await EstacionesController.update(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'lat debe ser un número válido' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'lat must be a valid number' });
     });
 
-    it('debería validar lon no finita', async () => {
+    it('should validate non-finite lon', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { lon: Number.NaN };
       await EstacionesController.update(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'lon debe ser un número válido' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'lon must be a valid number' });
     });
 
-    it('debería retornar 400 si no hay campos para actualizar', async () => {
+    it('should return 400 when there are no fields to update', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = {};
       await EstacionesController.update(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'No hay campos para actualizar' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'No fields to update' });
     });
 
-    it('debería retornar 404 si update no encuentra registro', async () => {
+    it('should return 404 when update finds no row', async () => {
       mockReq.params = { id: '99' };
       mockReq.body = { NombreEstacion: 'Z' };
       const err = Object.assign(new Error('nf'), { code: 'P2025' });
@@ -248,7 +248,7 @@ describe('EstacionesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('debería retornar 400 si el nombre viola unicidad al actualizar', async () => {
+    it('should return 400 when name violates uniqueness on update', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { NombreEstacion: 'Clash' };
       const err = Object.assign(new Error('dup'), { code: 'P2002' });
@@ -257,7 +257,7 @@ describe('EstacionesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería retornar 500 ante error genérico al actualizar', async () => {
+    it('should return 500 on generic update error', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { NombreEstacion: 'Z' };
       (prisma.estaciones.update as jest.Mock).mockRejectedValueOnce(new Error('x'));
@@ -265,7 +265,7 @@ describe('EstacionesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(500);
     });
 
-    it('debería actualizar aunque refrescar falle', async () => {
+    it('should update even when refresh fails', async () => {
       const warn = jest.spyOn(console, 'warn').mockImplementation();
       (simulacionService.recargarCacheEstaciones as jest.Mock).mockRejectedValueOnce(new Error('x'));
       mockReq.params = { id: '1' };
@@ -288,7 +288,7 @@ describe('EstacionesController', () => {
   });
 
   describe('delete', () => {
-    it('debería eliminar una estación', async () => {
+    it('should delete a station', async () => {
       mockReq.params = { id: '1' };
 
       (prisma.estaciones.delete as jest.Mock).mockResolvedValue({});
@@ -296,11 +296,11 @@ describe('EstacionesController', () => {
       await EstacionesController.delete(mockReq as any, mockRes as any);
 
       expect(mockJson).toHaveBeenCalledWith({ 
-        message: 'Estación eliminada correctamente' 
+        message: 'Station deleted successfully' 
       });
     });
 
-    it('debería retornar 404 si la estación no existe', async () => {
+    it('should return 404 when the station does not exist', async () => {
       mockReq.params = { id: '999' };
 
       const error = new Error('Not found');
@@ -312,7 +312,7 @@ describe('EstacionesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('debería retornar 400 si hay referencias (P2003)', async () => {
+    it('should return 400 when references exist (P2003)', async () => {
       mockReq.params = { id: '1' };
       const err = Object.assign(new Error('fk'), { code: 'P2003' });
       (prisma.estaciones.delete as jest.Mock).mockRejectedValueOnce(err);
@@ -320,19 +320,19 @@ describe('EstacionesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          error: expect.stringContaining('referenciada')
+          error: expect.stringContaining('referenced')
         })
       );
     });
 
-    it('debería retornar 500 ante error genérico al eliminar', async () => {
+    it('should return 500 on generic delete error', async () => {
       mockReq.params = { id: '1' };
       (prisma.estaciones.delete as jest.Mock).mockRejectedValueOnce(new Error('x'));
       await EstacionesController.delete(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
     });
 
-    it('debería eliminar aunque refrescar falle', async () => {
+    it('should delete even when refresh fails', async () => {
       const warn = jest.spyOn(console, 'warn').mockImplementation();
       (simulacionService.recargarCacheEstaciones as jest.Mock).mockRejectedValueOnce(new Error('x'));
       mockReq.params = { id: '1' };

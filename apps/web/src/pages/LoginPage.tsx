@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { emailEsValido } from '../utils/validation';
+import { isValidEmail } from '../utils/validation';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [nuevaContraseñaMostrada, setNuevaContraseñaMostrada] = useState<string | null>(null);
+  const [displayedResetPassword, setDisplayedResetPassword] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    setNuevaContraseñaMostrada(null);
+    setDisplayedResetPassword(null);
 
     try {
       const response = await fetch('http://localhost:3000/api/usuarios/login', {
@@ -26,15 +26,13 @@ export const LoginPage: React.FC = () => {
       const data = await response.json();
 
       if (response.ok) {
-        // Guardamos los datos básicos del usuario
         localStorage.setItem('user', JSON.stringify(data));
-        // Navegamos al mapa
         navigate('/mapa');
       } else {
-        setError(data.error || 'Credenciales incorrectas');
+        setError(data.error || 'Invalid credentials');
       }
     } catch (err) {
-      setError('Error de conexión con el servidor');
+      setError('Could not reach the server');
     } finally {
       setLoading(false);
     }
@@ -43,16 +41,16 @@ export const LoginPage: React.FC = () => {
   const handleForgotPassword = async () => {
     const emailTrim = email.trim();
     if (!emailTrim) {
-      setError('Ingresá tu correo para restablecer la contraseña.');
+      setError('Enter your email to reset the password.');
       return;
     }
-    if (!emailEsValido(emailTrim)) {
-      setError('Ingresá un correo electrónico válido.');
+    if (!isValidEmail(emailTrim)) {
+      setError('Enter a valid email address.');
       return;
     }
 
     setError('');
-    setNuevaContraseñaMostrada(null);
+    setDisplayedResetPassword(null);
     try {
       const response = await fetch('http://localhost:3000/api/usuarios/forgot-password', {
         method: 'POST',
@@ -62,12 +60,12 @@ export const LoginPage: React.FC = () => {
 
       const data = await response.json();
       if (response.ok && typeof data.nuevaPassword === 'string') {
-        setNuevaContraseñaMostrada(data.nuevaPassword);
+        setDisplayedResetPassword(data.nuevaPassword);
       } else {
-        setError(data.error || 'No se pudo restablecer la contraseña.');
+        setError(data.error || 'Could not reset the password.');
       }
     } catch (err) {
-      setError('Error de conexión con el servidor');
+      setError('Could not reach the server');
     }
   };
 
@@ -83,7 +81,7 @@ export const LoginPage: React.FC = () => {
             onChange={(e) => {
               setEmail(e.target.value);
               setError('');
-              setNuevaContraseñaMostrada(null);
+              setDisplayedResetPassword(null);
             }}
             style={styles.input}
             required
@@ -91,12 +89,12 @@ export const LoginPage: React.FC = () => {
           />
           <input
             type="password"
-            placeholder="Contraseña"
+            placeholder="Password"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
               setError('');
-              setNuevaContraseñaMostrada(null);
+              setDisplayedResetPassword(null);
             }}
             style={styles.input}
             required
@@ -104,21 +102,21 @@ export const LoginPage: React.FC = () => {
           />
           {error && <p style={styles.error} data-testid="login-error">{error}</p>}
           <button type="submit" style={styles.button} disabled={loading} data-testid="login-submit">
-            {loading ? 'Cargando...' : 'Ingresar'}
+            {loading ? 'Loading...' : 'Sign in'}
           </button>
         </form>
         <button onClick={handleForgotPassword} style={styles.link} type="button" data-testid="login-forgot-password">
-          ¿Olvidaste tu contraseña?
+          Forgot your password?
         </button>
         <button onClick={() => navigate('/register')} style={{ ...styles.link, color: '#27ae60' }} type="button" data-testid="login-go-register">
-          ¿No tienes cuenta? Regístrate
+          No account? Register
         </button>
 
-        {nuevaContraseñaMostrada !== null && (
+        {displayedResetPassword !== null && (
           <div
             style={styles.modalBackdrop}
             onClick={(e) => {
-              if (e.target === e.currentTarget) setNuevaContraseñaMostrada(null);
+              if (e.target === e.currentTarget) setDisplayedResetPassword(null);
             }}
             role="presentation"
           >
@@ -131,21 +129,21 @@ export const LoginPage: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
             >
               <h2 id="login-reset-title" style={styles.modalTitle}>
-                Contraseña actualizada
+                Password updated
               </h2>
               <p style={styles.modalText}>
-                Guardala en un lugar seguro. Podés iniciar sesión con esta contraseña permanente hasta que la cambies.
+                Store it somewhere safe. You can sign in with this permanent password until you change it.
               </p>
               <div style={styles.passwordBox}>
-                <code data-testid="login-reset-password-value">{nuevaContraseñaMostrada}</code>
+                <code data-testid="login-reset-password-value">{displayedResetPassword}</code>
               </div>
               <button
                 type="button"
                 style={styles.modalPrimaryButton}
-                onClick={() => setNuevaContraseñaMostrada(null)}
+                onClick={() => setDisplayedResetPassword(null)}
                 data-testid="login-reset-close"
               >
-                Entendido
+                OK
               </button>
             </div>
           </div>

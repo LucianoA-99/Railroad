@@ -32,7 +32,7 @@ export class EstacionesController {
       });
       return res.json(rows.map(serializeEstacion));
     } catch (error) {
-      return res.status(500).json({ error: 'Error al obtener estaciones' });
+      return res.status(500).json({ error: 'Could not load stations' });
     }
   }
 
@@ -42,10 +42,10 @@ export class EstacionesController {
       const row = await prisma.estaciones.findUnique({
         where: { idEstacion: Number(id) }
       });
-      if (!row) return res.status(404).json({ error: 'Estación no encontrada' });
+      if (!row) return res.status(404).json({ error: 'Station not found' });
       return res.json(serializeEstacion(row));
     } catch (error) {
-      return res.status(500).json({ error: 'Error al obtener la estación' });
+      return res.status(500).json({ error: 'Could not load station' });
     }
   }
 
@@ -54,7 +54,7 @@ export class EstacionesController {
       const { NombreEstacion, lat, lon, Accesible } = req.body;
 
       if (!NombreEstacion || lat === undefined || lon === undefined) {
-        return res.status(400).json({ error: 'NombreEstacion, lat y lon son obligatorios' });
+        return res.status(400).json({ error: 'NombreEstacion, lat and lon are required' });
       }
 
       const creada = await prisma.estaciones.create({
@@ -69,14 +69,14 @@ export class EstacionesController {
       try {
         await refrescarTrasCambio();
       } catch (e) {
-        console.warn('refrescarTrasCambio tras crear estación:', e);
+        console.warn('refrescarTrasCambio after create station:', e);
       }
       return res.status(201).json(serializeEstacion(creada));
     } catch (error: any) {
       if (error.code === 'P2002') {
-        return res.status(400).json({ error: 'Ya existe una estación con ese nombre' });
+        return res.status(400).json({ error: 'A station with that name already exists' });
       }
-      return res.status(500).json({ error: 'Error al crear estación' });
+      return res.status(500).json({ error: 'Could not create station' });
     }
   }
 
@@ -96,21 +96,21 @@ export class EstacionesController {
       if (lat !== undefined) {
         const n = Number(lat);
         if (!Number.isFinite(n)) {
-          return res.status(400).json({ error: 'lat debe ser un número válido' });
+          return res.status(400).json({ error: 'lat must be a valid number' });
         }
         data.lat = n;
       }
       if (lon !== undefined) {
         const n = Number(lon);
         if (!Number.isFinite(n)) {
-          return res.status(400).json({ error: 'lon debe ser un número válido' });
+          return res.status(400).json({ error: 'lon must be a valid number' });
         }
         data.lon = n;
       }
       if (Accesible !== undefined) data.Accesible = Boolean(Accesible);
 
       if (Object.keys(data).length === 0) {
-        return res.status(400).json({ error: 'No hay campos para actualizar' });
+        return res.status(400).json({ error: 'No fields to update' });
       }
 
       const actualizada = await prisma.estaciones.update({
@@ -121,15 +121,15 @@ export class EstacionesController {
       try {
         await refrescarTrasCambio();
       } catch (e) {
-        console.warn('refrescarTrasCambio tras actualizar estación:', e);
+        console.warn('refrescarTrasCambio after update station:', e);
       }
       return res.json(serializeEstacion(actualizada));
     } catch (error: any) {
-      if (error.code === 'P2025') return res.status(404).json({ error: 'Estación no encontrada' });
+      if (error.code === 'P2025') return res.status(404).json({ error: 'Station not found' });
       if (error.code === 'P2002') {
-        return res.status(400).json({ error: 'Ya existe una estación con ese nombre' });
+        return res.status(400).json({ error: 'A station with that name already exists' });
       }
-      return res.status(500).json({ error: 'Error al actualizar estación' });
+      return res.status(500).json({ error: 'Could not update station' });
     }
   }
 
@@ -144,17 +144,17 @@ export class EstacionesController {
       try {
         await refrescarTrasCambio();
       } catch (e) {
-        console.warn('refrescarTrasCambio tras eliminar estación:', e);
+        console.warn('refrescarTrasCambio after delete station:', e);
       }
-      return res.json({ message: 'Estación eliminada correctamente' });
+      return res.json({ message: 'Station deleted successfully' });
     } catch (error: any) {
-      if (error.code === 'P2025') return res.status(404).json({ error: 'Estación no encontrada' });
+      if (error.code === 'P2025') return res.status(404).json({ error: 'Station not found' });
       if (error.code === 'P2003') {
         return res.status(400).json({
-          error: 'No se puede eliminar: la estación está referenciada por rutas u otros registros'
+          error: 'Cannot delete: station is referenced by routes or other records'
         });
       }
-      return res.status(500).json({ error: 'Error al eliminar estación' });
+      return res.status(500).json({ error: 'Could not delete station' });
     }
   }
 }

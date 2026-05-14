@@ -1,6 +1,6 @@
 const toRad = (degrees: number): number => (degrees * Math.PI) / 180;
 
-/** Distancia en km entre dos puntos (lat, lon) con fórmula de Haversine. */
+/** Distance in km between two (lat, lon) points using the Haversine formula. */
 export function calcularDistancia(
   lat1: number,
   lon1: number,

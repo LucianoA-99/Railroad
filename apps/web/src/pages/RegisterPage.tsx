@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { emailEsValido, validarPasswordComplejidad, MENSAJE_REQUISITOS_CONTRASEÑA } from '../utils/validation';
+import { isValidEmail, passwordMeetsComplexityRules, PASSWORD_COMPLEXITY_HINT } from '../utils/validation';
 
 export const RegisterPage: React.FC = () => {
   const [nombre, setNombre] = useState('');
@@ -20,17 +20,17 @@ export const RegisterPage: React.FC = () => {
     const nombreTrim = nombre.trim();
     const emailTrim = email.trim();
     if (!nombreTrim) {
-      setError('El nombre es obligatorio.');
+      setError('Name is required.');
       setLoading(false);
       return;
     }
-    if (!emailEsValido(emailTrim)) {
-      setError('Ingresá un correo electrónico válido.');
+    if (!isValidEmail(emailTrim)) {
+      setError('Enter a valid email address.');
       setLoading(false);
       return;
     }
-    if (!validarPasswordComplejidad(password)) {
-      setError(MENSAJE_REQUISITOS_CONTRASEÑA);
+    if (!passwordMeetsComplexityRules(password)) {
+      setError(PASSWORD_COMPLEXITY_HINT);
       setLoading(false);
       return;
     }
@@ -45,12 +45,12 @@ export const RegisterPage: React.FC = () => {
       const data = await response.json();
 
       if (response.ok) {
-        setSuccess('Registro exitoso. Podés iniciar sesión con tu correo y contraseña.');
+        setSuccess('Registration successful. You can sign in with your email and password.');
       } else {
-        setError(data.error || 'Error al registrar usuario');
+        setError(data.error || 'Could not register user');
       }
     } catch (err) {
-      setError('Error de conexión con el servidor');
+      setError('Could not reach the server');
     } finally {
       setLoading(false);
     }
@@ -59,11 +59,11 @@ export const RegisterPage: React.FC = () => {
   return (
     <div style={styles.container} data-testid="register-page">
       <div style={styles.card} data-testid="register-card">
-        <h1 style={styles.title}>Registro Railroad</h1>
+        <h1 style={styles.title}>Railroad sign up</h1>
         <form onSubmit={handleRegister} style={styles.form} data-testid="register-form">
           <input
             type="text"
-            placeholder="Nombre completo"
+            placeholder="Full name"
             value={nombre}
             onChange={(e) => {
               setNombre(e.target.value);
@@ -89,7 +89,7 @@ export const RegisterPage: React.FC = () => {
           />
           <input
             type="password"
-            placeholder="Contraseña"
+            placeholder="Password"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
@@ -111,7 +111,7 @@ export const RegisterPage: React.FC = () => {
             </p>
           )}
           <button type="submit" style={styles.button} disabled={loading} data-testid="register-submit">
-            {loading ? 'Procesando...' : 'Registrarse'}
+            {loading ? 'Processing...' : 'Create account'}
           </button>
           {success && (
             <button
@@ -120,13 +120,13 @@ export const RegisterPage: React.FC = () => {
               style={{ ...styles.button, backgroundColor: '#2c3e50' }}
               data-testid="register-go-login-after-success"
             >
-              Ir a iniciar sesión
+              Go to sign in
             </button>
           )}
         </form>
         {!success && (
           <button onClick={() => navigate('/login')} style={styles.link} type="button" data-testid="register-go-login">
-            ¿Ya tienes cuenta? Inicia sesión
+            Already have an account? Sign in
           </button>
         )}
       </div>

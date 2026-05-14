@@ -5,15 +5,15 @@ const app = createApp();
 
 const startServer = async () => {
   try {
-    console.log('⏳ Cargando estaciones en memoria y detectando trenes...');
+    console.log('⏳ Loading stations into memory and detecting trains...');
 
     await simulacionService.inicializar();
 
     app.listen(3000, () => {
-      console.log('🚀 Server corriendo en puerto 3000');
+      console.log('🚀 Server listening on port 3000');
     });
   } catch (error) {
-    console.error('❌ Error al iniciar el servidor:', error);
+    console.error('❌ Failed to start server:', error);
     process.exit(1);
   }
 };

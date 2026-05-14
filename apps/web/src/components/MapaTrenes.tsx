@@ -11,17 +11,14 @@ import {
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-// Componentes
 import { ControlPanel } from './ControlPanel';
 
-// API
 import { getTrenes } from '../api/trenes.api';
 import { MAPA_REFETCH_EVENT } from '../utils/mapRefetch';
 
-// Assets
-import trenIconoUrl from '../assets/tren.png';
+import trainIconUrl from '../assets/tren.png';
 
-// --- INTERFACES ---
+// --- Types ---
 interface Estacion {
   idEstacion: number;
   NombreEstacion: string;
@@ -33,7 +30,7 @@ interface Estacion {
 interface Recorrido {
   idRuta: number;
   nombre: string;
-  estaciones: string[]; // Nombres de las estaciones para conectar
+  estaciones: string[]; // Station names to connect in order
 }
 
 interface TramoBloqueado {
@@ -55,7 +52,6 @@ interface Tren {
   };
 }
 
-// --- MANEJADOR DE EVENTOS ---
 function ZoomHandler({ setZoomLevel }: { setZoomLevel: (z: number) => void }) {
   const map = useMapEvents({
     zoomend: () => setZoomLevel(map.getZoom()),
@@ -65,9 +61,9 @@ function ZoomHandler({ setZoomLevel }: { setZoomLevel: (z: number) => void }) {
 
 const getTrenIcon = (estado: string, zoom: number) => {
   const size = zoom > 9 ? 30 : zoom > 7 ? 24 : 18;
-  const filtro = estado === 'RUNNING' ? 'none' : 'grayscale(100%) opacity(0.6)';
+  const cssFilter = estado === 'RUNNING' ? 'none' : 'grayscale(100%) opacity(0.6)';
   return L.divIcon({
-    html: `<img src="${trenIconoUrl}" style="width:${size}px; height:${size}px; filter:${filtro}; transition: all 0.3s;" />`,
+    html: `<img src="${trainIconUrl}" style="width:${size}px; height:${size}px; filter:${cssFilter}; transition: all 0.3s;" />`,
     className: 'tren-icon',
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
@@ -82,12 +78,12 @@ export default function MapaTrenes() {
   const [zoomLevel, setZoomLevel] = useState(7);
   const [loading, setLoading] = useState(true);
   /**
-   * react-leaflet no siempre aplica cambios de `center`/`positions` si la key de React no cambia.
-   * Se incrementa en cada carga exitosa del config (incl. evento tras editar estaciones/rutas) para forzar remount.
+   * react-leaflet may not apply `center` / position updates if the React element key stays the same.
+   * Incremented on each successful config load (including after admin edits) to force a remount.
    */
-  const [capasEstaticasRevision, setCapasEstaticasRevision] = useState(0);
+  const [staticLayersRevision, setStaticLayersRevision] = useState(0);
 
-  // 1. Diccionario para buscar coordenadas por nombre (para las polilíneas)
+  // Lookup coordinates by station name (for polylines)
   const estacionesDict = useMemo(() => {
     const dict: Record<string, [number, number]> = {};
     estaciones.forEach((est) => {
@@ -96,7 +92,7 @@ export default function MapaTrenes() {
     return dict;
   }, [estaciones]);
 
-  // 2. Carga inicial + refresco cuando se guardan estaciones/rutas en el panel admin
+  // Initial load + refresh when stations/routes are saved in the admin panel
   useEffect(() => {
     const loadMapaConfig = async (silent?: boolean) => {
       if (!silent) setLoading(true);
@@ -105,14 +101,14 @@ export default function MapaTrenes() {
           cache: 'no-store',
           headers: { Accept: 'application/json' }
         });
-        if (!response.ok) throw new Error('Error al cargar mapa');
+        if (!response.ok) throw new Error('Failed to load map config');
         const data = await response.json();
         setEstaciones(Array.isArray(data.estaciones) ? data.estaciones : []);
         setRecorridos(Array.isArray(data.recorridos) ? data.recorridos : []);
         setTramosBloqueados(Array.isArray(data.tramosBloqueados) ? data.tramosBloqueados : []);
-        setCapasEstaticasRevision(r => r + 1);
+        setStaticLayersRevision(r => r + 1);
       } catch (error) {
-        console.error('Error cargando configuración del mapa:', error);
+        console.error('Error loading map configuration:', error);
       } finally {
         if (!silent) setLoading(false);
       }
@@ -123,7 +119,7 @@ export default function MapaTrenes() {
     return () => window.removeEventListener(MAPA_REFETCH_EVENT, onRefetch);
   }, []);
 
-  // Refresco periódico del config (tramos bloqueados / eventos sin disparar evento manual)
+  // Periodic config refresh (blocked segments / events) without manual refetch
   useEffect(() => {
     const id = window.setInterval(() => {
       void fetch('http://localhost:3000/api/mapa/config', {
@@ -142,14 +138,14 @@ export default function MapaTrenes() {
     return () => window.clearInterval(id);
   }, []);
 
-  // 3. Polling de trenes (Tiempo real)
+  // Train polling (near real-time)
   useEffect(() => {
     async function fetchTrenes() {
       try {
         const data = await getTrenes();
         setTrenes(data.trenes || []);
       } catch (error) {
-        console.error("Error cargando trenes:", error);
+        console.error('Error loading trains:', error);
       }
     }
     const interval = setInterval(fetchTrenes, 2000);
@@ -159,7 +155,7 @@ export default function MapaTrenes() {
   if (loading) {
     return (
       <div style={{ padding: '20px' }} data-testid="mapa-loading">
-        Cargando Red Ferroviaria...
+        Loading railway map…
       </div>
     );
   }
@@ -180,7 +176,7 @@ export default function MapaTrenes() {
         <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" />
         <ZoomHandler setZoomLevel={setZoomLevel} />
 
-        {/* VÍAS (Polylines desde la DB) */}
+        {/* Track polylines from API */}
         {recorridos.map((ruta) => {
           const posiciones = ruta.estaciones
             .map(nombre => estacionesDict[nombre])
@@ -188,17 +184,17 @@ export default function MapaTrenes() {
 
           return (
             <Polyline 
-              key={`ruta-${ruta.idRuta}-${capasEstaticasRevision}`} 
+              key={`ruta-${ruta.idRuta}-${staticLayersRevision}`} 
               positions={posiciones} 
               pathOptions={{ color: '#d32f2f', weight: 2, opacity: 0.6, dashArray: '5, 10' }} 
             />
           );
         })}
 
-        {/* Tramos con paso bloqueado (evento activo): resaltado encima de la vía */}
+        {/* Blocked segments (active event): highlight on top of track */}
         {tramosBloqueados.map((tb) => (
           <Polyline
-            key={`bloqueo-${tb.idEventoTramo}-${capasEstaticasRevision}`}
+            key={`bloqueo-${tb.idEventoTramo}-${staticLayersRevision}`}
             positions={[tb.desde, tb.hasta]}
             pathOptions={{
               color: '#4b5563',
@@ -209,17 +205,17 @@ export default function MapaTrenes() {
             }}
           >
             <Popup>
-              <strong>Tramo bloqueado</strong>
+              <strong>Blocked segment</strong>
               <br />
               {tb.tipoEvento}
             </Popup>
           </Polyline>
         ))}
 
-        {/* ESTACIONES (Markers desde la DB) */}
+        {/* Stations from API */}
         {estaciones.map((est) => (
           <CircleMarker 
-            key={`est-${est.idEstacion}-${capasEstaticasRevision}-${Number(est.lat)}-${Number(est.lon)}`} 
+            key={`est-${est.idEstacion}-${staticLayersRevision}-${Number(est.lat)}-${Number(est.lon)}`} 
             center={[Number(est.lat), Number(est.lon)]} 
             radius={zoomLevel > 8 ? 4 : 2}
             pathOptions={{ color: '#333', fillColor: est.Accesible ? '#fff' : '#999', fillOpacity: 1 }}
@@ -228,9 +224,8 @@ export default function MapaTrenes() {
           </CircleMarker>
         ))}
 
-        {/* TRENES (Tiempo Real) */}
+        {/* Trains (polling) */}
         {trenes.map((tren) => {
-        // Cambiamos 'posiciontren_actual' por 'posicion'
         const pos = tren.posicion; 
   
         if (!pos?.lat) return null;
@@ -243,8 +238,8 @@ export default function MapaTrenes() {
         >
         <Popup>
           <strong>{tren.Nombre}</strong><br/>
-          Estado: {tren.Estado}<br/>
-          Velocidad: {tren.VelocidadKmh} km/h
+          Status: {tren.Estado}<br/>
+          Speed: {tren.VelocidadKmh} km/h
         </Popup>
         </Marker>
           );

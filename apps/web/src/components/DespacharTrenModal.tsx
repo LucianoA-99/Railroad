@@ -30,7 +30,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
   onClose,
   userRole
 }) => {
-  const [pestana, setPestana] = useState<'uno' | 'varios'>('uno');
+  const [activeTab, setActiveTab] = useState<'uno' | 'varios'>('uno');
 
   const [trenes, setTrenes] = useState<TrenOption[]>([]);
   const [rutas, setRutas] = useState<RutaOption[]>([]);
@@ -42,19 +42,19 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
   const [idTren, setIdTren] = useState<number | ''>('');
   const [idRuta, setIdRuta] = useState<number | ''>('');
   const [modo, setModo] = useState<ModoUnTren>('normal');
-  /** '' = sin elegir; 'auto' = Montevideo por nombre; si no, id de estación como string */
-  const [destinoHacia, setDestinoHacia] = useState<string>('');
+  /** '' = none; 'auto' = Montevideo by DB name match; otherwise station id as string */
+  const [towardDestinationValue, setTowardDestinationValue] = useState<string>('');
 
-  const [seleccionVarios, setSeleccionVarios] = useState<Record<number, boolean>>({});
+  const [multiTrainSelection, setMultiTrainSelection] = useState<Record<number, boolean>>({});
   const [idRutaVarios, setIdRutaVarios] = useState<number | ''>('');
-  const [destinoVarios, setDestinoVarios] = useState<string>('');
+  const [batchDestinationValue, setBatchDestinationValue] = useState<string>('');
 
   const headers = {
     'Content-Type': 'application/json',
     'x-user-role': userRole || 'Admin'
   };
 
-  const cargarDatos = async () => {
+  const loadModalData = async () => {
     setLoading(true);
     try {
       const [resTrenes, resRutas, resEst] = await Promise.all([
@@ -63,7 +63,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
         fetch('http://localhost:3000/api/estaciones', { headers })
       ]);
       if (!resTrenes.ok || !resRutas.ok || !resEst.ok) {
-        throw new Error('No se pudieron cargar datos');
+        throw new Error('Could not load lists');
       }
       const listaTrenes = (await resTrenes.json()) as TrenOption[];
       const listaRutas = (await resRutas.json()) as RutaOption[];
@@ -73,9 +73,8 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
       setEstaciones(listaEst);
       if (listaTrenes.length === 1) setIdTren(listaTrenes[0].idTren);
       /**
-       * No auto-rellenar `idRuta` en la pestaña "Un tren": si el fetch termina tarde (p. ej. red lenta),
-       * pisaba un modo "hacia destino sin recorrido" y el POST mandaba `idRuta` + `haciaMontevideo`, con
-       * comportamiento distinto al esperado en E2E y en "solo Montevideo".
+       * Do not auto-fill `idRuta` on the “One train” tab: a slow fetch could overwrite “toward destination without route”
+       * and the POST would send `idRuta` + `haciaMontevideo`, unlike E2E and “Montevideo only”.
        */
       if (listaRutas.length === 1) {
         setIdRutaVarios(listaRutas[0].idRutas);
@@ -84,7 +83,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
       console.error(e);
       setFormFeedback({
         variant: 'error',
-        text: 'Error al cargar datos. ¿API en marcha y sesión de admin?',
+        text: 'Failed to load data. Is the API up and are you logged in as admin?',
       });
     } finally {
       setLoading(false);
@@ -94,32 +93,32 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setFormFeedback(null);
-    setPestana('uno');
+    setActiveTab('uno');
     setIdTren('');
     setIdRuta('');
     setModo('normal');
-    setDestinoHacia('');
-    setSeleccionVarios({});
+    setTowardDestinationValue('');
+    setMultiTrainSelection({});
     setIdRutaVarios('');
-    setDestinoVarios('');
-    cargarDatos();
+    setBatchDestinationValue('');
+    loadModalData();
   }, [isOpen]);
 
-  const toggleVarios = (id: number) => {
-    setSeleccionVarios(prev => ({ ...prev, [id]: !prev[id] }));
+  const toggleMultiTrainSelection = (id: number) => {
+    setMultiTrainSelection(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleSubmitUno = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormFeedback(null);
     if (idTren === '') {
-      setFormFeedback({ variant: 'error', text: 'Elegí un tren.' });
+      setFormFeedback({ variant: 'error', text: 'Select a train.' });
       return;
     }
     if (modo !== 'hacia_destino' && idRuta === '') {
       setFormFeedback({
         variant: 'error',
-        text: 'Elegí una ruta (obligatoria en modo normal o inverso).',
+        text: 'Select a route (required in normal or reverse mode).',
       });
       return;
     }
@@ -134,23 +133,23 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
     }
 
     /**
-     * El backend usa `sentidoInverso` en DB; el simulador lo interpreta como:
-     * true → fin de línea (última estación del orden), false → vuelta a la 1.ª.
-     * Las etiquetas del modal siguen ese significado (no el nombre del campo).
+     * The API uses `sentidoInverso` for persistence; the simulator treats:
+     * true → toward line end (last station in order), false → return toward the first.
+     * Modal labels follow that meaning (not the raw field name).
      */
     if (modo === 'normal') {
       body.sentidoInverso = true;
     } else if (modo === 'inverso') {
       body.sentidoInverso = false;
     } else if (modo === 'hacia_destino') {
-      if (destinoHacia === '') {
-        setFormFeedback({ variant: 'error', text: 'Elegí la estación de destino.' });
+      if (towardDestinationValue === '') {
+        setFormFeedback({ variant: 'error', text: 'Select a destination station.' });
         return;
       }
-      if (destinoHacia === 'auto') {
+      if (towardDestinationValue === 'auto') {
         body.haciaMontevideo = true;
       } else {
-        body.destinoEstacionId = Number(destinoHacia);
+        body.destinationStationId = Number(towardDestinationValue);
       }
     }
 
@@ -161,19 +160,24 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
         headers,
         body: JSON.stringify(body)
       });
-      const data = (await res.json()) as { message?: string; error?: string; details?: string; detalles?: unknown };
+      const data = (await res.json()) as {
+        message?: string;
+        error?: string;
+        details?: string;
+        dispatch?: { trainId: number; routeId: number | null; mode: string; customDestinationStationId: number | null };
+      };
       if (!res.ok) {
-        setFormFeedback({ variant: 'error', text: data.error || data.details || 'No se pudo despachar.' });
+        setFormFeedback({ variant: 'error', text: data.error || data.details || 'Could not dispatch train.' });
         return;
       }
-      setFormFeedback({ variant: 'success', text: data.message || 'Listo.' });
+      setFormFeedback({ variant: 'success', text: data.message || 'Done.' });
       window.setTimeout(() => {
         onClose();
         setFormFeedback(null);
       }, 1400);
     } catch (err) {
       console.error(err);
-      setFormFeedback({ variant: 'error', text: 'Error de red.' });
+      setFormFeedback({ variant: 'error', text: 'Network error.' });
     } finally {
       setSubmitting(false);
     }
@@ -182,15 +186,15 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
   const handleSubmitVarios = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormFeedback(null);
-    const ids = Object.entries(seleccionVarios)
+    const ids = Object.entries(multiTrainSelection)
       .filter(([, v]) => v)
       .map(([k]) => Number(k));
     if (ids.length === 0) {
-      setFormFeedback({ variant: 'error', text: 'Marcá al menos un tren.' });
+      setFormFeedback({ variant: 'error', text: 'Select at least one train.' });
       return;
     }
-    if (destinoVarios === '') {
-      setFormFeedback({ variant: 'error', text: 'Elegí la estación de destino.' });
+    if (batchDestinationValue === '') {
+      setFormFeedback({ variant: 'error', text: 'Select a destination station.' });
       return;
     }
 
@@ -200,8 +204,8 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
     if (idRutaVarios !== '') {
       body.idRuta = Number(idRutaVarios);
     }
-    if (destinoVarios !== 'auto') {
-      body.destinoEstacionId = Number(destinoVarios);
+    if (batchDestinationValue !== 'auto') {
+      body.destinationStationId = Number(batchDestinationValue);
     }
 
     setSubmitting(true);
@@ -214,28 +218,28 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
       const data = (await res.json()) as {
         message?: string;
         error?: string;
-        resultados?: { idTren: number; ok: boolean; error?: string }[];
+        results?: { trainId: number; ok: boolean; error?: string }[];
       };
       if (!res.ok) {
-        setFormFeedback({ variant: 'error', text: data.error || 'Error' });
+        setFormFeedback({ variant: 'error', text: data.error || 'Request failed' });
         return;
       }
-      const fallos = data.resultados?.filter(r => !r.ok) || [];
-      if (fallos.length > 0) {
+      const failures = data.results?.filter(r => !r.ok) || [];
+      if (failures.length > 0) {
         setFormFeedback({
           variant: 'error',
-          text: `${data.message || 'Operación con fallos.'}\nFallos: ${fallos.map(f => `#${f.idTren} ${f.error || ''}`).join('; ')}`,
+          text: `${data.message || 'Completed with failures.'}\nFailures: ${failures.map(f => `#${f.trainId} ${f.error || ''}`).join('; ')}`,
         });
         return;
       }
-      setFormFeedback({ variant: 'success', text: data.message || 'Despachados.' });
+      setFormFeedback({ variant: 'success', text: data.message || 'Dispatched.' });
       window.setTimeout(() => {
         onClose();
         setFormFeedback(null);
       }, 1400);
     } catch (err) {
       console.error(err);
-      setFormFeedback({ variant: 'error', text: 'Error de red.' });
+      setFormFeedback({ variant: 'error', text: 'Network error.' });
     } finally {
       setSubmitting(false);
     }
@@ -251,12 +255,12 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
     >
       <div style={styles.modal} data-testid="modal-despachar" onClick={e => e.stopPropagation()}>
         <div style={styles.header}>
-          <h2 style={styles.title}>Despachar trenes</h2>
+          <h2 style={styles.title}>Dispatch trains</h2>
           <button
             type="button"
             onClick={onClose}
             style={styles.closeBtn}
-            aria-label="Cerrar"
+            aria-label="Close"
             data-testid="modal-despachar-close"
           >
             &times;
@@ -277,45 +281,45 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
             type="button"
             onClick={() => {
               setFormFeedback(null);
-              setPestana('uno');
+              setActiveTab('uno');
             }}
-            style={pestana === 'uno' ? styles.tabActiva : styles.tab}
+            style={activeTab === 'uno' ? styles.tabActive : styles.tab}
             data-testid="modal-despachar-tab-uno"
           >
-            Un tren
+            One train
           </button>
           <button
             type="button"
             onClick={() => {
               setFormFeedback(null);
-              setPestana('varios');
+              setActiveTab('varios');
             }}
-            style={pestana === 'varios' ? styles.tabActiva : styles.tab}
+            style={activeTab === 'varios' ? styles.tabActive : styles.tab}
             data-testid="modal-despachar-tab-varios"
           >
-            Varios → destino
+            Many → destination
           </button>
         </div>
 
         {loading ? (
-          <p data-testid="modal-despachar-loading">Cargando…</p>
-        ) : pestana === 'uno' ? (
+          <p data-testid="modal-despachar-loading">Loading…</p>
+        ) : activeTab === 'uno' ? (
           <form onSubmit={handleSubmitUno} style={styles.form} data-testid="modal-despachar-form-uno">
             <p style={styles.lead}>
-              <strong>Normal:</strong> hacia el fin del recorrido. <strong>Inverso:</strong> el viaje
-              apunta a la 1.ª estación del recorrido.               <strong>Hacia destino:</strong> elegí la estación en la lista (o Montevideo autodetectado);
-              <strong> no hace falta asignar ruta</strong> si solo querés ese destino.
+              <strong>Normal:</strong> toward the end of the line. <strong>Reverse:</strong> the run targets the{' '}
+              <strong>first</strong> station on the route. <strong>Toward destination:</strong> pick a station (or
+              Montevideo auto-detect); <strong>you can skip assigning a route</strong> if you only need that destination.
             </p>
 
             <label style={styles.label}>
-              Tren
+              Train
               <select
                 value={idTren === '' ? '' : String(idTren)}
                 onChange={e => setIdTren(e.target.value === '' ? '' : Number(e.target.value))}
                 required
                 data-testid="modal-despachar-select-tren"
               >
-                <option value="">Seleccionar…</option>
+                <option value="">Select…</option>
                 {trenes.map(t => (
                   <option key={t.idTren} value={t.idTren}>
                     #{t.idTren} — {t.Nombre} ({t.Estado})
@@ -325,9 +329,9 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
             </label>
 
             <label style={styles.label}>
-              Ruta
+              Route
               {modo === 'hacia_destino' && (
-                <span style={{ fontWeight: 400, color: '#666' }}> (opcional si solo vas a un destino)</span>
+                <span style={{ fontWeight: 400, color: '#666' }}> (optional if you only need a destination)</span>
               )}
               <select
                 value={idRuta === '' ? '' : String(idRuta)}
@@ -336,7 +340,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                 data-testid="modal-despachar-select-ruta"
               >
                 <option value="">
-                  {modo === 'hacia_destino' ? '(Sin recorrido — solo destino)' : 'Seleccionar…'}
+                  {modo === 'hacia_destino' ? '(No route — destination only)' : 'Select…'}
                 </option>
                 {rutas.map(r => (
                   <option key={r.idRutas} value={r.idRutas}>
@@ -347,7 +351,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
             </label>
 
             <fieldset style={styles.fieldset} data-testid="modal-despachar-fieldset-modo">
-              <legend>Modo</legend>
+              <legend>Mode</legend>
               <label style={styles.radio}>
                 <input
                   type="radio"
@@ -356,7 +360,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                   onChange={() => setModo('normal')}
                   data-testid="modal-despachar-modo-normal"
                 />
-                Normal (sentido del recorrido)
+                Normal (along the route)
               </label>
               <label style={styles.radio}>
                 <input
@@ -366,7 +370,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                   onChange={() => setModo('inverso')}
                   data-testid="modal-despachar-modo-inverso"
                 />
-                Sentido inverso (vuelta hacia la primera estación del recorrido)
+                Reverse (return toward the first station on the route)
               </label>
               <label style={styles.radio}>
                 <input
@@ -375,32 +379,32 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                   checked={modo === 'hacia_destino'}
                   onChange={() => {
                     setModo('hacia_destino');
-                    /** Ruta opcional: al cambiar de modo, no arrastrar idRuta previo ni auto-set tardío del fetch. */
+                    /** Optional route: when switching mode, clear any previous route / late fetch auto-fill. */
                     setIdRuta('');
                   }}
                   data-testid="modal-despachar-modo-hacia-destino"
                 />
-                Hacia una estación destino (Montevideo u otra; ruta opcional)
+                Toward a destination station (Montevideo or another; route optional)
               </label>
             </fieldset>
 
             {modo === 'hacia_destino' && (
               <div style={styles.boxDestino} data-testid="modal-despachar-box-destino">
                 <label style={styles.label}>
-                  Estación de destino
+                  Destination station
                   <select
-                    value={destinoHacia}
-                    onChange={e => setDestinoHacia(e.target.value)}
+                    value={towardDestinationValue}
+                    onChange={e => setTowardDestinationValue(e.target.value)}
                     required
                     data-testid="modal-despachar-select-destino-hacia"
                   >
-                    <option value="">Seleccioná la estación…</option>
+                    <option value="">Choose a station…</option>
                     {estaciones.map(es => (
                       <option key={es.idEstacion} value={String(es.idEstacion)}>
                         {es.NombreEstacion}
                       </option>
                     ))}
-                    <option value="auto">Montevideo (autodetectar por nombre en la base)</option>
+                    <option value="auto">Montevideo (match by name in the database)</option>
                   </select>
                 </label>
               </div>
@@ -408,7 +412,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
 
             <div style={styles.actions} data-testid="modal-despachar-actions-uno">
               <button type="button" onClick={onClose} style={styles.cancelBtn} data-testid="modal-despachar-cancel-uno">
-                Cancelar
+                Cancel
               </button>
               <button
                 type="submit"
@@ -420,19 +424,18 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                 }
                 data-testid="modal-despachar-submit-uno"
               >
-                {submitting ? '…' : '🚀 Despachar'}
+                {submitting ? '…' : '🚀 Dispatch'}
               </button>
             </div>
           </form>
         ) : (
           <form onSubmit={handleSubmitVarios} style={styles.form} data-testid="modal-despachar-form-varios">
             <p style={styles.lead}>
-              Marcá los trenes y elegí destino en la lista (o Montevideo autodetectado). La ruta es
-              opcional.
+              Select trains and a destination (or Montevideo auto-detect). A shared route is optional.
             </p>
 
             <label style={styles.label}>
-              Ruta común (opcional)
+              Shared route (optional)
               <select
                 value={idRutaVarios === '' ? '' : String(idRutaVarios)}
                 onChange={e =>
@@ -440,7 +443,7 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
                 }
                 data-testid="modal-despachar-select-ruta-varios"
               >
-                <option value="">(Sin recorrido — solo destino)</option>
+                <option value="">(No route — destination only)</option>
                 {rutas.map(r => (
                   <option key={r.idRutas} value={r.idRutas}>
                     #{r.idRutas} — {r.NombreRuta}
@@ -450,30 +453,30 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
             </label>
 
             <label style={styles.label}>
-              Estación de destino
+              Destination station
               <select
-                value={destinoVarios === '' ? '' : String(destinoVarios)}
-                onChange={e => setDestinoVarios(e.target.value)}
+                value={batchDestinationValue === '' ? '' : String(batchDestinationValue)}
+                onChange={e => setBatchDestinationValue(e.target.value)}
                 data-testid="modal-despachar-select-destino-varios"
               >
-                <option value="">Seleccioná la estación…</option>
+                <option value="">Choose a station…</option>
                 {estaciones.map(es => (
                   <option key={es.idEstacion} value={String(es.idEstacion)}>
                     {es.NombreEstacion}
                   </option>
                 ))}
-                <option value="auto">Montevideo (autodetectar por nombre)</option>
+                <option value="auto">Montevideo (match by name)</option>
               </select>
             </label>
 
             <div style={styles.listaVarios} data-testid="modal-despachar-lista-trenes">
-              <strong>Trenes</strong>
+              <strong>Trains</strong>
               {trenes.map(t => (
                 <label key={t.idTren} style={styles.check}>
                   <input
                     type="checkbox"
-                    checked={!!seleccionVarios[t.idTren]}
-                    onChange={() => toggleVarios(t.idTren)}
+                    checked={!!multiTrainSelection[t.idTren]}
+                    onChange={() => toggleMultiTrainSelection(t.idTren)}
                     data-testid={`modal-despachar-checkbox-tren-${t.idTren}`}
                   />
                   #{t.idTren} — {t.Nombre}
@@ -483,10 +486,10 @@ export const DespacharTrenModal: React.FC<DespacharTrenModalProps> = ({
 
             <div style={styles.actions} data-testid="modal-despachar-actions-varios">
               <button type="button" onClick={onClose} style={styles.cancelBtn} data-testid="modal-despachar-cancel-varios">
-                Cancelar
+                Cancel
               </button>
               <button type="submit" style={styles.submitBtn} disabled={submitting} data-testid="modal-despachar-submit-varios">
-                {submitting ? '…' : 'Despachar selección'}
+                {submitting ? '…' : 'Dispatch selection'}
               </button>
             </div>
           </form>
@@ -542,7 +545,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: '#f8f9fa',
     cursor: 'pointer'
   },
-  tabActiva: {
+  tabActive: {
     flex: 1,
     padding: '8px',
     border: '1px solid #3498db',

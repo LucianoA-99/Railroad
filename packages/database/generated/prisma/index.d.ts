@@ -10235,7 +10235,7 @@ export namespace Prisma {
       VelocidadKmh: number
       Estado: string
       /**
-       * * Campo legado en algunas bases; mantener alineado con MySQL para no perder datos en migrate.
+       * * Legacy field on some DBs; keep aligned with MySQL so migrate does not drop data.
        */
       Avanzando: boolean
     }, ExtArgs["result"]["trenes"]>
@@ -11284,17 +11284,17 @@ export namespace Prisma {
       idTrenRuta: number
       idTren: number
       /**
-       * * Opcional: despacho solo hacia una estación (ej. Montevideo) puede no asociar recorrido.
+       * * Optional: dispatch toward a single station (e.g. Montevideo) may omit a route.
        */
       idRuta: number | null
       fechainicio: Date
       fechafin: Date | null
       /**
-       * * Si true: fin de línea (última en Orden). Si false: vuelta hacia la 1.ª (alineado al despacho y al simulador).
+       * * If true: line end (last in order). If false: return run toward the first station (aligned with dispatch and simulator).
        */
       sentidoInverso: boolean
       /**
-       * * Si se setea: el simulador usa esta estación como destino (ej. Montevideo) sin invertir el orden del recorrido.
+       * * When set: simulator uses this station as goal (e.g. Montevideo) without reversing route order.
        */
       destinoPersonalizadoId: number | null
     }, ExtArgs["result"]["trenruta"]>

@@ -48,7 +48,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
     'x-user-role': 'Admin'
   };
 
-  const fetchTodo = async () => {
+  const loadTrainsData = async () => {
     setLoading(true);
     try {
       const [resTrenes, resEst] = await Promise.all([
@@ -59,14 +59,14 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
       setTrenes((await resTrenes.json()) as TrenAdminRow[]);
       setEstaciones((await resEst.json()) as EstacionOpt[]);
     } catch (e) {
-      console.error('Error cargando trenes:', e);
+      console.error('Error loading trains:', e);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (isOpen) fetchTodo();
+    if (isOpen) loadTrainsData();
   }, [isOpen]);
 
   const resetForm = () => {
@@ -82,13 +82,13 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
     e.preventDefault();
     setFormFeedback(null);
     if (!nombre.trim()) {
-      setFormFeedback({ variant: 'error', text: 'El nombre es obligatorio.' });
+      setFormFeedback({ variant: 'error', text: 'Name is required.' });
       return;
     }
 
     const v = Number(velocidad);
     if (Number.isNaN(v) || v < 0) {
-      setFormFeedback({ variant: 'error', text: 'Velocidad inválida.' });
+      setFormFeedback({ variant: 'error', text: 'Invalid speed.' });
       return;
     }
 
@@ -104,17 +104,17 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
           })
         });
         if (res.ok) {
-          await fetchTodo();
+          await loadTrainsData();
           resetForm();
         } else {
           const err = (await res.json()) as { error?: string };
-          setFormFeedback({ variant: 'error', text: err.error || 'Error al actualizar.' });
+          setFormFeedback({ variant: 'error', text: err.error || 'Could not update train.' });
         }
       } catch (err) {
         console.error(err);
         setFormFeedback({
           variant: 'error',
-          text: 'No se pudo actualizar el tren (red o servidor). Revisá la consola.',
+          text: 'Could not update train (network or server). Check the console.',
         });
       }
       return;
@@ -135,37 +135,40 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
         body: JSON.stringify(body)
       });
       if (res.ok) {
-        await fetchTodo();
+        await loadTrainsData();
         resetForm();
       } else {
         const err = (await res.json()) as { error?: string; details?: string };
-        setFormFeedback({ variant: 'error', text: err.error || err.details || 'Error al crear.' });
+        setFormFeedback({ variant: 'error', text: err.error || err.details || 'Could not create train.' });
       }
     } catch (err) {
       console.error(err);
-      setFormFeedback({ variant: 'error', text: 'No se pudo crear el tren.' });
+      setFormFeedback({ variant: 'error', text: 'Could not create train.' });
     }
   };
 
-  const ejecutarDeleteTren = async () => {
+  const confirmDeleteTrain = async () => {
     if (confirmDeleteId == null) return;
     const id = confirmDeleteId;
     setConfirmDeleteId(null);
     try {
       const res = await fetch(`${API_TRENES}/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
-        const err = (await res.json()) as { error?: string; detalle?: string };
-        setFormFeedback({ variant: 'error', text: err.error || err.detalle || 'No se pudo eliminar.' });
+        const err = (await res.json()) as { error?: string; detail?: string; details?: string };
+        setFormFeedback({
+          variant: 'error',
+          text: err.error || err.detail || err.details || 'Could not delete train.',
+        });
         return;
       }
-      fetchTodo();
+      loadTrainsData();
     } catch (e) {
       console.error(e);
-      setFormFeedback({ variant: 'error', text: 'Error de red al eliminar el tren.' });
+      setFormFeedback({ variant: 'error', text: 'Network error while deleting the train.' });
     }
   };
 
-  const iniciarEdicion = (t: TrenAdminRow) => {
+  const beginEdit = (t: TrenAdminRow) => {
     setFormFeedback(null);
     setEditItem(t);
     setNombre(t.Nombre);
@@ -179,19 +182,19 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
     <>
       <ConfirmDialog
         isOpen={confirmDeleteId !== null}
-        title="Eliminar tren"
-        message="¿Eliminar este tren? No debe estar en marcha ni tener ruta activa."
-        confirmLabel="Eliminar"
-        cancelLabel="Cancelar"
+        title="Delete train"
+        message="Delete this train? It must be stopped and have no active route."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         danger
         onCancel={() => setConfirmDeleteId(null)}
-        onConfirm={() => void ejecutarDeleteTren()}
+        onConfirm={() => void confirmDeleteTrain()}
         data-testid="modal-trenes-confirm-delete"
       />
       <div className="modal-overlay" style={styles.overlay} data-testid="modal-trenes-overlay">
         <div className="modal-content" style={styles.modal} data-testid="modal-trenes">
           <div style={styles.header}>
-            <h2>Gestión de Trenes (Admin)</h2>
+            <h2>Trains (Admin)</h2>
             <button type="button" onClick={onClose} style={styles.closeBtn} data-testid="modal-trenes-close">
               &times;
             </button>
@@ -208,14 +211,14 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
 
           <form onSubmit={handleSubmit} style={styles.form} data-testid="modal-trenes-form">
           <input
-            placeholder="Nombre del tren"
+            placeholder="Train name"
             value={nombre}
             onChange={e => setNombre(e.target.value)}
             required
             data-testid="modal-trenes-input-nombre"
           />
           <input
-            placeholder="Velocidad (km/h)"
+            placeholder="Speed (km/h)"
             type="number"
             min={0}
             value={velocidad}
@@ -226,7 +229,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
 
           {editItem ? (
             <label style={styles.labelRow}>
-              Estado:{' '}
+              State:{' '}
               <select value={estado} onChange={e => setEstado(e.target.value)} data-testid="modal-trenes-select-estado">
                 {ESTADOS.map(es => (
                   <option key={es} value={es}>
@@ -237,7 +240,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
             </label>
           ) : (
             <label style={styles.labelRow}>
-              Estación inicial (opcional; si no elegís, se usa Montevideo si existe en la DB)
+              Initial station (optional; if unset, Montevideo is used when present in the DB)
               <select
                 value={idEstacionInicial === '' ? '' : String(idEstacionInicial)}
                 onChange={e =>
@@ -245,7 +248,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
                 }
                 data-testid="modal-trenes-select-estacion-inicial"
               >
-                <option value="">(Por defecto Montevideo)</option>
+                <option value="">(Default: Montevideo)</option>
                 {estaciones.map(es => (
                   <option key={es.idEstacion} value={es.idEstacion}>
                     {es.NombreEstacion}
@@ -256,28 +259,28 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
           )}
 
           <button type="submit" style={styles.saveBtn} data-testid="modal-trenes-submit">
-            {editItem ? 'Actualizar tren' : 'Crear tren'}
+            {editItem ? 'Update train' : 'Create train'}
           </button>
           {editItem && (
             <button type="button" onClick={resetForm} data-testid="modal-trenes-cancel-edit">
-              Cancelar edición
+              Cancel edit
             </button>
           )}
         </form>
 
         <div style={styles.listContainer} data-testid="modal-trenes-list">
           {loading ? (
-            <p data-testid="modal-trenes-loading">Cargando...</p>
+            <p data-testid="modal-trenes-loading">Loading...</p>
           ) : (
             <table style={styles.table} data-testid="modal-trenes-table">
               <thead>
                 <tr>
                   <th>Id</th>
-                  <th>Nombre</th>
-                  <th>Vel.</th>
-                  <th>Estado</th>
-                  <th>Ruta activa</th>
-                  <th>Acciones</th>
+                  <th>Name</th>
+                  <th>Spd.</th>
+                  <th>State</th>
+                  <th>Active route</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -289,8 +292,8 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
                     <td>{t.Estado}</td>
                     <td style={styles.cellSmall}>{t.rutaActiva?.NombreRuta ?? '—'}</td>
                     <td>
-                      <button type="button" onClick={() => iniciarEdicion(t)} data-testid={`modal-trenes-btn-edit-${t.idTren}`}>
-                        Editar
+                      <button type="button" onClick={() => beginEdit(t)} data-testid={`modal-trenes-btn-edit-${t.idTren}`}>
+                        Edit
                       </button>
                       <button
                         type="button"
@@ -298,7 +301,7 @@ export const TrenesManagementModal: React.FC<TrenesManagementModalProps> = ({ is
                         style={styles.deleteBtn}
                         data-testid={`modal-trenes-btn-delete-${t.idTren}`}
                       >
-                        Eliminar
+                        Delete
                       </button>
                     </td>
                   </tr>

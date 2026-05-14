@@ -1,7 +1,7 @@
-# Dependencias
+# Dependencies
 node_modules/
 
-# Variables de entorno y secretos (en cualquier carpeta del repo)
+# Environment and secrets (any folder in the repo)
 .env
 .env.*
 !.env.example
@@ -9,7 +9,7 @@ node_modules/
 *.key
 *.p12
 
-# Builds y cachés de bundlers
+# Build outputs and bundler caches
 dist/
 build/
 out/
@@ -27,16 +27,16 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Cobertura / tests
+# Coverage / tests
 coverage/
 .nyc_output/
 
-# Sistema operativo
+# OS
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-# IDEs y herramientas locales
+# IDEs and local tools
 .idea/
 *.swp
 *.suo
@@ -44,21 +44,24 @@ Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 
-# Cursor (config local / artefactos que no deben versionarse)
+# Cursor (local config / artifacts not for version control)
 .cursor/
 
-# Playwright E2E: credenciales reales (copiá user.json.example → user.json en tu máquina)
+# Playwright E2E: real credentials (copy user.json.example → user.json locally)
 apps/e2e/auth/user.json
 apps/e2e/playwright/.auth/
 
-# Newman: entorno local con credenciales propias (copiá Railroad_environment.example.json)
+# Newman: local environment (copy Railroad_environment.example.json)
 apps/postman/Railroad_environment.json
 
-# Overrides locales de Docker (secretos o puertos propios)
+# Local Docker overrides (secrets or custom ports)
 docker-compose.override.yml
 
-# Util local opcional en la API (no versionar si llega a tener datos)
+# Optional local util in API (do not commit if it contains data)
 apps/api/src/utils/user.json
 
-# Prisma: descomentá la siguiente línea si preferís generar el client solo en `npm ci` / CI
+# Stray emit next to geoUtils.ts (use `npm run build:geo` in packages/database → cjs/)
+packages/database/src/geoUtils.js
+
+# Prisma: uncomment if you prefer generating the client only on `npm ci` / CI
 # packages/database/generated/

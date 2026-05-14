@@ -1,132 +1,141 @@
 
-# Railroad System - Monorepo
+# Railroad System — Monorepo
 
-Este proyecto es un sistema integral de gestión y simulación ferroviaria. Permite administrar una flota de trenes, definir rutas sobre una red de estaciones y visualizar en tiempo real el movimiento de las unidades mediante un motor de simulación.
+This project is an integrated railway management and simulation system. It supports fleet administration, routes over a station network, and near–real-time train movement via a simulation engine.
 
-## Arquitectura
+## Architecture
 
-El proyecto está organizado como un monorepo, siguiendo principios de arquitectura limpia donde la lógica de negocio está desacoplada de los controladores.
+The repo follows a clean-style layout so business logic stays decoupled from HTTP controllers.
 
-- **`apps/web`**: Aplicación frontend construida con React, TypeScript y Vite. Utiliza Leaflet para la visualización del mapa.
-- **`apps/api`**: Backend en Node.js que expone una API REST y gestiona el motor de simulación.
-- **`apps/e2e`**: Suite de pruebas de extremo a extremo utilizando Playwright.
-- **`packages/database`**: Capa de datos que utiliza Prisma ORM para interactuar con la base de datos.
+- **`apps/web`**: React + TypeScript + Vite frontend; Leaflet for the map.
+- **`apps/api`**: Node.js REST API and simulation orchestration.
+- **`apps/e2e`**: Playwright end-to-end tests.
+- **`packages/database`**: Prisma ORM and migrations/seed.
 
-## Lógica de Negocio y Algoritmos
+## Business Logic and Algorithms
 
-### Cálculo de Distancias (Haversine)
-Aunque existen métodos más exactos, aplicamos la fórmula de **Haversine** para calcular la distancia entre estaciones. Es suficiente para los requisitos de este modelo de simulación.
+### Distance (Haversine)
 
-1.  **Conversión**: Se calculan los deltas de latitud y longitud, convirtiéndolos a radianes.
-2.  **Optimización**: Se utiliza `Math.pow(Math.sin(dLat / 2), 2)` para simplificar el cálculo.
-3.  **Fórmula**: Se calcula el coseno de las latitudes y el seno de la mitad de la longitud.
-4.  **Ángulo**: Se aplica la raíz cuadrada y `Math.atan2` para obtener el ángulo central.
-5.  **Resultado**: Se multiplica el ángulo por el radio de la tierra (6371 km) para obtener la distancia final en kilómetros.
+We use the **Haversine** formula for inter-station distance. It is accurate enough for this simulation model.
 
-### Red Ferroviaria y Pathfinding
-La red se modela como un **Grafo Dirigido** donde:
-- **Nodos**: Estaciones ferroviarias (con coordenadas geográficas).
-- **Aristas**: Tramos de ruta (`tramoruta`) que conectan dos estaciones con una distancia y factores de retraso opcionales.
+1. Compute latitude/longitude deltas and convert to radians.
+2. Use `Math.pow(Math.sin(dLat / 2), 2)` (equivalent to squaring `sin(dLat/2)`).
+3. Apply the standard Haversine terms (cosines of latitudes, sine of half the longitude delta).
+4. Use `Math.atan2` on the aggregated term to get the central angle.
+5. Multiply the angle by Earth’s radius (6371 km) for distance in kilometres.
 
-Para encontrar la ruta óptima, el sistema implementa el algoritmo de **Dijkstra**. El simulador reconstruye este grafo dinámicamente considerando:
-- **Eventos activos**: Si un tramo está bloqueado por un evento, se elimina del grafo de navegación.
-- **Factores de retraso**: Los eventos climáticos o técnicos pueden aumentar el peso de un tramo, afectando la elección del camino.
+### Network and Pathfinding
 
-### Motor de Simulación
-El simulador opera mediante un servicio de "ticks" que actualiza la posición de los trenes en memoria y sincroniza periódicamente con la base de datos. Los trenes pueden estar en tres estados:
-- `RUNNING`: El tren avanza hacia su destino siguiendo el grafo.
-- `PAUSED`: El progreso se detiene pero mantiene su asignación actual.
-- `STOPPED`: El tren se detiene y se cierra su ruta activa.
+The network is a **directed graph**:
 
-## Gestión de Trenes y Despacho
+- **Nodes**: Stations (with coordinates).
+- **Edges**: Route segments (`tramoruta`) linking two stations, with distance and optional delay factors.
 
-El controlador de trenes (`TrenesController`) gestiona tres modos de despacho:
-1.  **Normal**: El tren viaja hacia el final de la línea definida en su ruta.
-2.  **Inverso**: El tren realiza el recorrido de vuelta hacia la primera estación del orden de la ruta.
-3.  **Hacia Destino**: El tren ignora una ruta predefinida y busca el camino más corto en el grafo global para llegar a una estación específica (por defecto, Montevideo Central).
+Shortest paths use **Dijkstra**. The simulator rebuilds the graph considering:
 
-## Stack Tecnológico
+- **Active events**: If a segment is blocked, it is removed from the navigable graph.
+- **Delay factors**: Weather or technical events can increase edge weight and change the chosen path.
+
+### Simulation Engine
+
+A tick service advances train positions in memory and periodically syncs to the database. Train states:
+
+- `RUNNING`: Moving toward the destination along the graph.
+- `PAUSED`: Progress frozen; assignment kept.
+- `STOPPED`: Train stopped; active route cleared.
+
+## Dispatch Modes
+
+`TrenesController` supports three dispatch modes:
+
+1. **Normal**: Train runs to the end of its assigned route.
+2. **Reverse**: Train runs back toward the first station in route order.
+3. **Toward destination**: Ignores a fixed route and uses the global graph to reach a target station (default: Montevideo Central).
+
+## Tech Stack
 
 - **Frontend**: React, TypeScript, Vite, Leaflet.
 - **Backend**: Node.js, Express, Prisma.
-- **Base de Datos**: MariaDB.
-- **Testing**: Jest (unitarios), Newman (API), Playwright (E2E).
-- **Contenedores**: Docker Compose.
+- **Database**: MariaDB.
+- **Testing**: Jest (unit), Newman (API / Postman collection), Playwright (E2E).
+- **Containers**: Docker Compose.
 
-## Estrategia de pruebas
+## Testing Strategy
 
-- **Unitarios** (`apps/api`): puerta principal en CI; validan controladores y servicios con mocks.
-- **Newman** (`apps/postman`): colección Postman contra la API levantada en Docker.
-- **E2E** (`apps/e2e`): Playwright sobre el front en Docker; en CI corre solo Chromium.
+- **Unit** (`apps/api`): Primary CI gate; controllers and services with mocks.
+- **Newman** (`apps/postman`): English Postman collection (`Railroad_collection.json`) run against the API (typically with `docker compose up`). Import `Railroad_environment.example.json` (copy to `Railroad_environment.json` if you use a local Postman environment). Collection variable names such as `idUsuarioABM` are kept as stable identifiers; request titles and descriptions are in English.
+- **E2E** (`apps/e2e`): Playwright against the web app; CI uses Chromium only.
 
-Flujos críticos cubiertos por E2E: humo del mapa, administración (ABM), pruebas híbridas API + UI y simulación de despacho.
+Critical E2E flows: map smoke, admin CRUD, hybrid API + UI, and dispatch simulation.
 
-## Configuración y ejecución
+## Setup and Run
 
-### Requisitos
+### Requirements
 
 - Node.js 20+
-- Docker Desktop (opcional, para stack containerizado y Newman/E2E contra contenedores)
-- MariaDB (solo si desarrollás API o Prisma en el host sin Docker)
+- Docker Desktop (optional: full stack + Newman/E2E against containers)
+- MariaDB (only if you run API or Prisma on the host without Docker)
 
-### Instalación
+### Install
 
 ```bash
 npm install
 ```
 
-### Variables de entorno
+### Environment variables
 
-Los secretos no van en el repositorio. Copiá cada plantilla a su archivo local (`.env` y equivalentes están en `.gitignore`):
+Secrets stay out of git. Copy each template to a local file (`.env` and friends are gitignored):
 
-| Plantilla | Archivo local |
-|-----------|----------------|
-| `.env.example` | `.env` (raíz; Docker Compose y desarrollo) |
+| Template | Local file |
+|----------|------------|
+| `.env.example` | `.env` (repo root; Docker Compose and local dev) |
 | `packages/database/.env.example` | `packages/database/.env` |
 | `apps/e2e/.env.example` | `apps/e2e/.env` |
 | `apps/e2e/auth/user.json.example` | `apps/e2e/auth/user.json` |
-| `apps/postman/Railroad_environment.example.json` | `apps/postman/Railroad_environment.json` (opcional) |
+| `apps/postman/Railroad_environment.example.json` | `apps/postman/Railroad_environment.json` (optional) |
 | `apps/api/jest.setup.env.example.cjs` | `apps/api/jest.setup.env.cjs` |
 
-Completá al menos `MARIADB_ROOT_PASSWORD` y `DATABASE_URL` en el `.env` de la raíz. Para overrides de puertos o credenciales en Docker, podés usar `docker-compose.override.yml` (también ignorado por git).
+Set at least `MARIADB_ROOT_PASSWORD` and `DATABASE_URL` in the root `.env`. For Docker port or credential overrides, use `docker-compose.override.yml` (also gitignored).
 
-### Base de datos
+### Database
 
-El seed incluye datos de la red ferroviaria uruguaya (`estacionData.json`, `recorridosData.json`, rutas y roles base).
+The seed includes Uruguayan network sample data (`estacionData.json`, `recorridosData.json`, routes, and base roles).
 
-En el host, desde `packages/database`:
+On the host, from `packages/database`:
 
 ```bash
 npx prisma db push
 npx prisma db seed
 ```
 
-Con Docker, el servicio `railroad-server` aplica esquema y seed al arrancar.
+With Docker, the `railroad-server` service runs schema push and seed on startup.
 
-### Desarrollo en el host
+### Host development
 
 ```bash
 npm run dev
 ```
 
-API en `http://localhost:3000` y front en `http://localhost:5173`.
+API at `http://localhost:3000`, web at `http://localhost:5173`.
 
 ### Docker
 
-Stack: MariaDB (`db-railroad`), API (`railroad-server`) y web (`railroad-web`).
+Stack: MariaDB (`railroad-db`), API (`railroad-server`), and web (`railroad-web`).
+
+In the repo root `.env`, keep `MARIADB_HOST=railroad-db` (same as the Compose service name) so `railroad-server`’s `DATABASE_URL` resolves on the Docker network. Use `localhost` in `DATABASE_URL` only for host-side tools (e.g. Prisma) against the published `MARIADB_PORT`.
 
 ```bash
 cp .env.example .env
-# Editá .env con tus valores reales
+# Edit .env with your real values
 
 docker compose up --build
 ```
 
-URLs por defecto: API `http://localhost:3000`, front `http://localhost:5173`, MariaDB `localhost:3306`.
+Default URLs: API `http://localhost:3000`, web `http://localhost:5173`, MariaDB `localhost:3306`.
 
-`docker compose up` no ejecuta Newman ni Playwright. Solo levanta servicios; en el build local de imágenes pueden correr unitarios con cobertura salvo que uses `DOCKER_RUN_API_TESTS=0`.
+`docker compose up` does not run Newman or Playwright; it only starts services. Local image builds may run API unit tests with coverage unless `DOCKER_RUN_API_TESTS=0`.
 
-Para repetir el mismo orden que en CI, con el stack arriba:
+To mirror CI order with the stack running:
 
 ```bash
 npm run test:unit
@@ -134,7 +143,7 @@ npm run test:newman
 npm run test:e2e:ci
 ```
 
-En Windows (PowerShell), para el build sin repetir unitarios en la imagen:
+Windows (PowerShell), build without re-running unit tests inside the image:
 
 ```powershell
 $env:DOCKER_RUN_API_TESTS="0"
@@ -145,45 +154,47 @@ docker compose up --build
 
 Workflow: `.github/workflows/ci-railroad.yml`.
 
-Se dispara en cada pull request y en push a `main` y `dev`. Jobs en cadena:
+Runs on every pull request and on push to `main` and `dev`. Sequential jobs:
 
-1. **Tests unitarios** — `npm run test:unit`
-2. **Newman** — `docker compose up` y `npm run test:newman`
-3. **E2E** — stack en Docker, usuario admin de prueba y `npm run test:e2e:ci` (Chromium)
+1. **Unit tests** — `npm run test:unit`
+2. **Newman** — `docker compose up` then `npm run test:newman`
+3. **E2E** — Docker stack, test admin user, `npm run test:e2e:ci` (Chromium)
 
-Si falla un job, los siguientes no corren. En E2E fallido se sube el reporte de Playwright como artefacto.
+If a job fails, later jobs are skipped. Failed E2E uploads the Playwright report as an artifact.
 
-Scripts útiles en la raíz:
+### Useful root scripts
 
-| Script | Uso |
-|--------|-----|
-| `npm run test:unit` | Jest de la API |
-| `npm run test:coverage:api` | Cobertura de la API |
-| `npm run test:newman` | Colección Postman |
-| `npm run test:e2e` | Playwright (navegadores del config) |
-| `npm run test:e2e:ci` | Playwright solo Chromium |
+| Script | Purpose |
+|--------|---------|
+| `npm run test:unit` | API Jest tests |
+| `npm run test:coverage:api` | API coverage |
+| `npm run test:newman` | Postman collection via Newman |
+| `npm run test:e2e` | Playwright (browsers from config) |
+| `npm run test:e2e:ci` | Playwright, Chromium only |
+
+---
+
+### Implementation notes
+
+#### Route segments (`tramoruta`)
+
+Each segment ties two stations; distance is computed between them (always an A→B pair).
+
+1. Resolve stations on the route.
+2. Iterate segments.
+3. Apply Haversine between current and previous station.
+4. Persist to the database.
+
+#### Controllers vs services
+
+Controllers handle HTTP; services hold business rules (e.g. moving a train).
 
 ---
 
-### Notas de Implementación
+Postscript: A Note on Code Nomenclature
+You may notice that certain variable names and configuration files remain in Spanish.
 
-#### HAVERSINE para calcular distancia
-Aunque no sea la mas exacta, aplicar Haversine es suficiente para este modelo de simulacion
-1. seteo delta latitud y longitud y paso a radianes, ademas del radio de la tierra
-2. en vez de hacer Math.sin(dLat / 2) * Math.sin(dLat / 2) hago Math.pow(Math.sin(dLat / 2), 2) para acortar
-3. calculo como dice la formula el coseno de las latitudes y el seno de la mitad de la longitud
-4. Calculo el resto (1 - a) y aplico raiz cuadrada para volver a valores normales antes de sacar el angulo
-5. uso Math.atan2 para obtener el angulo central a partir del seno y el coseno calculados
-6. Multiplico ese angulo por el radio para que el resultado me dé finalmente en kilómetros
+While the project has evolved toward a global English standard, these naming conventions persist as architectural legacy markers. I have made the deliberate choice to maintain them for the time being, given how deeply these identifiers are woven into the persistence logic and data schemas, I prioritize the absolute stability of the simulation engine over an aesthetic refactor.
 
-#### Tramo Ruta
-Para tramo ruta uso dos estaciones e implemento la distancia entre ambos, entonces siempre habrá una A y una B.
-1. busco estaciones en la ruta
-2. hago un bucle para recorrer
-3. calculo distancia entre la actual y la anterior aplicando Haversine
-4. guardo en la BD
+In software engineering, much like in real-world railway maintenance, sometimes the wisest course of action is to leave the original sleepers undisturbed when they have proven to support the weight of the system perfectly.
 
-#### Controladores vs Servicios
-En una arquitectura limpia, los controladores (controllers) solo reciben el pedido, y los servicios (services) son los que tienen el cerebro y la logica de negocio, mover un tren es pura logica de negocio
-
----

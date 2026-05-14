@@ -22,7 +22,7 @@ function storageStateOutputPath(projectName: string): string {
   const m = /^setup-([\w-]+)$/u.exec(projectName);
   if (!m) {
     throw new Error(
-      `Este setup debe ejecutarse en un proyecto "setup-<motor>" (ej. setup-firefox); recibido: "${projectName}".`,
+      `This setup must run in a "setup-<browser>" project (e.g. setup-firefox); got: "${projectName}".`,
     );
   }
   return path.join(e2eRoot, 'playwright', '.auth', `user-${m[1]}.json`);
@@ -31,7 +31,7 @@ function storageStateOutputPath(projectName: string): string {
 setup('authenticate', async ({ page }, testInfo) => {
 
   if (!fs.existsSync(credentialsPath)) {
-    throw new Error(`No se encontró ${credentialsPath} (credenciales para el login).`);
+    throw new Error(`Could not find ${credentialsPath} (login credentials).`);
   }
 
   const raw: unknown = JSON.parse(fs.readFileSync(credentialsPath, 'utf-8'));
@@ -41,11 +41,11 @@ setup('authenticate', async ({ page }, testInfo) => {
     typeof (raw as { email?: unknown }).email !== 'string' ||
     typeof (raw as { password?: unknown }).password !== 'string'
   ) {
-    throw new Error('auth/user.json debe ser un objeto con "email" y "password" (strings).');
+    throw new Error('auth/user.json must be an object with string "email" and "password".');
   }
   const { email, password } = raw as { email: string; password: string };
   if (!email.trim() || !password) {
-    throw new Error('auth/user.json: email y password no pueden estar vacíos.');
+    throw new Error('auth/user.json: email and password must not be empty.');
   }
 
   await page.goto('/login');

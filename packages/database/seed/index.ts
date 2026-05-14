@@ -9,25 +9,25 @@ import { calcularDistancia } from '../src/geoUtils';
 const adapter = new PrismaMariaDb(process.env.DATABASE_URL!);
 const prisma = new PrismaClient({ adapter });
 
-  interface Recorrido {
+interface Recorrido {
   ruta: string;
-  estaciones: string[]; 
-  }
+  estaciones: string[];
+}
 
 async function main() {
 
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    throw new Error("DATABASE_URL no está definida en el .env");
+    throw new Error('DATABASE_URL is not set in .env');
   }
 
   if (!prisma) {
-    throw new Error("No se pudo inicializar el cliente de Prisma");
+    throw new Error('Could not initialize Prisma client');
   }
 
   const rolesSeed = [
     { idRoles: 1, NombreRol: 'Admin' },
-    { idRoles: 2, NombreRol: 'Observador' },
+    { idRoles: 2, NombreRol: 'Observer' },
   ] as const;
 
   for (const rol of rolesSeed) {
@@ -36,7 +36,7 @@ async function main() {
       update: { NombreRol: rol.NombreRol },
       create: { idRoles: rol.idRoles, NombreRol: rol.NombreRol },
     });
-    console.log(`Rol ${rol.NombreRol} procesado.`);
+    console.log(`Role ${rol.NombreRol} processed.`);
   }
     
     // Seed Estaciones
@@ -55,7 +55,7 @@ async function main() {
             Accesible: estacion.Accesible,
         },
     });
-        console.log(`Estación ${estacion.NombreEstacion} procesada.`);
+        console.log(`Station ${estacion.NombreEstacion} processed.`);
 }
 
     // Seed Rutas
@@ -65,7 +65,7 @@ async function main() {
         update: { NombreRuta: ruta.NombreRuta },
         create: { NombreRuta: ruta.NombreRuta },
     });
-    console.log(`Ruta ${ruta.NombreRuta} procesada.`);
+    console.log(`Route ${ruta.NombreRuta} processed.`);
     }
 
     // Seed Recorridos
@@ -75,7 +75,7 @@ async function main() {
   });
 
   if (!ruta) {
-    throw new Error(`Ruta ${recorrido.ruta} no encontrada`);
+    throw new Error(`Route ${recorrido.ruta} not found`);
   }
 
   await prisma.tramoruta.deleteMany({
@@ -96,7 +96,7 @@ async function main() {
     });
 
     if (!estacion) {
-      throw new Error(`Estación ${nombreEstacion} no encontrada`);
+      throw new Error(`Station ${nombreEstacion} not found`);
     }
 
     await prisma.rutaestacion.create({
@@ -130,7 +130,7 @@ async function main() {
     orden++;
   }
 
-  console.log(`✅ Ruta ${recorrido.ruta} reconstruida`);
+  console.log(`✅ Route ${recorrido.ruta} rebuilt`);
 }
 
 
@@ -142,7 +142,7 @@ main()
     process.exit(0)
    })
   .catch(async (e) => {
-    console.error("❌ Error:", e);
+    console.error('❌ Error:', e);
     if (prisma) await prisma.$disconnect();
     process.exit(1);
   });

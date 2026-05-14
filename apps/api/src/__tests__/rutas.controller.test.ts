@@ -26,16 +26,16 @@ describe('RutasController', () => {
   });
 
   describe('getAll', () => {
-    it('debería retornar 500 si la base falla', async () => {
+    it('should return 500 when the database fails', async () => {
       (prisma.rutas.findMany as jest.Mock).mockRejectedValueOnce(new Error('db'));
 
       await RutasController.getAll(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al obtener rutas' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not load routes' });
     });
 
-    it('debería retornar todas las rutas', async () => {
+    it('should return all routes', async () => {
       const mockRutas = [
         {
           idRutas: 1,
@@ -71,7 +71,7 @@ describe('RutasController', () => {
   });
 
   describe('getById', () => {
-    it('debería retornar una ruta por ID', async () => {
+    it('should return a route by ID', async () => {
       const mockRuta = {
         idRutas: 1,
         NombreRuta: 'Ruta 1',
@@ -98,29 +98,29 @@ describe('RutasController', () => {
       });
     });
 
-    it('debería retornar 404 si la ruta no existe', async () => {
+    it('should return 404 when the route does not exist', async () => {
       mockReq.params = { id: '999' };
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue(null);
 
       await RutasController.getById(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(404);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Ruta no encontrada' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Route not found' });
     });
 
-    it('debería retornar 500 si la base falla', async () => {
+    it('should return 500 when the database fails', async () => {
       mockReq.params = { id: '1' };
       (prisma.rutas.findUnique as jest.Mock).mockRejectedValueOnce(new Error('db'));
 
       await RutasController.getById(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al obtener la ruta' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not load route' });
     });
   });
 
   describe('create', () => {
-    it('debería crear una ruta exitosamente', async () => {
+    it('should create a route successfully', async () => {
       mockReq.body = {
         NombreRuta: 'Nueva Ruta',
         idEstaciones: [1, 2, 3]
@@ -160,16 +160,16 @@ describe('RutasController', () => {
       }));
     });
 
-    it('debería fallar si no se proporciona NombreRuta', async () => {
+    it('should fail when NombreRuta is missing', async () => {
       mockReq.body = { idEstaciones: [1, 2] };
 
       await RutasController.create(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'NombreRuta es obligatorio' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'NombreRuta is required' });
     });
 
-    it('debería fallar si hay menos de 2 estaciones', async () => {
+    it('should fail when fewer than 2 stations', async () => {
       mockReq.body = {
         NombreRuta: 'Ruta Inválida',
         idEstaciones: [1]
@@ -179,20 +179,20 @@ describe('RutasController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({ 
-        error: 'Si indicás estaciones, deben ser al menos 2' 
+        error: 'If you send stations, you must send at least 2' 
       });
     });
 
-    it('debería rechazar NombreRuta vacío o solo espacios', async () => {
+    it('should reject empty or whitespace-only NombreRuta', async () => {
       mockReq.body = { NombreRuta: '   ', idEstaciones: [1, 2] };
 
       await RutasController.create(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'NombreRuta es obligatorio' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'NombreRuta is required' });
     });
 
-    it('debería crear ruta solo con nombre sin estaciones', async () => {
+    it('should create route with name only and no stations', async () => {
       mockReq.body = { NombreRuta: '  Ruta vacía  ' };
 
       (prisma.rutas.create as jest.Mock).mockResolvedValue({ idRutas: 9, NombreRuta: 'Ruta vacía' });
@@ -215,7 +215,7 @@ describe('RutasController', () => {
       expect(simulacionService.inicializarTrenes).toHaveBeenCalled();
     });
 
-    it('debería retornar 400 si hay estaciones duplicadas', async () => {
+    it('should return 400 when stations are duplicated', async () => {
       mockReq.body = { NombreRuta: 'Dup', idEstaciones: [1, 1] };
 
       (prisma.rutas.create as jest.Mock).mockResolvedValue({ idRutas: 3, NombreRuta: 'Dup' });
@@ -224,11 +224,11 @@ describe('RutasController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'No puede haber estaciones duplicadas en la ruta'
+        error: 'Duplicate stations are not allowed on a route'
       });
     });
 
-    it('debería retornar 400 si algún id de estación no existe', async () => {
+    it('should return 400 when a station id does not exist', async () => {
       mockReq.body = { NombreRuta: 'X', idEstaciones: [1, 2] };
       (prisma.rutas.create as jest.Mock).mockResolvedValue({ idRutas: 4, NombreRuta: 'X' });
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([{ idEstacion: 1, lat: '-34', lon: '-58' }]);
@@ -236,10 +236,10 @@ describe('RutasController', () => {
       await RutasController.create(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Algún id de estación no existe' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'One or more station ids do not exist' });
     });
 
-    it('debería retornar 400 si el nombre viola unicidad (P2002)', async () => {
+    it('should return 400 when name violates uniqueness (P2002)', async () => {
       mockReq.body = { NombreRuta: 'Duplicado', idEstaciones: [1, 2] };
       const err = Object.assign(new Error('unique'), { code: 'P2002' });
       (prisma.rutas.create as jest.Mock).mockRejectedValue(err);
@@ -255,10 +255,10 @@ describe('RutasController', () => {
       await RutasController.create(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Ya existe una ruta con ese nombre' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'A route with that name already exists' });
     });
 
-    it('debería retornar 500 ante error genérico al crear', async () => {
+    it('should return 500 on generic create error', async () => {
       mockReq.body = { NombreRuta: 'Y', idEstaciones: [1, 2] };
       (prisma.rutas.create as jest.Mock).mockRejectedValueOnce(new Error('fallo raro'));
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
@@ -273,12 +273,12 @@ describe('RutasController', () => {
       await RutasController.create(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al crear ruta' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not create route' });
     });
   });
 
   describe('update', () => {
-    it('debería actualizar una ruta', async () => {
+    it('should update a route', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = {
         NombreRuta: 'Ruta Actualizada',
@@ -319,7 +319,7 @@ describe('RutasController', () => {
       });
     });
 
-    it('debería retornar 404 si la ruta no existe', async () => {
+    it('should return 404 when the route does not exist', async () => {
       mockReq.params = { id: '999' };
       mockReq.body = { NombreRuta: 'Test' };
 
@@ -334,7 +334,7 @@ describe('RutasController', () => {
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('debería actualizar solo el nombre si no hay idEstaciones', async () => {
+    it('should update name only when idEstaciones is absent', async () => {
       mockReq.params = { id: '5' };
       mockReq.body = { NombreRuta: '  Solo nombre  ' };
 
@@ -355,7 +355,7 @@ describe('RutasController', () => {
       );
     });
 
-    it('debería borrar estaciones y tramos si idEstaciones es array vacío', async () => {
+    it('should clear stations and segments when idEstaciones is empty array', async () => {
       mockReq.params = { id: '6' };
       mockReq.body = { idEstaciones: [] };
 
@@ -377,7 +377,7 @@ describe('RutasController', () => {
       );
     });
 
-    it('debería retornar 400 si update envía una sola estación', async () => {
+    it('should return 400 when update sends a single station', async () => {
       mockReq.params = { id: '7' };
       mockReq.body = { idEstaciones: [1] };
 
@@ -389,11 +389,11 @@ describe('RutasController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'Si indicás estaciones, deben ser al menos 2'
+        error: 'If you send stations, you must send at least 2'
       });
     });
 
-    it('debería retornar 404 si tras la transacción la ruta no existe', async () => {
+    it('should return 404 when route missing after transaction', async () => {
       mockReq.params = { id: '8' };
       mockReq.body = { NombreRuta: 'X' };
 
@@ -403,10 +403,10 @@ describe('RutasController', () => {
       await RutasController.update(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(404);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Ruta no encontrada' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Route not found' });
     });
 
-    it('debería retornar 400 si el nombre viola unicidad al actualizar (P2002)', async () => {
+    it('should return 400 when name violates uniqueness on update (P2002)', async () => {
       mockReq.params = { id: '9' };
       mockReq.body = { NombreRuta: 'Clash' };
 
@@ -418,10 +418,10 @@ describe('RutasController', () => {
       await RutasController.update(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Ya existe una ruta con ese nombre' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'A route with that name already exists' });
     });
 
-    it('debería retornar 400 si sync falla por estación inválida al actualizar', async () => {
+    it('should return 400 when sync fails due to invalid station on update', async () => {
       mockReq.params = { id: '10' };
       mockReq.body = { idEstaciones: [1, 2] };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([{ idEstacion: 1, lat: '-34', lon: '-58' }]);
@@ -429,10 +429,10 @@ describe('RutasController', () => {
       await RutasController.update(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Algún id de estación no existe' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'One or more station ids do not exist' });
     });
 
-    it('debería retornar 500 ante error genérico al actualizar', async () => {
+    it('should return 500 on generic update error', async () => {
       mockReq.params = { id: '11' };
       mockReq.body = { NombreRuta: 'Z' };
       (prisma.$transaction as jest.Mock).mockImplementationOnce(async () => {
@@ -442,12 +442,12 @@ describe('RutasController', () => {
       await RutasController.update(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al actualizar ruta' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not update route' });
     });
   });
 
   describe('delete', () => {
-    it('debería eliminar una ruta', async () => {
+    it('should delete a route', async () => {
       mockReq.params = { id: '1' };
 
       (prisma.rutas.delete as jest.Mock).mockResolvedValue({});
@@ -455,11 +455,11 @@ describe('RutasController', () => {
       await RutasController.delete(mockReq as any, mockRes as any);
 
       expect(mockJson).toHaveBeenCalledWith({ 
-        message: 'Ruta eliminada correctamente' 
+        message: 'Route deleted successfully' 
       });
     });
 
-    it('debería retornar 404 si la ruta no existe (P2025)', async () => {
+    it('should return 404 when the route does not exist (P2025)', async () => {
       mockReq.params = { id: '404' };
       const err = Object.assign(new Error('not found'), { code: 'P2025' });
       (prisma.rutas.delete as jest.Mock).mockRejectedValueOnce(err);
@@ -467,10 +467,10 @@ describe('RutasController', () => {
       await RutasController.delete(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(404);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Ruta no encontrada' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Route not found' });
     });
 
-    it('debería retornar 400 si hay FKs asociadas (P2003)', async () => {
+    it('should return 400 when FKs exist (P2003)', async () => {
       mockReq.params = { id: '1' };
       const err = Object.assign(new Error('fk'), { code: 'P2003' });
       (prisma.rutas.delete as jest.Mock).mockRejectedValueOnce(err);
@@ -479,18 +479,18 @@ describe('RutasController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'No se puede eliminar: hay trenes u otros registros asociados a esta ruta'
+        error: 'Cannot delete: trains or other records are linked to this route'
       });
     });
 
-    it('debería retornar 500 ante error genérico al eliminar', async () => {
+    it('should return 500 on generic delete error', async () => {
       mockReq.params = { id: '1' };
       (prisma.rutas.delete as jest.Mock).mockRejectedValueOnce(new Error('db'));
 
       await RutasController.delete(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al eliminar ruta' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not delete route' });
     });
   });
 });

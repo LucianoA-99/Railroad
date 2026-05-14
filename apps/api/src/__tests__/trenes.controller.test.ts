@@ -32,7 +32,7 @@ describe('TrenesController', () => {
   });
 
   describe('getAll', () => {
-    it('debería retornar todos los trenes', async () => {
+    it('should return all trains', async () => {
       const mockTrenes = [
         { idTren: 1, Nombre: 'Tren 1', VelocidadKmh: 100, Estado: 'STOPPED' },
         { idTren: 2, Nombre: 'Tren 2', VelocidadKmh: 120, Estado: 'RUNNING' }
@@ -55,18 +55,18 @@ describe('TrenesController', () => {
       });
     });
 
-    it('debería retornar 500 si falla la base de datos', async () => {
+    it('should return 500 when the database fails', async () => {
       (prisma.trenes.findMany as jest.Mock).mockRejectedValue(new Error('db'));
 
       await TrenesController.getAll(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al obtener trenes' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not load trains' });
     });
   });
 
   describe('listForAdmin', () => {
-    it('serializa rutaActiva null si no hay trenruta activa', async () => {
+    it('serializes rutaActiva as null when there is no active trenruta', async () => {
       (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
         {
           idTren: 3,
@@ -96,14 +96,14 @@ describe('TrenesController', () => {
       ]);
     });
 
-    it('debería responder 500 si falla prisma', async () => {
+    it('should respond 500 when Prisma fails', async () => {
       (prisma.trenes.findMany as jest.Mock).mockRejectedValue(new Error('db'));
       await TrenesController.listForAdmin(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al obtener trenes' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not load trains' });
     });
 
-    it('debería retornar trenes serializados para admin', async () => {
+    it('should return serialized trains for admin', async () => {
       const row = {
         idTren: 1,
         Nombre: 'T1',
@@ -134,7 +134,7 @@ describe('TrenesController', () => {
   });
 
   describe('getByIdAdmin', () => {
-    it('debería retornar un tren por id', async () => {
+    it('should return a train by id', async () => {
       mockReq.params = { id: '7' };
       const row = {
         idTren: 7,
@@ -164,26 +164,26 @@ describe('TrenesController', () => {
       );
     });
 
-    it('debería responder 500 si falla prisma', async () => {
+    it('should respond 500 when Prisma fails', async () => {
       mockReq.params = { id: '1' };
       (prisma.trenes.findUnique as jest.Mock).mockRejectedValue(new Error('db'));
       await TrenesController.getByIdAdmin(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
     });
 
-    it('debería retornar 404 si no existe', async () => {
+    it('should return 404 when missing', async () => {
       mockReq.params = { id: '99' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue(null);
 
       await TrenesController.getByIdAdmin(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(404);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Tren no encontrado' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Train not found' });
     });
   });
 
   describe('getConEstado', () => {
-    it('debería retornar trenes con estado y dirección', async () => {
+    it('should return trains with state and direction', async () => {
       const mockTrenes = [
         { idTren: 1, Nombre: 'Tren 1', VelocidadKmh: 100, Estado: 'RUNNING' }
       ];
@@ -209,7 +209,7 @@ describe('TrenesController', () => {
       });
     });
 
-    it('usa progreso del simulador cuando hay estado en memoria', async () => {
+    it('uses simulator progress when in-memory state exists', async () => {
       (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
         { idTren: 1, Nombre: 'T1', VelocidadKmh: 100, Estado: 'RUNNING' }
       ]);
@@ -236,7 +236,7 @@ describe('TrenesController', () => {
       });
     });
 
-    it('sin simulador usa progreso de DB y sin dirección si no está RUNNING', async () => {
+    it('without simulator uses DB progress and omits direction when not RUNNING', async () => {
       (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
         { idTren: 2, Nombre: 'T2', VelocidadKmh: 50, Estado: 'STOPPED' }
       ]);
@@ -258,7 +258,7 @@ describe('TrenesController', () => {
       });
     });
 
-    it('RUNNING sin entrada en simulador no expone dirección', async () => {
+    it('RUNNING without simulator entry does not expose direction', async () => {
       (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
         { idTren: 3, Nombre: 'T3', VelocidadKmh: 70, Estado: 'RUNNING' }
       ]);
@@ -272,7 +272,7 @@ describe('TrenesController', () => {
       });
     });
 
-    it('debería responder 500 si falla prisma', async () => {
+    it('should respond 500 when Prisma fails', async () => {
       (prisma.trenes.findMany as jest.Mock).mockRejectedValue(new Error('db'));
       await TrenesController.getConEstado(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
@@ -280,7 +280,7 @@ describe('TrenesController', () => {
   });
 
   describe('create', () => {
-    it('debería crear un tren exitosamente', async () => {
+    it('should create a train successfully', async () => {
       mockReq.body = {
         Nombre: 'Tren Nuevo',
         VelocidadKmh: 100,
@@ -343,18 +343,18 @@ describe('TrenesController', () => {
       }));
     });
 
-    it('debería fallar si no se proporciona el nombre', async () => {
+    it('should fail when name is missing', async () => {
       mockReq.body = { VelocidadKmh: 100 };
 
       await TrenesController.create(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({ 
-        error: 'El campo Nombre es obligatorio' 
+        error: 'Name is required' 
       });
     });
 
-    it('resuelve estación Montevideo por nombre si no hay idEstacionInicial', async () => {
+    it('resolves Montevideo station by name when idEstacionInicial is missing', async () => {
       mockReq.body = { Nombre: 'Nuevo', VelocidadKmh: 60 };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
         {
@@ -389,7 +389,7 @@ describe('TrenesController', () => {
       expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ idTren: 9 }));
     });
 
-    it('trata idEstacionInicial vacío como ausente y resuelve Montevideo', async () => {
+    it('treats empty idEstacionInicial as missing and resolves Montevideo', async () => {
       mockReq.body = { Nombre: 'Q', idEstacionInicial: '' };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
         { idEstacion: 5, NombreEstacion: 'Montevideo Norte', lat: '-34', lon: '-56' }
@@ -416,7 +416,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(201);
     });
 
-    it('debería retornar 404 si no existe estación base', async () => {
+    it('should return 404 when base station is missing', async () => {
       mockReq.body = { Nombre: 'X' };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
 
@@ -424,11 +424,11 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(404);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'No se encontró la estación base de Montevideo en la DB'
+        error: 'Montevideo base station was not found in the database'
       });
     });
 
-    it('debería retornar 404 si la estación inicial no existe', async () => {
+    it('should return 404 when initial station does not exist', async () => {
       mockReq.body = { Nombre: 'Z', idEstacionInicial: 404 };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue(null);
 
@@ -436,11 +436,11 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(404);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'La estación inicial indicada no existe'
+        error: 'The specified initial station does not exist'
       });
     });
 
-    it('usa VelocidadKmh 0 si no viene en el body', async () => {
+    it('uses VelocidadKmh 0 when omitted from body', async () => {
       mockReq.body = { Nombre: 'SinVel', idEstacionInicial: 1 };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue({
         idEstacion: 1,
@@ -471,7 +471,7 @@ describe('TrenesController', () => {
       );
     });
 
-    it('elige Montevideo alfabético si hay varias sin Central', async () => {
+    it('picks Montevideo alphabetically when several exist without Central', async () => {
       mockReq.body = { Nombre: 'N' };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
         { idEstacion: 2, NombreEstacion: 'Montevideo Zona Sur', lat: '-34.9', lon: '-56.1' },
@@ -505,7 +505,7 @@ describe('TrenesController', () => {
       );
     });
 
-    it('debería responder 500 si create falla', async () => {
+    it('should respond 500 when create fails', async () => {
       mockReq.body = { Nombre: 'E', idEstacionInicial: 1 };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue({ idEstacion: 1, lat: '0', lon: '0' });
       (prisma.trenes.create as jest.Mock).mockRejectedValue(new Error('fallo'));
@@ -514,13 +514,13 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(500);
       expect(mockJson).toHaveBeenCalledWith(
-        expect.objectContaining({ error: 'Error interno', details: 'fallo' })
+        expect.objectContaining({ error: 'Internal error', details: 'fallo' })
       );
     });
   });
 
   describe('update', () => {
-    it('debería actualizar un tren', async () => {
+    it('should update a train', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = {
         Nombre: 'Tren Actualizado',
@@ -556,17 +556,17 @@ describe('TrenesController', () => {
       expect(mockJson).toHaveBeenCalled();
     });
 
-    it('debería retornar 404 si el tren no existe', async () => {
+    it('should return 404 when the train does not exist', async () => {
       mockReq.params = { id: '999' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue(null);
 
       await TrenesController.update(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(404);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Tren no encontrado' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Train not found' });
     });
 
-    it('debería validar velocidad inválida', async () => {
+    it('should validate invalid speed', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { VelocidadKmh: -10 };
 
@@ -578,7 +578,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('rechaza VelocidadKmh no finita', async () => {
+    it('rejects non-finite VelocidadKmh', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { VelocidadKmh: Number.NaN };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({
@@ -593,7 +593,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('acepta alias velocidadKmh en minúsculas', async () => {
+    it('accepts lowercase velocidadKmh alias', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { velocidadKmh: 88 };
       (prisma.trenes.findUnique as jest.Mock)
@@ -615,7 +615,7 @@ describe('TrenesController', () => {
       );
     });
 
-    it('debería validar estado inválido', async () => {
+    it('should validate invalid state', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { Estado: 'INVALID_STATE' };
 
@@ -627,7 +627,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería rechazar body sin campos actualizables', async () => {
+    it('should reject body with no updatable fields', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = {};
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({
@@ -640,10 +640,10 @@ describe('TrenesController', () => {
       await TrenesController.update(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'No hay campos para actualizar' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'No fields to update' });
     });
 
-    it('acepta nombre en minúsculas (nombre)', async () => {
+    it('accepts lowercase nombre field', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { nombre: 'Otro' };
       (prisma.trenes.findUnique as jest.Mock)
@@ -668,7 +668,7 @@ describe('TrenesController', () => {
       expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ Nombre: 'Otro' }));
     });
 
-    it('al pasar a STOPPED cierra ruta activa en transacción', async () => {
+    it('when moving to STOPPED closes active route inside transaction', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { Estado: 'STOPPED' };
       (prisma.trenes.findUnique as jest.Mock)
@@ -695,7 +695,7 @@ describe('TrenesController', () => {
       expect(simulacionService.eliminarTrenDeMemoria).toHaveBeenCalledWith(1);
     });
 
-    it('al pasar a RUNNING reinicializa trenes en simulación', async () => {
+    it('when moving to RUNNING reinitializes trains in simulation', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { Estado: 'RUNNING' };
       (prisma.trenes.findUnique as jest.Mock)
@@ -716,7 +716,7 @@ describe('TrenesController', () => {
       expect(simulacionService.inicializarTrenes).toHaveBeenCalled();
     });
 
-    it('trunca VelocidadKmh hacia entero', async () => {
+    it('truncates VelocidadKmh toward integer', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { VelocidadKmh: 99.9 };
       (prisma.trenes.findUnique as jest.Mock)
@@ -738,7 +738,7 @@ describe('TrenesController', () => {
       );
     });
 
-    it('al pasar a PAUSED elimina el tren de memoria sin reinicializar', async () => {
+    it('when moving to PAUSED removes train from memory without reinitializing', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { Estado: 'PAUSED' };
       (prisma.trenes.findUnique as jest.Mock)
@@ -759,7 +759,7 @@ describe('TrenesController', () => {
       expect(simulacionService.inicializarTrenes).not.toHaveBeenCalled();
     });
 
-    it('solo cambia velocidad en RUNNING y reinicializa simulación', async () => {
+    it('only changes speed in RUNNING and reinitializes simulation', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { VelocidadKmh: 120 };
       (prisma.trenes.findUnique as jest.Mock)
@@ -780,7 +780,7 @@ describe('TrenesController', () => {
       expect(simulacionService.inicializarTrenes).toHaveBeenCalled();
     });
 
-    it('si el segundo findUnique falla devuelve el objeto actualizado de la transacción', async () => {
+    it('when second findUnique fails returns object updated in transaction', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { Nombre: 'SoloTx' };
       const updated = { idTren: 1, Nombre: 'SoloTx', VelocidadKmh: 10, Estado: 'STOPPED' };
@@ -794,7 +794,7 @@ describe('TrenesController', () => {
       expect(mockJson).toHaveBeenCalledWith(updated);
     });
 
-    it('debería responder 500 si la transacción falla', async () => {
+    it('should respond 500 when the transaction fails', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { Nombre: 'x' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({
@@ -812,7 +812,7 @@ describe('TrenesController', () => {
   });
 
   describe('updateEstado', () => {
-    it('debería actualizar el estado del tren', async () => {
+    it('should update train state', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { estado: 'RUNNING' };
 
@@ -826,7 +826,7 @@ describe('TrenesController', () => {
       expect(mockJson).toHaveBeenCalled();
     });
 
-    it('debería fallar con estado inválido', async () => {
+    it('should fail with invalid state', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { estado: 'INVALID' };
 
@@ -835,7 +835,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería fallar si no se proporciona estado', async () => {
+    it('should fail when state is missing', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = {};
 
@@ -843,11 +843,11 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({ 
-        error: 'El campo "estado" es obligatorio en el body' 
+        error: 'The "estado" field is required in the body' 
       });
     });
 
-    it('debería retornar 404 si el tren no existe', async () => {
+    it('should return 404 when the train does not exist', async () => {
       mockReq.params = { id: '404' };
       mockReq.body = { estado: 'RUNNING' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue(null);
@@ -857,7 +857,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('PAUSED elimina el tren de memoria', async () => {
+    it('PAUSED removes train from memory', async () => {
       mockReq.params = { id: '2' };
       mockReq.body = { estado: 'PAUSED' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({ idTren: 2, Estado: 'RUNNING' });
@@ -868,7 +868,7 @@ describe('TrenesController', () => {
       expect(simulacionService.eliminarTrenDeMemoria).toHaveBeenCalledWith(2);
     });
 
-    it('STOPPED cierra ruta activa con updateMany en la transacción', async () => {
+    it('STOPPED closes active route with updateMany inside transaction', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { estado: 'STOPPED' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({ idTren: 1, Estado: 'RUNNING' });
@@ -883,7 +883,7 @@ describe('TrenesController', () => {
       expect(simulacionService.eliminarTrenDeMemoria).toHaveBeenCalledWith(1);
     });
 
-    it('debería responder 500 si falla la transacción', async () => {
+    it('should respond 500 when the transaction fails', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { estado: 'STOPPED' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({ idTren: 1, Estado: 'RUNNING' });
@@ -896,7 +896,7 @@ describe('TrenesController', () => {
   });
 
   describe('delete', () => {
-    it('debería eliminar un tren', async () => {
+    it('should delete a train', async () => {
       mockReq.params = { id: '1' };
 
       const mockTren = {
@@ -927,11 +927,11 @@ describe('TrenesController', () => {
       expect(prisma.trenruta.deleteMany).toHaveBeenCalledWith({ where: { idTren: 1 } });
       expect(prisma.trenes.delete).toHaveBeenCalledWith({ where: { idTren: 1 } });
       expect(mockJson).toHaveBeenCalledWith({
-        message: expect.stringContaining('eliminado')
+        message: expect.stringContaining('removed')
       });
     });
 
-    it('debería fallar si el tren está en movimiento', async () => {
+    it('should fail when the train is moving', async () => {
       mockReq.params = { id: '1' };
 
       const mockTren = {
@@ -948,7 +948,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería retornar 404 si el tren no existe', async () => {
+    it('should return 404 when the train does not exist', async () => {
       mockReq.params = { id: '999' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue(null);
 
@@ -957,7 +957,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('no permite borrar si hay ruta activa aunque esté detenido', async () => {
+    it('does not allow delete when active route exists even if stopped', async () => {
       mockReq.params = { id: '2' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({
         idTren: 2,
@@ -971,12 +971,12 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          error: expect.stringContaining('ruta activa')
+          error: expect.stringContaining('active route')
         })
       );
     });
 
-    it('detalle cuando RUNNING indica en movimiento', async () => {
+    it('detail when RUNNING indicates moving', async () => {
       mockReq.params = { id: '3' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({
         idTren: 3,
@@ -985,11 +985,11 @@ describe('TrenesController', () => {
       });
       await TrenesController.delete(mockReq as any, mockRes as any);
       expect(mockJson).toHaveBeenCalledWith(
-        expect.objectContaining({ detalle: 'Estado actual: En movimiento' })
+        expect.objectContaining({ detail: 'Current state: moving' })
       );
     });
 
-    it('debería responder 500 si falla la transacción de borrado', async () => {
+    it('should respond 500 when delete transaction fails', async () => {
       mockReq.params = { id: '1' };
       (prisma.trenes.findUnique as jest.Mock).mockResolvedValue({
         idTren: 1,
@@ -1010,7 +1010,7 @@ describe('TrenesController', () => {
       (simulacionService.eliminarTrenDeMemoria as jest.Mock).mockImplementation(() => {});
     });
 
-    it('rechaza idTren no numérico', async () => {
+    it('rejects non-numeric train id', async () => {
       mockReq.body = { idTren: Number.NaN };
 
       await TrenesController.despachar(mockReq as any, mockRes as any);
@@ -1018,7 +1018,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('rechaza sentido inverso y destino personalizado a la vez', async () => {
+    it('rejects reverse direction and custom destination together', async () => {
       mockReq.body = { idTren: 1, sentidoInverso: true, haciaMontevideo: true };
 
       await TrenesController.despachar(mockReq as any, mockRes as any);
@@ -1026,7 +1026,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('despacha hacia estación destino por id', async () => {
+    it('dispatches toward destination station by id', async () => {
       mockReq.body = { idTren: 1, destinoEstacionId: 10 };
       (prisma.estaciones.findUnique as jest.Mock).mockImplementation((args: { where: { idEstacion: number } }) => {
         const id = args.where.idEstacion;
@@ -1059,13 +1059,13 @@ describe('TrenesController', () => {
       await TrenesController.despachar(mockReq as any, mockRes as any);
 
       expect(mockJson).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Tren despachado correctamente' })
+        expect.objectContaining({ message: 'Train dispatched successfully' })
       );
       expect(simulacionService.eliminarTrenDeMemoria).toHaveBeenCalledWith(1);
       expect(simulacionService.inicializarTrenes).toHaveBeenCalled();
     });
 
-    it('interpreta sentidoInverso como string truthy', async () => {
+    it('parses sentidoInverso string as truthy', async () => {
       mockReq.body = { idTren: 1, idRuta: 5, sentidoInverso: 'yes' };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({
         estacionActualId: 10
@@ -1084,20 +1084,20 @@ describe('TrenesController', () => {
 
       await TrenesController.despachar(mockReq as any, mockRes as any);
 
-      expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ message: 'Tren despachado correctamente' }));
+      expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ message: 'Train dispatched successfully' }));
     });
 
-    it('rechaza idRuta inválido', async () => {
+    it('rejects Invalid idRuta', async () => {
       mockReq.body = { idTren: 1, idRuta: 'x', sentidoInverso: false };
       await TrenesController.despachar(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'idRuta inválido',
-        details: 'Debe ser un id de ruta >= 1.'
+        error: 'Invalid idRuta',
+        details: 'Must be a route id >= 1.'
       });
     });
 
-    it('interpreta sentidoInverso numérico 0 como falso', async () => {
+    it('parses sentidoInverso numeric 0 as false', async () => {
       mockReq.body = { idTren: 1, idRuta: 2, sentidoInverso: 0 };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({ estacionActualId: 5 });
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
@@ -1113,10 +1113,10 @@ describe('TrenesController', () => {
 
       await TrenesController.despachar(mockReq as any, mockRes as any);
 
-      expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ message: 'Tren despachado correctamente' }));
+      expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ message: 'Train dispatched successfully' }));
     });
 
-    it('interpreta string sentidoInverso "false" como falso', async () => {
+    it('parses sentidoInverso string "false" as false', async () => {
       mockReq.body = { idTren: 1, idRuta: 2, sentidoInverso: 'false' };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({ estacionActualId: 5 });
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
@@ -1133,11 +1133,13 @@ describe('TrenesController', () => {
       await TrenesController.despachar(mockReq as any, mockRes as any);
 
       expect(mockJson).toHaveBeenCalledWith(
-        expect.objectContaining({ detalles: expect.objectContaining({ modo: 'normal' }) })
+        expect.objectContaining({
+          dispatch: expect.objectContaining({ mode: 'normal' })
+        })
       );
     });
 
-    it('haciaMontevideo true resuelve estación y despacha', async () => {
+    it('haciaMontevideo true resolves station and dispatches', async () => {
       mockReq.body = { idTren: 1, haciaMontevideo: true };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
         { idEstacion: 3, NombreEstacion: 'Montevideo Sur', lat: '-34.9', lon: '-56.2' }
@@ -1161,12 +1163,15 @@ describe('TrenesController', () => {
 
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          detalles: expect.objectContaining({ modo: 'hacia_destino', destinoPersonalizadoId: 3 })
+          dispatch: expect.objectContaining({
+            mode: 'hacia_destino',
+            customDestinationStationId: 3
+          })
         })
       );
     });
 
-    it('sigue 200 si inicializarTrenes lanza tras despacho', async () => {
+    it('still returns 200 if inicializarTrenes throws after dispatch', async () => {
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
       mockReq.body = { idTren: 1, idRuta: 2, sentidoInverso: 0 };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({ estacionActualId: 5 });
@@ -1184,31 +1189,31 @@ describe('TrenesController', () => {
 
       await TrenesController.despachar(mockReq as any, mockRes as any);
 
-      expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ message: 'Tren despachado correctamente' }));
+      expect(mockJson).toHaveBeenCalledWith(expect.objectContaining({ message: 'Train dispatched successfully' }));
       expect(warn).toHaveBeenCalled();
       warn.mockRestore();
     });
 
-    it('rechaza modo normal sin idRuta', async () => {
+    it('rejects normal mode without idRuta', async () => {
       mockReq.body = { idTren: 1, sentidoInverso: false };
       await TrenesController.despachar(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith(
-        expect.objectContaining({ details: 'Para modo normal o inverso, idRuta es obligatorio.' })
+        expect.objectContaining({ details: 'For normal or reverse mode, idRuta is required.' })
       );
     });
 
-    it('rechaza destinoEstacionId inexistente', async () => {
+    it('rejects non-existent destinationStationId', async () => {
       mockReq.body = { idTren: 1, destinoEstacionId: 999 };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue(null);
 
       await TrenesController.despachar(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'destinoEstacionId no existe' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'destinationStationId does not exist' });
     });
 
-    it('rechaza hacia Montevideo sin estaciones candidatas', async () => {
+    it('rejects toward Montevideo without candidate stations', async () => {
       mockReq.body = { idTren: 1, haciaMontevideo: true };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
 
@@ -1222,7 +1227,7 @@ describe('TrenesController', () => {
       );
     });
 
-    it('rechaza si el tren ya está en el destino por id', async () => {
+    it('rejects when train is already at destination by id', async () => {
       mockReq.body = { idTren: 1, destinoEstacionId: 10 };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue({
         idEstacion: 10,
@@ -1243,11 +1248,11 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'T1 (#1) ya se encuentra en Fin.'
+        error: 'T1 (#1) is already at Fin.'
       });
     });
 
-    it('rechaza si el nombre de estación actual coincide con el destino (ids distintos)', async () => {
+    it('rejects when current station name matches destination (different ids)', async () => {
       mockReq.body = { idTren: 1, destinoEstacionId: 10 };
       (prisma.estaciones.findUnique as jest.Mock).mockImplementation((args: { where: { idEstacion: number } }) => {
         const id = args.where.idEstacion;
@@ -1277,11 +1282,11 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'Tnom (#1) ya se encuentra en Terminal A.'
+        error: 'Tnom (#1) is already at Terminal A.'
       });
     });
 
-    it('rechaza si la posición está dentro del umbral del destino', async () => {
+    it('rejects when position is within destination threshold', async () => {
       mockCalcularDistancia.mockReturnValue(0.5);
       mockReq.body = { idTren: 2, destinoEstacionId: 10 };
       (prisma.estaciones.findUnique as jest.Mock).mockImplementation((args: { where: { idEstacion: number } }) => {
@@ -1308,11 +1313,11 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'T2 (#2) ya se encuentra en Cerca (posición coincide con el destino).'
+        error: 'T2 (#2) is already at Cerca (position matches destination).'
       });
     });
 
-    it('rechaza modo normal si ya está en la primera estación', async () => {
+    it('rejects normal mode when already at first station', async () => {
       mockReq.body = { idTren: 1, idRuta: 9, sentidoInverso: false };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({ estacionActualId: 10 });
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
@@ -1328,12 +1333,12 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          error: expect.stringContaining('primera estación')
+          error: expect.stringContaining('first station')
         })
       );
     });
 
-    it('rechaza modo inverso si ya está en el fin de línea', async () => {
+    it('rejects reverse mode when already at end of line', async () => {
       mockReq.body = { idTren: 1, idRuta: 9, sentidoInverso: true };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({ estacionActualId: 20 });
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
@@ -1349,12 +1354,12 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          error: expect.stringContaining('fin de línea')
+          error: expect.stringContaining('end of this route')
         })
       );
     });
 
-    it('actualiza trenruta existente en despacho', async () => {
+    it('updates existing trenruta on dispatch', async () => {
       mockReq.body = { idTren: 7, idRuta: 3, sentidoInverso: false };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({ estacionActualId: 5 });
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
@@ -1374,7 +1379,7 @@ describe('TrenesController', () => {
       expect(prisma.trenruta.update).toHaveBeenCalled();
     });
 
-    it('hacia_destino con posición existente solo resetea progreso', async () => {
+    it('hacia_destino with existing position only resets progress', async () => {
       mockReq.body = { idTren: 4, destinoEstacionId: 8 };
       (prisma.estaciones.findUnique as jest.Mock).mockImplementation((args: { where: { idEstacion: number } }) => {
         if (args.where.idEstacion === 8) {
@@ -1410,7 +1415,7 @@ describe('TrenesController', () => {
       );
     });
 
-    it('debería responder 500 si la transacción de despacho falla', async () => {
+    it('should respond 500 when dispatch transaction fails', async () => {
       mockReq.body = { idTren: 1, idRuta: 1, sentidoInverso: false };
       (prisma.posiciontren_actual.findUnique as jest.Mock).mockResolvedValue({ estacionActualId: 99 });
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
@@ -1423,7 +1428,7 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(500);
       expect(mockJson).toHaveBeenCalledWith(
-        expect.objectContaining({ error: 'No se pudo despachar el tren', details: 'tx rota' })
+        expect.objectContaining({ error: 'Could not dispatch train', details: 'tx rota' })
       );
     });
   });
@@ -1434,7 +1439,7 @@ describe('TrenesController', () => {
       (simulacionService.eliminarTrenDeMemoria as jest.Mock).mockImplementation(() => {});
     });
 
-    it('rechaza lista vacía', async () => {
+    it('rejects empty list', async () => {
       mockReq.body = { idTrenes: [] };
 
       await TrenesController.despacharVariosHaciaDestino(mockReq as any, mockRes as any);
@@ -1442,7 +1447,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('despacha varios hacia el mismo destino', async () => {
+    it('dispatches several trains toward same destination', async () => {
       mockReq.body = { idTrenes: [1, 2], destinoEstacionId: 5 };
       (prisma.estaciones.findUnique as jest.Mock).mockImplementation((args: { where: { idEstacion: number } }) => {
         if (args.where.idEstacion === 5) {
@@ -1463,16 +1468,16 @@ describe('TrenesController', () => {
 
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: 'Despacho por lotes finalizado',
-          resultados: expect.arrayContaining([
-            expect.objectContaining({ idTren: 1, ok: true }),
-            expect.objectContaining({ idTren: 2, ok: true })
+          message: 'Batch dispatch finished',
+          results: expect.arrayContaining([
+            expect.objectContaining({ trainId: 1, ok: true }),
+            expect.objectContaining({ trainId: 2, ok: true })
           ])
         })
       );
     });
 
-    it('sin destinoEstacionId resuelve Montevideo por nombre', async () => {
+    it('without destinationStationId resolves Montevideo by name', async () => {
       mockReq.body = { idTrenes: [1] };
       (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
         { idEstacion: 3, NombreEstacion: 'Montevideo Central', lat: '-34.9', lon: '-56.2' }
@@ -1496,13 +1501,13 @@ describe('TrenesController', () => {
 
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          destinoEstacionId: 3,
-          resultados: [expect.objectContaining({ idTren: 1, ok: true })]
+          destinationStationId: 3,
+          results: [expect.objectContaining({ trainId: 1, ok: true })]
         })
       );
     });
 
-    it('rechaza idRuta inválido en lote', async () => {
+    it('rejects invalid idRuta in batch', async () => {
       mockReq.body = { idTrenes: [1], idRuta: 'no-num' };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue({ idEstacion: 1 });
 
@@ -1510,12 +1515,12 @@ describe('TrenesController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'idRuta inválido',
-        details: 'Debe ser un id de ruta >= 1.'
+        error: 'Invalid idRuta',
+        details: 'Must be a route id >= 1.'
       });
     });
 
-    it('rechaza destinoEstacionId inexistente en lote', async () => {
+    it('rejects non-existent destinationStationId in batch', async () => {
       mockReq.body = { idTrenes: [1], destinoEstacionId: 999 };
       (prisma.estaciones.findUnique as jest.Mock).mockResolvedValue(null);
 
@@ -1524,7 +1529,7 @@ describe('TrenesController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('marca error en un tren si la transacción falla', async () => {
+    it('marks error on one train when its transaction fails', async () => {
       mockReq.body = { idTrenes: [1], destinoEstacionId: 50 };
       (prisma.estaciones.findUnique as jest.Mock).mockImplementation((args: { where: { idEstacion: number } }) => {
         if (args.where.idEstacion === 50) {
@@ -1551,12 +1556,12 @@ describe('TrenesController', () => {
 
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          resultados: [expect.objectContaining({ idTren: 1, ok: false, error: 'fallo tx' })]
+          results: [expect.objectContaining({ trainId: 1, ok: false, error: 'fallo tx' })]
         })
       );
     });
 
-    it('debería responder 500 si falla antes del bucle', async () => {
+    it('should respond 500 when it fails before the loop', async () => {
       mockReq.body = { idTrenes: [1] };
       (prisma.estaciones.findMany as jest.Mock).mockRejectedValue(new Error('db'));
 
@@ -1567,17 +1572,17 @@ describe('TrenesController', () => {
   });
 
   describe('pausarSimulacion', () => {
-    it('debería pausar la servicio', async () => {
+    it('should pause the simulation service', async () => {
       (simulacionService.pausarSimulacion as jest.Mock).mockImplementation(() => {});
 
       await TrenesController.pausarSimulacion(mockReq as any, mockRes as any);
 
       expect(mockJson).toHaveBeenCalledWith({
-        message: 'Simulación pausada globalmente'
+        message: 'Simulation paused globally'
       });
     });
 
-    it('debería responder 500 si el servicio lanza', async () => {
+    it('should respond 500 when the service throws', async () => {
       (simulacionService.pausarSimulacion as jest.Mock).mockImplementation(() => {
         throw new Error('x');
       });
@@ -1589,17 +1594,17 @@ describe('TrenesController', () => {
   });
 
   describe('reanudarSimulacion', () => {
-    it('debería reanudar el servicio', async () => {
+    it('should resume the simulation service', async () => {
       (simulacionService.reanudarSimulacion as jest.Mock).mockImplementation(() => {});
 
       await TrenesController.reanudarSimulacion(mockReq as any, mockRes as any);
 
       expect(mockJson).toHaveBeenCalledWith({
-        message: 'Simulación reanudada'
+        message: 'Simulation resumed'
       });
     });
 
-    it('debería responder 500 si el servicio lanza', async () => {
+    it('should respond 500 when the service throws', async () => {
       (simulacionService.reanudarSimulacion as jest.Mock).mockImplementation(() => {
         throw new Error('x');
       });

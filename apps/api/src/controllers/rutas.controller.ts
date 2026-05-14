@@ -9,11 +9,11 @@ type Tx = Prisma.TransactionClient;
 
 async function syncRutaEstacionesYTramos(tx: Tx, idRuta: number, idEstaciones: number[]) {
   if (idEstaciones.length < 2) {
-    throw Object.assign(new Error('Se requieren al menos 2 estaciones'), { code: 'MIN_STATIONS' });
+    throw Object.assign(new Error('At least 2 stations are required'), { code: 'MIN_STATIONS' });
   }
   const uniq = new Set(idEstaciones);
   if (uniq.size !== idEstaciones.length) {
-    throw Object.assign(new Error('No puede haber estaciones duplicadas en la ruta'), {
+    throw Object.assign(new Error('Duplicate stations are not allowed on a route'), {
       code: 'DUPLICATE_STATION'
     });
   }
@@ -22,7 +22,7 @@ async function syncRutaEstacionesYTramos(tx: Tx, idRuta: number, idEstaciones: n
     where: { idEstacion: { in: idEstaciones } }
   });
   if (estacionRows.length !== idEstaciones.length) {
-    throw Object.assign(new Error('Algún id de estación no existe'), { code: 'INVALID_STATION_ID' });
+    throw Object.assign(new Error('One or more station ids do not exist'), { code: 'INVALID_STATION_ID' });
   }
 
   const byId = new Map(estacionRows.map(e => [e.idEstacion, e]));
@@ -95,7 +95,7 @@ export class RutasController {
       });
       return res.json(rows.map(serializeRuta));
     } catch (error) {
-      return res.status(500).json({ error: 'Error al obtener rutas' });
+      return res.status(500).json({ error: 'Could not load routes' });
     }
   }
 
@@ -111,10 +111,10 @@ export class RutasController {
           }
         }
       });
-      if (!row) return res.status(404).json({ error: 'Ruta no encontrada' });
+      if (!row) return res.status(404).json({ error: 'Route not found' });
       return res.json(serializeRuta(row));
     } catch (error) {
-      return res.status(500).json({ error: 'Error al obtener la ruta' });
+      return res.status(500).json({ error: 'Could not load route' });
     }
   }
 
@@ -126,12 +126,12 @@ export class RutasController {
       };
 
       if (!NombreRuta || !String(NombreRuta).trim()) {
-        return res.status(400).json({ error: 'NombreRuta es obligatorio' });
+        return res.status(400).json({ error: 'NombreRuta is required' });
       }
 
       const ids = Array.isArray(idEstaciones) ? idEstaciones.map(Number) : [];
       if (ids.length === 1) {
-        return res.status(400).json({ error: 'Si indicás estaciones, deben ser al menos 2' });
+        return res.status(400).json({ error: 'If you send stations, you must send at least 2' });
       }
 
       let nuevoIdRuta = 0;
@@ -165,9 +165,9 @@ export class RutasController {
         return res.status(400).json({ error: error.message });
       }
       if (error.code === 'P2002') {
-        return res.status(400).json({ error: 'Ya existe una ruta con ese nombre' });
+        return res.status(400).json({ error: 'A route with that name already exists' });
       }
-      return res.status(500).json({ error: 'Error al crear ruta' });
+      return res.status(500).json({ error: 'Could not create route' });
     }
   }
 
@@ -192,7 +192,7 @@ export class RutasController {
         if (idEstaciones !== undefined) {
           const ids = Array.isArray(idEstaciones) ? idEstaciones.map(Number) : [];
           if (ids.length === 1) {
-            throw Object.assign(new Error('Si indicás estaciones, deben ser al menos 2'), {
+            throw Object.assign(new Error('If you send stations, you must send at least 2'), {
               code: 'MIN_STATIONS'
             });
           }
@@ -215,19 +215,19 @@ export class RutasController {
         }
       });
 
-      if (!actualizada) return res.status(404).json({ error: 'Ruta no encontrada' });
+      if (!actualizada) return res.status(404).json({ error: 'Route not found' });
 
       await refrescarSimulacionTrasRuta();
       return res.json(serializeRuta(actualizada));
     } catch (error: any) {
-      if (error.code === 'P2025') return res.status(404).json({ error: 'Ruta no encontrada' });
+      if (error.code === 'P2025') return res.status(404).json({ error: 'Route not found' });
       if (error.code === 'P2002') {
-        return res.status(400).json({ error: 'Ya existe una ruta con ese nombre' });
+        return res.status(400).json({ error: 'A route with that name already exists' });
       }
       if (error.code === 'MIN_STATIONS' || error.code === 'DUPLICATE_STATION' || error.code === 'INVALID_STATION_ID') {
         return res.status(400).json({ error: error.message });
       }
-      return res.status(500).json({ error: 'Error al actualizar ruta' });
+      return res.status(500).json({ error: 'Could not update route' });
     }
   }
 
@@ -240,15 +240,15 @@ export class RutasController {
       });
 
       await refrescarSimulacionTrasRuta();
-      return res.json({ message: 'Ruta eliminada correctamente' });
+      return res.json({ message: 'Route deleted successfully' });
     } catch (error: any) {
-      if (error.code === 'P2025') return res.status(404).json({ error: 'Ruta no encontrada' });
+      if (error.code === 'P2025') return res.status(404).json({ error: 'Route not found' });
       if (error.code === 'P2003') {
         return res.status(400).json({
-          error: 'No se puede eliminar: hay trenes u otros registros asociados a esta ruta'
+          error: 'Cannot delete: trains or other records are linked to this route'
         });
       }
-      return res.status(500).json({ error: 'Error al eliminar ruta' });
+      return res.status(500).json({ error: 'Could not delete route' });
     }
   }
 }

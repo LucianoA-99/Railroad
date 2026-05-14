@@ -1,14 +1,14 @@
 /**
- * Misma regla que `apps/api/src/utils/auth.utils.ts` (mantener alineado).
+ * Same rule as `apps/api/src/utils/auth.utils.ts` (keep aligned).
  */
-export const validarPasswordComplejidad = (password: string): boolean => {
+export const passwordMeetsComplexityRules = (password: string): boolean => {
   const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{6,}$/;
   return regex.test(password);
 };
 
-export const emailEsValido = (value: string): boolean =>
+export const isValidEmail = (value: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-/** Texto alineado con respuestas de la API de registro / usuarios */
-export const MENSAJE_REQUISITOS_CONTRASEÑA =
-  'La contraseña debe tener al menos 6 caracteres, una mayúscula, una minúscula, un número y un símbolo.';
+/** Copy aligned with registration / users API responses */
+export const PASSWORD_COMPLEXITY_HINT =
+  'Password must be at least 6 characters with upper and lower case, a digit, and a symbol.';

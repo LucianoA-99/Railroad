@@ -70,8 +70,8 @@ export class HomePage {
     readonly eventosBtnAgregarTramo: Locator;
     readonly eventosSubmit: Locator;
     readonly eventosSegmentWarningAlreadyExist: Locator;
-    readonly eventosConfirmDeleteCancel: Locator
-    readonly eventosConfirmDeleteEliminar: Locator;
+    readonly eventosConfirmDeleteCancel: Locator;
+    readonly eventosConfirmDeleteButton: Locator;
 
     readonly dispatchButton: Locator;
     readonly modalDespachar: Locator;
@@ -106,7 +106,7 @@ export class HomePage {
         this.controlApiFeedback = page.getByTestId('control-api-feedback');
         this.usernameDisplay = page.getByTestId('control-user-summary');
         this.logoutButton = page.getByTestId('control-logout');
-        this.fleetManagementText = page.getByRole('heading', { name: 'Gestión de Flota (Admin)' });
+        this.fleetManagementText = page.getByRole('heading', { name: 'Fleet (Admin)' });
         this.adminSection = page.getByTestId('control-admin-section');
 
         this.usersButton = page.getByTestId('control-open-users');
@@ -116,9 +116,9 @@ export class HomePage {
         this.modalUsersSelectRol = page.getByTestId('modal-users-select-rol');
         this.modalUsersSubmit = page.getByTestId('modal-users-submit');
         this.modalUsersClose = page.getByTestId('modal-users-close');
-        this.cancelDeleteUserButton = page.getByRole('button', { name: 'Cancelar' });
-        this.confirmDeleteUserButton = page.getByTestId('modal-users-confirm-delete').getByRole('button', { name: 'Desactivar' });
-        this.confirmDeleteUserText = page.getByText('Usuario desactivado');
+        this.cancelDeleteUserButton = page.getByRole('button', { name: 'Cancel' });
+        this.confirmDeleteUserButton = page.getByTestId('modal-users-confirm-delete').getByRole('button', { name: 'Deactivate' });
+        this.confirmDeleteUserText = page.getByText('User deactivated.');
         
 
         this.trenesButton = page.getByTestId('control-open-trenes');
@@ -126,11 +126,11 @@ export class HomePage {
         this.trainName = page.getByTestId('modal-trenes-input-nombre');
         this.trainSpeed = page.getByTestId('modal-trenes-input-velocidad');
         this.trainInitialStation = page.getByTestId('modal-trenes-select-estacion-inicial');
-        this.trainSubmit = page.getByTestId('modal-trenes-submit'); //tambien para confirmar edit
+        this.trainSubmit = page.getByTestId('modal-trenes-submit'); // also used to confirm edit
         this.trainStatusSelect = page.getByTestId('modal-trenes-select-estado');
         this.trainCancelEditButton = page.getByTestId('modal-trenes-cancel-edit');
-        this.trainCancelDeleteButton = page.getByTestId('modal-trenes-confirm-delete').getByRole('button', { name: 'Cancelar' });
-        this.trainConfirmDeleteButton = page.getByTestId('modal-trenes-confirm-delete').getByRole('button', { name: 'Eliminar' });
+        this.trainCancelDeleteButton = page.getByTestId('modal-trenes-confirm-delete').getByRole('button', { name: 'Cancel' });
+        this.trainConfirmDeleteButton = page.getByTestId('modal-trenes-confirm-delete').getByRole('button', { name: 'Delete' });
         this.modalTrainClose = page.getByTestId('modal-trenes-close');
 
 
@@ -141,11 +141,11 @@ export class HomePage {
         this.rutasBtnAgregarEstacion = page.getByTestId('modal-rutas-btn-agregar-estacion');
         this.rutasSubmit = page.getByTestId('modal-rutas-submit');
         this.rutasClose = page.getByTestId('modal-rutas-close');
-        this.rutasEstacionesAtLeastTwoWarningText = page.getByText('Si armás el recorrido,');
-        this.rutasEstacionesAlreadyWarningText = page.getByText('Esa estación ya está en la');
-        this.rutasAlreadyExistWarningText = page.getByText('Ya existe una ruta con ese');
-        this.modalRutasConfirmDelete = page.getByTestId('modal-rutas-confirm-delete').getByRole('button', { name: 'Eliminar' })
-        this.modalRutasCancelDelete = page.getByRole('button', { name: 'Cancelar' })
+        this.rutasEstacionesAtLeastTwoWarningText = page.getByText('If you build a path,');
+        this.rutasEstacionesAlreadyWarningText = page.getByText('That station is already in the');
+        this.rutasAlreadyExistWarningText = page.getByText('A route with that name already exists');
+        this.modalRutasConfirmDelete = page.getByTestId('modal-rutas-confirm-delete').getByRole('button', { name: 'Delete' });
+        this.modalRutasCancelDelete = page.getByRole('button', { name: 'Cancel' });
 
 
         this.estacionesButton = page.getByTestId('control-open-estaciones');
@@ -170,9 +170,9 @@ export class HomePage {
         this.eventosCheckboxBloqueaNuevo = page.getByTestId('modal-eventos-checkbox-bloquea-nuevo');
         this.eventosBtnAgregarTramo = page.getByTestId('modal-eventos-btn-agregar-tramo');
         this.eventosSubmit = page.getByTestId('modal-eventos-submit');
-        this.eventosSegmentWarningAlreadyExist = page.getByText('Ese tramo ya está en la lista.');
-        this.eventosConfirmDeleteCancel = page.getByTestId('modal-eventos-confirm-delete').getByRole('button', { name: 'Cancelar' });
-        this.eventosConfirmDeleteEliminar = page.getByTestId('modal-eventos-confirm-delete').getByRole('button', { name: 'Eliminar' });
+        this.eventosSegmentWarningAlreadyExist = page.getByText('That segment is already in the list.');
+        this.eventosConfirmDeleteCancel = page.getByTestId('modal-eventos-confirm-delete').getByRole('button', { name: 'Cancel' });
+        this.eventosConfirmDeleteButton = page.getByTestId('modal-eventos-confirm-delete').getByRole('button', { name: 'Delete' });
 
 
         this.dispatchButton = page.getByTestId('control-despachar');
@@ -195,9 +195,9 @@ export class HomePage {
 
         
         this.pauseSimulationButton = page.getByTestId('control-pausar-simulacion');
-        this.pauseSimulationText = page.getByText('Simulación pausada globalmente');
+        this.pauseSimulationText = page.getByText('Simulation paused globally');
         this.resumeSimulationButton = page.getByTestId('control-reanudar-simulacion');
-        this.resumeSimulationText = page.getByText('Simulación reanudada');
+        this.resumeSimulationText = page.getByText('Simulation resumed');
 
     }
 

@@ -5,12 +5,12 @@ import { checkRol, ROLES } from '../services/auth.middleware';
 
 const router = Router();
 
-// --- RUTAS PÚBLICAS (AUTENTICACIÓN) ---
+// --- Public auth routes ---
 router.post('/login', AuthController.login);
 router.post('/register', AuthController.register);
 router.post('/forgot-password', AuthController.forgotPassword);
 
-// --- RUTAS DE GESTIÓN DE USUARIOS (SOLO ADMIN) ---
+// --- User management (Admin only) ---
 
 router.get('/', checkRol([ROLES.ADMIN]), UsuariosController.getAll);
 router.get('/:id', checkRol([ROLES.ADMIN]), UsuariosController.getById);

@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-import { omitirSiNoHayUsuarioAdmin, sacarRequiredDelHtml, sacarRequiredSiSeVe } from '../lib/testUtils';
+import { removeRequiredAttribute, removeRequiredIfVisible, skipIfNotAdminUser } from '../lib/testUtils';
 import { HomePage } from '../pages/homePage';
 
-test.describe('Home / mapa', () => {
+test.describe('Home / map', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/mapa');
   });
 
-  test.describe('Cabecera y mapa', () => {
-    test('muestra panel, usuario y mapa tras la carga', async ({ page }) => {
+  test.describe('Header and map', () => {
+    test('shows panel, user and map after load', async ({ page }) => {
       const home = new HomePage(page);
 
       await expect(page).toHaveURL(/\/mapa/);
@@ -20,15 +20,15 @@ test.describe('Home / mapa', () => {
       await expect(home.mapaRoot).toBeVisible({ timeout: 45_000 });
     });
 
-    test('rol Admin ve la sección de gestión de flota', async ({ page }) => {
-      await omitirSiNoHayUsuarioAdmin(page);
+    test('Admin role sees fleet management section', async ({ page }) => {
+      await skipIfNotAdminUser(page);
 
       const home = new HomePage(page);
       await expect(home.adminSection).toBeVisible();
       await expect(home.fleetManagementText).toBeVisible();
     });
 
-    test('cerrar sesión redirige al login', async ({ page }) => {
+    test('sign out redirects to login', async ({ page }) => {
       const home = new HomePage(page);
       await home.logoutButton.click();
 
@@ -36,14 +36,14 @@ test.describe('Home / mapa', () => {
     });
   });
 
-  test.describe('Panel de administración', () => {
+  test.describe('Admin panel', () => {
     test.describe.configure({ timeout: 90_000 });
     test.beforeEach(async ({ page }) => {
-      await omitirSiNoHayUsuarioAdmin(page);
+      await skipIfNotAdminUser(page);
     });
 
-    test.describe('Usuarios', () => {
-      test('abre el modal, carga la tabla y se puede cerrar', async ({ page }) => {
+    test.describe('Users', () => {
+      test('opens modal, loads table and can close', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.usersButton.click();
@@ -54,29 +54,27 @@ test.describe('Home / mapa', () => {
         await expect(page.getByTestId('modal-users')).toBeHidden();
       });
 
-      test('si el nombre está vacío, muestra el aviso antes de llamar al servidor', async ({
-        page,
-      }) => {
+      test('empty name shows validation before hitting the server', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.usersButton.click();
         await expect(page.getByTestId('modal-users')).toBeVisible();
 
-        await sacarRequiredDelHtml(home.modalUsersInputNombre);
-        await sacarRequiredDelHtml(home.modalUsersInputEmail);
-        await sacarRequiredSiSeVe(page.getByTestId('modal-users-input-password'));
+        await removeRequiredAttribute(home.modalUsersInputNombre);
+        await removeRequiredAttribute(home.modalUsersInputEmail);
+        await removeRequiredIfVisible(page.getByTestId('modal-users-input-password'));
 
         await home.modalUsersInputNombre.fill('');
-        await home.modalUsersInputEmail.fill('nuevo@test.com');
+        await home.modalUsersInputEmail.fill('newuser@test.com');
         await home.modalUsersSubmit.click();
 
-        await expect(home.modalUsersFeedback).toContainText('El nombre es obligatorio.');
+        await expect(home.modalUsersFeedback).toContainText('Name is required.');
         await home.modalUsersClose.click();
       });
     });
 
-    test.describe('Trenes', () => {
-      test('abre el modal, muestra formulario y listado', async ({ page }) => {
+    test.describe('Trains', () => {
+      test('opens modal with form and list', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.trenesButton.click();
@@ -88,73 +86,71 @@ test.describe('Home / mapa', () => {
         await expect(page.getByTestId('modal-trenes')).toBeHidden();
       });
 
-      test('si el nombre está vacío, muestra el aviso de validación', async ({ page }) => {
+      test('empty name shows validation message', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.trenesButton.click();
 
-        await sacarRequiredDelHtml(home.trainName);
-        await sacarRequiredDelHtml(home.trainSpeed);
+        await removeRequiredAttribute(home.trainName);
+        await removeRequiredAttribute(home.trainSpeed);
 
         await home.trainName.fill('');
         await home.trainSubmit.click();
 
-        await expect(home.modalTrenesFeedback).toContainText('El nombre es obligatorio.');
+        await expect(home.modalTrenesFeedback).toContainText('Name is required.');
         await home.modalTrainClose.click();
       });
     });
 
-    test.describe('Rutas', () => {
-      test('sin nombre de ruta, muestra el aviso', async ({ page }) => {
+    test.describe('Routes', () => {
+      test('without route name shows validation', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.rutasButton.click();
         await expect(page.getByTestId('modal-rutas')).toBeVisible();
 
-        await sacarRequiredDelHtml(home.rutasInputNombre);
+        await removeRequiredAttribute(home.rutasInputNombre);
         await home.rutasInputNombre.fill('');
         await home.rutasSubmit.click();
 
-        await expect(home.modalRutasFeedback).toContainText('El nombre de la ruta es obligatorio.');
+        await expect(home.modalRutasFeedback).toContainText('Route name is required.');
         await home.rutasClose.click();
       });
 
-      test('una sola estación en el recorrido no alcanza: muestra mensaje del negocio', async ({
-        page,
-      }) => {
+      test('single station in path is not enough: business rule message', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.rutasButton.click();
         await expect(page.getByTestId('modal-rutas')).toBeVisible();
         await expect(home.rutasSelectEstacionAgregar).toBeVisible({ timeout: 30_000 });
 
-        const cantidadOpciones = await home.rutasSelectEstacionAgregar.locator('option').count();
+        const optionCount = await home.rutasSelectEstacionAgregar.locator('option').count();
         test.skip(
-          cantidadOpciones < 2,
-          'En BD hacen falta al menos dos estaciones para armar este caso.',
+          optionCount < 2,
+          'Database needs at least two stations to build this scenario.',
         );
 
-        await home.rutasInputNombre.fill(`e2e-ruta-${Date.now()}`);
+        await home.rutasInputNombre.fill(`e2e-route-${Date.now()}`);
 
-        const idEstacion = await home.rutasSelectEstacionAgregar
+        const stationId = await home.rutasSelectEstacionAgregar
           .locator('option')
           .nth(1)
           .getAttribute('value');
-        expect(idEstacion).toBeTruthy();
+        expect(stationId).toBeTruthy();
 
-        await home.rutasSelectEstacionAgregar.selectOption(idEstacion!);
+        await home.rutasSelectEstacionAgregar.selectOption(stationId!);
         await home.rutasBtnAgregarEstacion.click();
         await home.rutasSubmit.click();
 
         await expect(home.modalRutasFeedback).toContainText(
-          'Si armás el recorrido, necesitás al menos 2 estaciones.',
+          'If you build a path, you need at least 2 stations.',
         );
         await home.rutasClose.click();
       });
     });
 
-    test.describe('Estaciones', () => {
-      test('abre el modal y lista estaciones', async ({ page }) => {
+    test.describe('Stations', () => {
+      test('opens modal and lists stations', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.estacionesButton.click();
@@ -166,24 +162,24 @@ test.describe('Home / mapa', () => {
         await home.estacionesClose.click();
       });
 
-      test('coordenadas con texto muestran el aviso de números', async ({ page }) => {
+      test('non-numeric coordinates show validation', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.estacionesButton.click();
         await home.estacionesInputNombre.fill('E2E Test');
-        await home.estacionesInputLat.fill('no-es-numero');
-        await home.estacionesInputLon.fill('tampoco');
+        await home.estacionesInputLat.fill('not-a-number');
+        await home.estacionesInputLon.fill('also-not');
         await home.estacionesSubmit.click();
 
         await expect(home.modalEstacionesFeedback).toContainText(
-          'Latitud y longitud deben ser números válidos',
+          'Latitude and longitude must be valid numbers',
         );
         await home.estacionesClose.click();
       });
     });
 
-    test.describe('Eventos', () => {
-      test('abre el modal y muestra formulario de alta', async ({ page }) => {
+    test.describe('Events', () => {
+      test('opens modal with create form', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.eventosButton.click();
@@ -195,43 +191,40 @@ test.describe('Home / mapa', () => {
         await page.getByTestId('modal-eventos-close').click();
       });
 
-      test('sin tipo, muestra el aviso de validación', async ({ page }) => {
+      test('without type shows validation', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.eventosButton.click();
 
-        await sacarRequiredDelHtml(home.eventosInputTipo);
-        await sacarRequiredDelHtml(home.eventosInputFechaInicio);
+        await removeRequiredAttribute(home.eventosInputTipo);
+        await removeRequiredAttribute(home.eventosInputFechaInicio);
 
         await home.eventosSubmit.click();
 
-        await expect(home.modalEventosFeedback).toContainText('El tipo es obligatorio.');
+        await expect(home.modalEventosFeedback).toContainText('Type is required.');
         await page.getByTestId('modal-eventos-close').click();
       });
 
-      test('sin fecha de inicio, muestra el aviso de validación', async ({ page }) => {
+      test('without start datetime shows validation', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.eventosButton.click();
-        await sacarRequiredDelHtml(home.eventosInputTipo);
-        await sacarRequiredDelHtml(home.eventosInputFechaInicio);
+        await removeRequiredAttribute(home.eventosInputTipo);
+        await removeRequiredAttribute(home.eventosInputFechaInicio);
 
-        await home.eventosInputTipo.fill('e2e-sin-fecha');
+        await home.eventosInputTipo.fill('e2e-no-start');
         await home.eventosSubmit.click();
 
-        await expect(home.modalEventosFeedback).toContainText(
-          'La fecha y hora de inicio son obligatorias.',
-        );
+        await expect(home.modalEventosFeedback).toContainText('Start date and time are required.');
         await page.getByTestId('modal-eventos-close').click();
       });
 
-      test('severidad menor que 1, muestra el aviso', async ({ page }) => {
+      test('severity below 1 shows validation', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.eventosButton.click();
-        await home.eventosInputTipo.fill('e2e-severidad');
+        await home.eventosInputTipo.fill('e2e-severity');
         await home.eventosInputFechaInicio.fill('2030-06-01T09:00');
-        // Sin esto el navegador aplica min=1 y no dispara el submit → no aparece el banner de React.
         await home.eventosInputSeveridad.evaluate((el) => {
           el.removeAttribute('min');
           el.removeAttribute('max');
@@ -239,49 +232,49 @@ test.describe('Home / mapa', () => {
         await home.eventosInputSeveridad.fill('0');
         await home.eventosSubmit.click();
 
-        await expect(home.modalEventosFeedback).toContainText('Severidad inválida.');
+        await expect(home.modalEventosFeedback).toContainText('Invalid severity.');
         await page.getByTestId('modal-eventos-close').click();
       });
 
-      test('factor de retraso no positivo, muestra el aviso', async ({ page }) => {
+      test('non-positive delay factor shows validation', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.eventosButton.click();
-        await home.eventosInputTipo.fill('e2e-factor');
+        await home.eventosInputTipo.fill('e2e-delay');
         await home.eventosInputFechaInicio.fill('2030-06-02T09:00');
         await home.eventosInputFactorRetraso.fill('0');
         await home.eventosSubmit.click();
 
         await expect(home.modalEventosFeedback).toContainText(
-          'El factor de retraso debe ser un número positivo.',
+          'Delay factor must be a positive number.',
         );
         await page.getByTestId('modal-eventos-close').click();
       });
 
-      test('agregar el mismo tramo dos veces muestra el aviso', async ({ page }) => {
+      test('adding the same segment twice shows validation', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.eventosButton.click();
         await expect(page.getByTestId('modal-eventos-table')).toBeVisible({ timeout: 30_000 });
 
-        const opcionesTramo = home.eventosSelectTramo.locator('option');
-        const cantidad = await opcionesTramo.count();
-        test.skip(cantidad < 2, 'Hace falta al menos un tramo en el catálogo para este caso.');
+        const segmentOptions = home.eventosSelectTramo.locator('option');
+        const count = await segmentOptions.count();
+        test.skip(count < 2, 'Catalog needs at least one segment for this case.');
 
-        const valorPrimerTramo = await opcionesTramo.nth(1).getAttribute('value');
-        expect(valorPrimerTramo).toBeTruthy();
+        const firstSegmentValue = await segmentOptions.nth(1).getAttribute('value');
+        expect(firstSegmentValue).toBeTruthy();
 
-        await home.eventosSelectTramo.selectOption(valorPrimerTramo!);
+        await home.eventosSelectTramo.selectOption(firstSegmentValue!);
         await home.eventosBtnAgregarTramo.click();
         await home.eventosBtnAgregarTramo.click();
 
-        await expect(home.modalEventosFeedback).toContainText('Ese tramo ya está en la lista.');
+        await expect(home.modalEventosFeedback).toContainText('That segment is already in the list.');
         await page.getByTestId('modal-eventos-close').click();
       });
     });
 
-    test.describe('Despacho', () => {
-      test('abre el modal, carga datos y se puede ir a varios trenes', async ({ page }) => {
+    test.describe('Dispatch', () => {
+      test('opens modal, loads data and can switch to multiple trains', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.dispatchButton.click();
@@ -297,17 +290,17 @@ test.describe('Home / mapa', () => {
       });
     });
 
-    test.describe('Simulación (pausar / reanudar)', () => {
-      test('los botones muestran el mensaje que devuelve la API', async ({ page }) => {
+    test.describe('Simulation (pause / resume)', () => {
+      test('buttons show API success message', async ({ page }) => {
         const home = new HomePage(page);
 
         await home.pauseSimulationButton.click();
-        await expect(home.controlApiFeedback).toContainText('Simulación pausada', {
+        await expect(home.controlApiFeedback).toContainText('Simulation paused', {
           timeout: 15_000,
         });
 
         await home.resumeSimulationButton.click();
-        await expect(home.controlApiFeedback).toContainText('reanudada', { timeout: 15_000 });
+        await expect(home.controlApiFeedback).toContainText('Simulation resumed', { timeout: 15_000 });
       });
     });
   });

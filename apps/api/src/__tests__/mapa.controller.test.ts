@@ -18,7 +18,7 @@ describe('getMapaData', () => {
     jest.clearAllMocks();
   });
 
-  it('debería devolver estaciones, recorridos y tramos bloqueados deduplicados', async () => {
+  it('should return stations, paths and deduped blocked segments', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
       { idEstacion: 1, NombreEstacion: 'A', lat: '-34', lon: '-58', Accesible: true }
     ]);
@@ -116,16 +116,16 @@ describe('getMapaData', () => {
     expect((mockJson.mock.calls[0][0] as { tramosBloqueados: unknown[] }).tramosBloqueados).toHaveLength(1);
   });
 
-  it('debería retornar 500 si prisma falla', async () => {
+  it('should return 500 when Prisma fails', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockRejectedValue(new Error('db'));
 
     await getMapaData(mockReq as any, mockRes as any);
 
     expect(mockStatus).toHaveBeenCalledWith(500);
-    expect(mockJson).toHaveBeenCalledWith({ error: 'Error interno del servidor' });
+    expect(mockJson).toHaveBeenCalledWith({ error: 'Internal server error' });
   });
 
-  it('debería manejar listas vacías', async () => {
+  it('should handle empty lists', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.rutas.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.eventotramo.findMany as jest.Mock).mockResolvedValue([]);
@@ -139,17 +139,17 @@ describe('getMapaData', () => {
     });
   });
 
-  it('debería retornar 500 si fallan las rutas', async () => {
+  it('should return 500 when routes query fails', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.rutas.findMany as jest.Mock).mockRejectedValueOnce(new Error('db'));
 
     await getMapaData(mockReq as any, mockRes as any);
 
     expect(mockStatus).toHaveBeenCalledWith(500);
-    expect(mockJson).toHaveBeenCalledWith({ error: 'Error interno del servidor' });
+    expect(mockJson).toHaveBeenCalledWith({ error: 'Internal server error' });
   });
 
-  it('debería retornar 500 si fallan los eventos de tramo', async () => {
+  it('should return 500 when segment events query fails', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.rutas.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.eventotramo.findMany as jest.Mock).mockRejectedValueOnce(new Error('db'));
@@ -159,7 +159,7 @@ describe('getMapaData', () => {
     expect(mockStatus).toHaveBeenCalledWith(500);
   });
 
-  it('debería serializar estaciones y recorridos con números', async () => {
+  it('should serialize stations and paths with numbers', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
       { idEstacion: 2, NombreEstacion: 'B', lat: '-35', lon: '-59', Accesible: false }
     ]);
@@ -189,7 +189,7 @@ describe('getMapaData', () => {
     );
   });
 
-  it('debería deduplicar tramo con id inicio mayor que fin (par canónico)', async () => {
+  it('should dedupe segment when start id > end id (canonical pair)', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.rutas.findMany as jest.Mock).mockResolvedValue([]);
     const ahora = new Date();
@@ -225,7 +225,7 @@ describe('getMapaData', () => {
     expect(body.tramosBloqueados[0].idEventoTramo).toBe(1);
   });
 
-  it('par canónico con id inicio menor que fin (rama a < b)', async () => {
+  it('canonical pair with start id less than end id (branch a < b)', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.rutas.findMany as jest.Mock).mockResolvedValue([]);
     const ahora = new Date();
@@ -250,7 +250,7 @@ describe('getMapaData', () => {
     expect(body.tramosBloqueados[0].desde).toEqual([-10, -20]);
   });
 
-  it('incluye Accesible aunque venga null en DB', async () => {
+  it('includes Accesible even when DB returns null', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
       { idEstacion: 1, NombreEstacion: 'X', lat: '0', lon: '0', Accesible: null }
     ]);

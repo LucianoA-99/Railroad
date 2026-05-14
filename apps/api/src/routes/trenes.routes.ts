@@ -4,12 +4,12 @@ import { checkRol, ROLES } from '../services/auth.middleware';
 
 const router = Router();
 
-// --- RUTAS PÚBLICAS O PARA OBSERVADORES ---
-// Ambos roles pueden ver los trenes
+// --- Public or observer routes ---
+// Both roles can read trains
 router.get('/', checkRol([ROLES.ADMIN, ROLES.OBSERVADOR]), TrenesController.getConEstado);
 
-// --- RUTAS PROTEGIDAS (SOLO ADMIN) ---
-// Solo el Admin puede crear, borrar o modificar estados
+// --- Admin-only routes ---
+// Only Admin can create, delete, or change state
 router.post('/', checkRol([ROLES.ADMIN]), TrenesController.create);
 router.delete('/:id', checkRol([ROLES.ADMIN]), TrenesController.delete);
 
@@ -23,7 +23,7 @@ router.post(
   TrenesController.despacharVariosHaciaDestino
 );
 
-// Control global de simulación
+// Global simulation control
 router.post('/pausar', checkRol([ROLES.ADMIN]), TrenesController.pausarSimulacion);
 router.post('/reanudar', checkRol([ROLES.ADMIN]), TrenesController.reanudarSimulacion);
 

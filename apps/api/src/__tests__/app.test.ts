@@ -25,7 +25,7 @@ jest.mock('../services/simulacion.instance', () => ({
 }));
 
 const admin = { 'x-user-role': 'Admin' };
-const observador = { 'x-user-role': 'Observador' };
+const observer = { 'x-user-role': 'Observer' };
 
 describe('createApp', () => {
   beforeEach(() => {
@@ -40,21 +40,21 @@ describe('createApp', () => {
     (prisma.eventos.findMany as jest.Mock).mockResolvedValue([]);
   });
 
-  it('expone GET /api/mapa/config', async () => {
+  it('exposes GET /api/mapa/config', async () => {
     const res = await request(createApp()).get('/api/mapa/config');
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ estaciones: [], recorridos: [], tramosBloqueados: [] });
   });
 
-  it('monta /trenes (Observador)', async () => {
-    const res = await request(createApp()).get('/trenes').set(observador);
+  it('mounts /trenes (Observer)', async () => {
+    const res = await request(createApp()).get('/trenes').set(observer);
 
     expect(res.status).toBe(200);
     expect(simulacionTick.getEstado).toHaveBeenCalled();
   });
 
-  it('monta /simulacion/estado', async () => {
+  it('mounts /simulacion/estado', async () => {
     const res = await request(createApp()).get('/simulacion/estado');
 
     expect(res.status).toBe(200);
@@ -62,35 +62,35 @@ describe('createApp', () => {
     expect(simulacionSvc.getEstado).toHaveBeenCalled();
   });
 
-  it('monta /api/usuarios', async () => {
+  it('mounts /api/usuarios', async () => {
     const res = await request(createApp()).get('/api/usuarios').set(admin);
 
     expect(res.status).toBe(200);
     expect(prisma.usuarios.findMany).toHaveBeenCalled();
   });
 
-  it('monta /api/estaciones', async () => {
+  it('mounts /api/estaciones', async () => {
     const res = await request(createApp()).get('/api/estaciones').set(admin);
 
     expect(res.status).toBe(200);
     expect(prisma.estaciones.findMany).toHaveBeenCalled();
   });
 
-  it('monta /api/rutas', async () => {
+  it('mounts /api/rutas', async () => {
     const res = await request(createApp()).get('/api/rutas').set(admin);
 
     expect(res.status).toBe(200);
     expect(prisma.rutas.findMany).toHaveBeenCalled();
   });
 
-  it('monta /api/trenes (admin)', async () => {
+  it('mounts /api/trenes (admin)', async () => {
     const res = await request(createApp()).get('/api/trenes').set(admin);
 
     expect(res.status).toBe(200);
     expect(prisma.trenes.findMany).toHaveBeenCalled();
   });
 
-  it('monta /api/eventos/tramos/catalogo', async () => {
+  it('mounts /api/eventos/tramos/catalogo', async () => {
     const res = await request(createApp()).get('/api/eventos/tramos/catalogo').set(admin);
 
     expect(res.status).toBe(200);

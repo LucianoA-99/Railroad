@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormFeedbackBanner } from './FormFeedbackBanner';
-import { emailEsValido, validarPasswordComplejidad, MENSAJE_REQUISITOS_CONTRASEÑA } from '../utils/validation';
+import { isValidEmail, passwordMeetsComplexityRules, PASSWORD_COMPLEXITY_HINT } from '../utils/validation';
 
 interface Usuario {
   idUsuarios: number;
@@ -38,7 +38,7 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
       const data = (await res.json()) as Usuario[];
       setUsuarios(data);
     } catch (error) {
-      console.error("Error cargando usuarios:", error);
+      console.error('Error loading users:', error);
     } finally {
       setLoading(false);
     }
@@ -59,15 +59,15 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
     const nombreTrim = formData.nombre.trim();
     const emailTrim = formData.email.trim();
     if (!nombreTrim) {
-      setFeedback({ variant: 'error', text: 'El nombre es obligatorio.' });
+      setFeedback({ variant: 'error', text: 'Name is required.' });
       return;
     }
-    if (!emailEsValido(emailTrim)) {
-      setFeedback({ variant: 'error', text: 'Ingresá un correo electrónico válido.' });
+    if (!isValidEmail(emailTrim)) {
+      setFeedback({ variant: 'error', text: 'Enter a valid email address.' });
       return;
     }
-    if (!editUser && !validarPasswordComplejidad(formData.password)) {
-      setFeedback({ variant: 'error', text: MENSAJE_REQUISITOS_CONTRASEÑA });
+    if (!editUser && !passwordMeetsComplexityRules(formData.password)) {
+      setFeedback({ variant: 'error', text: PASSWORD_COMPLEXITY_HINT });
       return;
     }
 
@@ -88,19 +88,19 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
       if (res.ok) {
         setEditUser(null);
         setFormData({ nombre: '', email: '', password: '', idRol: 2 });
-        setFeedback({ variant: 'success', text: editUser ? 'Usuario actualizado.' : 'Usuario creado.' });
+        setFeedback({ variant: 'success', text: editUser ? 'User updated.' : 'User created.' });
         fetchUsuarios();
       } else {
         const err = (await res.json()) as { error?: string };
-        setFeedback({ variant: 'error', text: err.error || 'Error en la operación' });
+        setFeedback({ variant: 'error', text: err.error || 'Operation failed' });
       }
     } catch (error) {
-      console.error("Error al guardar:", error);
-      setFeedback({ variant: 'error', text: 'No se pudo guardar. Revisá la red o que la API esté en marcha.' });
+      console.error('Error saving user:', error);
+      setFeedback({ variant: 'error', text: 'Could not save. Check the network or that the API is running.' });
     }
   };
 
-  const ejecutarDelete = async () => {
+  const confirmDeactivateUser = async () => {
     if (deleteConfirmId == null) return;
     const id = deleteConfirmId;
     setDeleteConfirmId(null);
@@ -108,14 +108,14 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
       const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        setFeedback({ variant: 'error', text: err.error || 'No se pudo desactivar el usuario.' });
+        setFeedback({ variant: 'error', text: err.error || 'Could not deactivate user.' });
         return;
       }
-      setFeedback({ variant: 'success', text: 'Usuario desactivado correctamente.' });
+      setFeedback({ variant: 'success', text: 'User deactivated.' });
       fetchUsuarios();
     } catch (error) {
-      console.error("Error al eliminar:", error);
-      setFeedback({ variant: 'error', text: 'Error de red al desactivar el usuario.' });
+      console.error('Error deactivating user:', error);
+      setFeedback({ variant: 'error', text: 'Network error while deactivating the user.' });
     }
   };
 
@@ -125,19 +125,19 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
     <>
       <ConfirmDialog
         isOpen={deleteConfirmId !== null}
-        title="Desactivar usuario"
-        message="¿Seguro que querés desactivar este usuario? No podrá iniciar sesión hasta que un administrador lo reactive."
-        confirmLabel="Desactivar"
-        cancelLabel="Cancelar"
+        title="Deactivate user"
+        message="Deactivate this user? They cannot sign in until an administrator reactivates them."
+        confirmLabel="Deactivate"
+        cancelLabel="Cancel"
         danger
         onCancel={() => setDeleteConfirmId(null)}
-        onConfirm={() => void ejecutarDelete()}
+        onConfirm={() => void confirmDeactivateUser()}
         data-testid="modal-users-confirm-delete"
       />
       <div className="modal-overlay" style={styles.overlay} data-testid="modal-users-overlay">
         <div className="modal-content" style={styles.modal} data-testid="modal-users">
           <div style={styles.header}>
-            <h2>Gestión de Usuarios (Admin)</h2>
+            <h2>Users (Admin)</h2>
             <button onClick={onClose} style={styles.closeBtn} type="button" data-testid="modal-users-close">
               &times;
             </button>
@@ -154,7 +154,7 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
 
           <form onSubmit={handleSubmit} style={styles.form} data-testid="modal-users-form">
             <input
-              placeholder="Nombre"
+              placeholder="Name"
               value={formData.nombre}
               onChange={(e) => {
                 setFormData({ ...formData, nombre: e.target.value });
@@ -192,28 +192,28 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
               onChange={(e) => setFormData({ ...formData, idRol: Number(e.target.value) })}
               data-testid="modal-users-select-rol"
             >
-              <option value={1}>Administrador</option>
-              <option value={2}>Observador</option>
+              <option value={1}>Administrator</option>
+              <option value={2}>Observer</option>
             </select>
             <button type="submit" style={styles.saveBtn} data-testid="modal-users-submit">
-              {editUser ? 'Actualizar Usuario' : 'Crear Usuario'}
+              {editUser ? 'Update user' : 'Create user'}
             </button>
             {editUser && (
               <button type="button" onClick={() => setEditUser(null)} data-testid="modal-users-cancel-edit">
-                Cancelar Edición
+                Cancel edit
               </button>
             )}
           </form>
 
           <div style={styles.listContainer} data-testid="modal-users-list">
-            {loading ? <p data-testid="modal-users-loading">Cargando...</p> : (
+            {loading ? <p data-testid="modal-users-loading">Loading...</p> : (
               <table style={styles.table} data-testid="modal-users-table">
                 <thead>
                   <tr>
-                    <th>Nombre</th>
+                    <th>Name</th>
                     <th>Email</th>
-                    <th>Rol</th>
-                    <th>Acciones</th>
+                    <th>Role</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -232,7 +232,7 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
                           }}
                           data-testid={`modal-users-btn-edit-${u.idUsuarios}`}
                         >
-                          Editar
+                          Edit
                         </button>
                         <button
                           type="button"
@@ -240,7 +240,7 @@ export const UsersManagementModal: React.FC<UsersManagementModalProps> = ({ isOp
                           style={styles.deleteBtn}
                           data-testid={`modal-users-btn-delete-${u.idUsuarios}`}
                         >
-                          Desactivar
+                          Deactivate
                         </button>
                       </td>
                     </tr>

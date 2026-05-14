@@ -4,11 +4,18 @@ import { prisma } from '../lib/prisma';
 import { simulacionService } from '../services/simuladorTick.instance';
 import { calcularDistancia } from '../../../../packages/database/cjs/geoUtils';
 
-/** Si el tren está a menos de esto del punto destino (km), se considera “ya en destino” aunque `estacionActualId` esté mal cargado. */
+/** If the train is closer than this to the destination point (km), treat as “already at destination” even when `estacionActualId` is wrong. */
 const UMBRAL_KM_YA_EN_DESTINO = 0.75;
 
+function readDestinationStationIdInput(body: {
+  destinoEstacionId?: number | string | null;
+  destinationStationId?: number | string | null;
+}): number | string | null | undefined {
+  return body.destinationStationId ?? body.destinoEstacionId;
+}
+
 export class TrenesController {
-  /** Al detener el tren, cierra la asignación de ruta abierta (fechafin null) para poder borrarlo después. */
+  /** When stopping the train, closes the open route assignment (fechafin null) so it can be deleted later. */
   private static async cerrarRutaActivaSiStopped(tx: Prisma.TransactionClient, trenId: number) {
     await tx.trenruta.updateMany({
       where: { idTren: trenId, fechafin: null },
@@ -21,8 +28,8 @@ export class TrenesController {
   }
 
   /**
-   * Estación "Montevideo" por nombre: prioriza la que contiene "Central" (ej. Montevideo Central),
-   * para no usar `findFirst` arbitrario sobre varias estaciones con "Montevideo" en el nombre.
+   * "Montevideo" station by name: prefer the one whose name contains "Central" (e.g. Montevideo Central)
+   * so we do not use an arbitrary `findFirst` when several stations include "Montevideo".
    */
   private static async resolverEstacionNombreMontevideo(): Promise<
     Prisma.estacionesGetPayload<{
@@ -40,8 +47,8 @@ export class TrenesController {
   }
 
   /**
-   * Si el tren ya está parado en la estación destino (posición actual), devuelve mensaje para el cliente.
-   * Coincide por id, por nombre normalizado, o por proximidad geográfica (corrige `estacionActualId` desincronizado).
+   * When the train is already stopped at the destination station (current position), return a message for the client.
+   * Matches by id, normalized name, or geographic proximity (fixes out-of-sync `estacionActualId`).
    */
   private static async mensajeSiTrenYaEnEstacionDestino(
     trenId: number,
@@ -63,7 +70,7 @@ export class TrenesController {
     const pos = tren.posiciontren_actual;
     const idActual = pos.estacionActualId;
     if (idActual === destinoEstacionId) {
-      return `${tren.Nombre} (#${trenId}) ya se encuentra en ${estDest.NombreEstacion}.`;
+      return `${tren.Nombre} (#${trenId}) is already at ${estDest.NombreEstacion}.`;
     }
 
     const latP = Number(pos.lat);
@@ -76,7 +83,7 @@ export class TrenesController {
     ) {
       const dKm = calcularDistancia(latP, lonP, Number(estDest.lat), Number(estDest.lon));
       if (dKm <= UMBRAL_KM_YA_EN_DESTINO) {
-        return `${tren.Nombre} (#${trenId}) ya se encuentra en ${estDest.NombreEstacion} (posición coincide con el destino).`;
+        return `${tren.Nombre} (#${trenId}) is already at ${estDest.NombreEstacion} (position matches destination).`;
       }
     }
 
@@ -89,7 +96,7 @@ export class TrenesController {
       TrenesController.normalizarNombreEstacion(estActual.NombreEstacion) ===
         TrenesController.normalizarNombreEstacion(estDest.NombreEstacion)
     ) {
-      return `${tren.Nombre} (#${trenId}) ya se encuentra en ${estDest.NombreEstacion}.`;
+      return `${tren.Nombre} (#${trenId}) is already at ${estDest.NombreEstacion}.`;
     }
     return null;
   }
@@ -129,7 +136,7 @@ export class TrenesController {
     };
   }
 
-  /** Listado plano para ABM (admin). */
+  /** Flat list for admin CRUD. */
   static async listForAdmin(req: Request, res: Response) {
     try {
       const rows = await prisma.trenes.findMany({
@@ -146,7 +153,7 @@ export class TrenesController {
       return res.json(rows.map(TrenesController.serializeTrenAdmin));
     } catch (error) {
       console.error(error);
-      return res.status(500).json({ error: 'Error al obtener trenes' });
+      return res.status(500).json({ error: 'Could not load trains' });
     }
   }
 
@@ -164,16 +171,16 @@ export class TrenesController {
           }
         }
       });
-      if (!row) return res.status(404).json({ error: 'Tren no encontrado' });
+      if (!row) return res.status(404).json({ error: 'Train not found' });
       return res.json(TrenesController.serializeTrenAdmin(row));
     } catch (error) {
       console.error(error);
-      return res.status(500).json({ error: 'Error al obtener el tren' });
+      return res.status(500).json({ error: 'Could not load train' });
     }
   }
 
   static async getAll(req: Request, res: Response) {
-    // Accesible por Admin y Observador (por defecto en las rutas)
+    // Accessible by Admin and Observer (default on routes)
     try {
       const trenes = await prisma.trenes.findMany({
         select: {
@@ -185,7 +192,7 @@ export class TrenesController {
       });
       return res.json({ trenes });
     } catch (error) {
-      return res.status(500).json({ error: 'Error al obtener trenes' });
+      return res.status(500).json({ error: 'Could not load trains' });
     }
   }
 
@@ -211,7 +218,7 @@ static async getConEstado(req: Request, res: Response) {
           idTren: tren.idTren,
           Nombre: tren.Nombre,
           Estado: tren.Estado,
-          /** Siempre el valor configurado en DB (antes se mostraba 0 si no estaba RUNNING y parecía que el PATCH no aplicaba). */
+          /** Always the DB-configured value (previously showed 0 when not RUNNING so PATCH looked broken). */
           VelocidadKmh: tren.VelocidadKmh,
 
           posicion: {
@@ -231,7 +238,7 @@ static async getConEstado(req: Request, res: Response) {
       return res.json({ trenes: resultado });
     } catch (error) {
       console.error(error);
-      return res.status(500).json({ error: 'Error al obtener estado con dirección' });
+      return res.status(500).json({ error: 'Could not load train state with direction' });
     }
   }
 
@@ -241,7 +248,7 @@ static async getConEstado(req: Request, res: Response) {
       const { Nombre, VelocidadKmh, idEstacionInicial } = req.body;
 
       if (!Nombre) {
-        return res.status(400).json({ error: 'El campo Nombre es obligatorio' });
+        return res.status(400).json({ error: 'Name is required' });
       }
 
       let base:
@@ -263,8 +270,8 @@ static async getConEstado(req: Request, res: Response) {
         return res.status(404).json({
           error:
             idEstacionInicial != null
-              ? 'La estación inicial indicada no existe'
-              : 'No se encontró la estación base de Montevideo en la DB'
+              ? 'The specified initial station does not exist'
+              : 'Montevideo base station was not found in the database'
         });
       }
 
@@ -295,9 +302,9 @@ static async getConEstado(req: Request, res: Response) {
 
       return res.status(201).json(TrenesController.serializeTrenAdmin(nuevoTren));
     } catch (error: any) {
-      console.error('Error detallado al crear tren:', error);
+      console.error('Detailed error while creating train:', error);
       return res.status(500).json({
-        error: 'Error interno',
+        error: 'Internal error',
         details: error.message
       });
     }
@@ -313,7 +320,7 @@ static async getConEstado(req: Request, res: Response) {
       });
 
       if (!trenExistente) {
-        return res.status(404).json({ error: 'Tren no encontrado' });
+        return res.status(404).json({ error: 'Train not found' });
       }
 
       const body = req.body as {
@@ -339,19 +346,19 @@ static async getConEstado(req: Request, res: Response) {
       if (velocidadIn !== undefined) {
         const v = Number(velocidadIn);
         if (!Number.isFinite(v) || v < 0) {
-          return res.status(400).json({ error: 'VelocidadKmh debe ser un número >= 0' });
+          return res.status(400).json({ error: 'VelocidadKmh must be a number >= 0' });
         }
         data.VelocidadKmh = Math.trunc(v);
       }
       if (estadoVal !== undefined) {
         if (!['RUNNING', 'PAUSED', 'STOPPED'].includes(estadoVal)) {
-          return res.status(400).json({ error: 'Estado inválido. Use RUNNING, PAUSED o STOPPED' });
+          return res.status(400).json({ error: 'Invalid state. Use RUNNING, PAUSED, or STOPPED' });
         }
         data.Estado = estadoVal;
       }
 
       if (Object.keys(data).length === 0) {
-        return res.status(400).json({ error: 'No hay campos para actualizar' });
+        return res.status(400).json({ error: 'No fields to update' });
       }
 
       const trenActualizado = await prisma.$transaction(async tx => {
@@ -388,7 +395,7 @@ static async getConEstado(req: Request, res: Response) {
       return res.json(row ? TrenesController.serializeTrenAdmin(row) : trenActualizado);
     } catch (error) {
       console.error(error);
-      return res.status(500).json({ error: 'Error al actualizar tren' });
+      return res.status(500).json({ error: 'Could not update train' });
     }
   }
 
@@ -399,21 +406,21 @@ static async getConEstado(req: Request, res: Response) {
       const trenId = Number(id);
 
       if (!estado) {
-        return res.status(400).json({ error: 'El campo "estado" es obligatorio en el body' });
+        return res.status(400).json({ error: 'The "estado" field is required in the body' });
       }
 
-      // Validar estados permitidos
+      // Validate allowed states
       if (!['RUNNING', 'PAUSED', 'STOPPED'].includes(estado)) {
-        return res.status(400).json({ error: 'Estado inválido. Use RUNNING, PAUSED o STOPPED' });
+        return res.status(400).json({ error: 'Invalid state. Use RUNNING, PAUSED, or STOPPED' });
       }
 
-      // VALIDACIÓN: Verificar si el tren existe antes de cambiar el estado
+      // Ensure the train exists before changing state
       const trenExistente = await prisma.trenes.findUnique({
         where: { idTren: trenId }
       });
 
       if (!trenExistente) {
-        return res.status(404).json({ error: 'Tren no encontrado' });
+        return res.status(404).json({ error: 'Train not found' });
       }
 
       const trenActualizado = await prisma.$transaction(async tx => {
@@ -427,18 +434,18 @@ static async getConEstado(req: Request, res: Response) {
         return updated;
       });
 
-      // Sincronizar con el motor de simulación
+      // Sync with simulation engine
       if (estado === "RUNNING") {
         await simulacionService.inicializarTrenes();
       } else {
-        // Si es PAUSED o STOPPED, lo quitamos de la memoria activa para ahorrar CPU
-        // Al volver a RUNNING, el simulador lo recargará con su progreso actual
+        // PAUSED or STOPPED: remove from active memory to save CPU
+        // When back to RUNNING, the simulator reloads it with current progress
         simulacionService.eliminarTrenDeMemoria(trenId);
       }
 
-      return res.json({ message: `Estado actualizado a ${estado}`, tren: trenActualizado });
+      return res.json({ message: `State updated to ${estado}`, tren: trenActualizado });
     } catch (error) {
-      return res.status(500).json({ error: 'Error al actualizar el estado del tren' });
+      return res.status(500).json({ error: 'Could not update train state' });
     }
   }
 
@@ -464,13 +471,13 @@ static async delete(req: Request, res: Response) {
     });
 
     if (!tren) {
-      return res.status(404).json({ error: 'Tren no encontrado.' });
+      return res.status(404).json({ error: 'Train not found.' });
     }
 
     if (tren.Estado === "RUNNING" || tren.trenruta.length > 0) {
       return res.status(400).json({ 
-        error: 'No se puede borrar: El tren tiene una ruta activa en este momento.',
-        detalle: tren.Estado === "RUNNING" ? "Estado actual: En movimiento" : "Estado actual: Con ruta asignada"
+        error: 'Cannot delete: the train has an active route at the moment.',
+        detail: tren.Estado === "RUNNING" ? "Current state: moving" : "Current state: route assigned"
       });
     }
 
@@ -483,18 +490,18 @@ static async delete(req: Request, res: Response) {
 
     simulacionService.eliminarTrenDeMemoria(trenId);
 
-    return res.json({ message: `Tren ${trenId} eliminado de la flota.` });
+    return res.json({ message: `Train ${trenId} removed from the fleet.` });
 
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ error: 'Error al procesar la baja del tren.' });
+    return res.status(500).json({ error: 'Could not process train deletion.' });
   }
 }
 
   /**
-   * modo `normal`: destino = fin de línea; no teletransporta: mantiene estación/coords si ya hay posición (solo resetea tramo).
-   * modo `inverso`: mismo criterio (el simulador lleva el tren por el grafo hasta el inicio del recorrido y luego hacia la 1.ª estación).
-   * modo `hacia_destino`: destino = destinoPersonalizadoId (ej. Montevideo); `rutaId` puede ser null (solo destino, sin recorrido asignado).
+   * `normal` mode: goal = line end; no teleport: keeps station/coords when position exists (only resets segment).
+   * `inverso` mode: same rule (simulator moves train on graph to route start then toward the first station).
+   * `hacia_destino` mode: goal = destinoPersonalizadoId (e.g. Montevideo); `rutaId` may be null (destination only, no route).
    */
   private static async ejecutarDespachoEnTx(
     tx: Prisma.TransactionClient,
@@ -508,10 +515,10 @@ static async delete(req: Request, res: Response) {
     const { trenId, rutaId, modo, destinoPersonalizadoId } = opts;
 
     if ((modo === 'normal' || modo === 'inverso') && (rutaId == null || Number.isNaN(rutaId))) {
-      throw new Error('Este modo requiere idRuta');
+      throw new Error('This mode requires idRuta');
     }
     if (modo === 'hacia_destino' && destinoPersonalizadoId == null) {
-      throw new Error('hacia_destino requiere destinoPersonalizadoId');
+      throw new Error('hacia_destino requires destinoPersonalizadoId');
     }
 
     let primera: { idEstacion: number; estaciones: { lat: unknown; lon: unknown } };
@@ -526,7 +533,7 @@ static async delete(req: Request, res: Response) {
       });
 
       if (!rutaRows || rutaRows.rutaestacion.length === 0) {
-        throw new Error('Ruta no encontrada o vacía');
+        throw new Error('Route not found or empty');
       }
 
       const ord = rutaRows.rutaestacion;
@@ -534,15 +541,15 @@ static async delete(req: Request, res: Response) {
       ultima = ord[ord.length - 1];
     } else {
       /**
-       * Sin `idRuta` solo aplica `hacia_destino`. Antes se usaba una “fallback” que tomaba otra parada
-       * de `rutaestacion` distinta al destino (p. ej. Canelones) y el tren spawneaba lejos de Montevideo.
-       * Se ancla siempre en la estación destino del viaje.
+       * Without `idRuta` only `hacia_destino` applies. Previously a fallback picked another `rutaestacion`
+       * stop than the destination (e.g. Canelones) and the train spawned far from Montevideo.
+       * Always anchor on the trip destination station.
        */
       const e = await tx.estaciones.findUnique({
         where: { idEstacion: destinoPersonalizadoId! },
         select: { idEstacion: true, lat: true, lon: true }
       });
-      if (!e) throw new Error('Estación destino no existe');
+      if (!e) throw new Error('Destination station does not exist');
       primera = { idEstacion: e.idEstacion, estaciones: { lat: e.lat, lon: e.lon } };
       ultima = primera;
     }
@@ -648,17 +655,18 @@ static async delete(req: Request, res: Response) {
         idTren?: number;
         idRuta?: number;
         sentidoInverso?: boolean;
-        /** Si true: destino = estación "Montevideo" (por nombre) o la de destinoEstacionId */
+        /** If true: destination = “Montevideo” station (by name) or `destinationStationId` / legacy `destinoEstacionId`. */
         haciaMontevideo?: boolean;
         destinoEstacionId?: number | string | null;
+        destinationStationId?: number | string | null;
       };
 
       const trenId = Number(body.idTren);
       if (isNaN(trenId)) {
-        return res.status(400).json({ error: 'IDs inválidos', details: 'idTren debe ser un número.' });
+        return res.status(400).json({ error: 'Invalid ids', details: 'idTren must be a number.' });
       }
 
-      /** `Boolean("false")` es true en JS; el front a veces manda string. */
+      /** `Boolean("false")` is true in JS; the front sometimes sends a string. */
       const quiereInverso = (() => {
         const v: unknown = body.sentidoInverso;
         if (v === true) return true;
@@ -671,11 +679,12 @@ static async delete(req: Request, res: Response) {
         }
         return false;
       })();
-      const quiereHacia = Boolean(body.haciaMontevideo) || body.destinoEstacionId != null;
+      const destinoRaw = readDestinationStationIdInput(body);
+      const quiereHacia = Boolean(body.haciaMontevideo) || destinoRaw != null;
 
       if (quiereInverso && quiereHacia) {
         return res.status(400).json({
-          error: 'Usá solo una opción: sentido inverso o destino personalizado (Montevideo), no ambas'
+          error: 'Use only one option: reverse direction or custom destination (Montevideo), not both'
         });
       }
 
@@ -684,20 +693,20 @@ static async delete(req: Request, res: Response) {
 
       if (quiereHacia) {
         modo = 'hacia_destino';
-        if (body.destinoEstacionId != null && String(body.destinoEstacionId).trim() !== '') {
-          destinoPersonalizadoId = Number(body.destinoEstacionId);
+        if (destinoRaw != null && String(destinoRaw).trim() !== '') {
+          destinoPersonalizadoId = Number(destinoRaw);
           const existe = await prisma.estaciones.findUnique({
             where: { idEstacion: destinoPersonalizadoId }
           });
           if (!existe) {
-            return res.status(400).json({ error: 'destinoEstacionId no existe' });
+            return res.status(400).json({ error: 'destinationStationId does not exist' });
           }
         } else {
           const mv = await TrenesController.resolverEstacionNombreMontevideo();
           if (!mv) {
             return res.status(400).json({
               error:
-                'No hay estación con nombre que contenga "Montevideo". Creala o pasá destinoEstacionId.'
+                'No station name contains "Montevideo". Create one or pass destinationStationId.'
             });
           }
           destinoPersonalizadoId = mv.idEstacion;
@@ -711,14 +720,14 @@ static async delete(req: Request, res: Response) {
       if (rawRuta !== undefined && rawRuta !== null && String(rawRuta).trim() !== '') {
         const n = Number(rawRuta);
         if (!Number.isFinite(n) || n < 1) {
-          return res.status(400).json({ error: 'idRuta inválido', details: 'Debe ser un id de ruta >= 1.' });
+          return res.status(400).json({ error: 'Invalid idRuta', details: 'Must be a route id >= 1.' });
         }
         rutaId = n;
       }
       if (modo !== 'hacia_destino' && rutaId == null) {
         return res.status(400).json({
-          error: 'IDs inválidos',
-          details: 'Para modo normal o inverso, idRuta es obligatorio.'
+          error: 'Invalid ids',
+          details: 'For normal or reverse mode, idRuta is required.'
         });
       }
 
@@ -729,7 +738,7 @@ static async delete(req: Request, res: Response) {
         }
       }
 
-      /** Evita despachos inútiles: ya en fin de línea pidiendo ir al fin, o ya en inicio pidiendo vuelta. */
+      /** Skip useless dispatches: already at terminus requesting forward, or at start requesting return. */
       if (modo !== 'hacia_destino' && rutaId != null) {
         const pos = await prisma.posiciontren_actual.findUnique({
           where: { idTren: trenId },
@@ -747,13 +756,13 @@ static async delete(req: Request, res: Response) {
           if (modo === 'inverso' && aqui === ultima) {
             return res.status(400).json({
               error:
-                'El tren ya está en el fin de línea de esta ruta. Elegí «Sentido inverso (vuelta…)» para volver hacia la primera estación.'
+                'The train is already at the end of this route. Choose reverse direction to return toward the first station.'
             });
           }
           if (modo === 'normal' && aqui === primera) {
             return res.status(400).json({
               error:
-                'El tren ya está en la primera estación del recorrido. Elegí «Sentido normal (hacia fin de línea)» u otro destino.'
+                'The train is already at the first station of the route. Choose normal direction toward the terminus or another destination.'
             });
           }
         }
@@ -773,38 +782,44 @@ static async delete(req: Request, res: Response) {
       try {
         if (typeof simulacionService.inicializarTrenes === 'function') {
           await simulacionService.inicializarTrenes();
-          const etiquetaDespacho =
+          const dispatchSyncLabel =
             modo === 'hacia_destino'
-              ? 'hacia destino elegido'
+              ? 'toward selected destination'
               : modo === 'inverso'
-                ? 'hacia fin de línea (última estación del orden)'
-                : 'vuelta hacia la 1.ª estación del orden';
-          console.log(`✅ Tren ${trenId}: simulador sincronizado (${etiquetaDespacho}).`);
+                ? 'toward line end (last station in order)'
+                : 'return toward 1st station in order';
+          console.log(`✅ Train ${trenId}: simulator synced (${dispatchSyncLabel}).`);
         }
       } catch (simError) {
-        console.warn('⚠️ Advertencia al sincronizar memoria:', simError);
+        console.warn('⚠️ Warning while syncing memory:', simError);
       }
 
       return res.json({
-        message: 'Tren despachado correctamente',
-        detalles: { trenId, rutaId, modo, destinoPersonalizadoId }
+        message: 'Train dispatched successfully',
+        dispatch: {
+          trainId: trenId,
+          routeId: rutaId,
+          mode: modo,
+          customDestinationStationId: destinoPersonalizadoId
+        }
       });
     } catch (error: any) {
-      console.error('❌ Error crítico en despacho:', error);
+      console.error('❌ Critical dispatch error:', error);
       return res.status(500).json({
-        error: 'No se pudo despachar el tren',
+        error: 'Could not dispatch train',
         details: error.message
       });
     }
   }
 
-  /** Varios trenes hacia la misma estación destino (por defecto Montevideo). La ruta es opcional (solo destino). */
+  /** Batch several trains toward the same destination station (default Montevideo). Route is optional (destination only). */
   static async despacharVariosHaciaDestino(req: Request, res: Response) {
     try {
       const body = req.body as {
         idTrenes?: number[];
         idRuta?: number;
         destinoEstacionId?: number | string | null;
+        destinationStationId?: number | string | null;
       };
 
       const ids = Array.isArray(body.idTrenes) ? body.idTrenes.map(Number).filter(n => !isNaN(n)) : [];
@@ -813,43 +828,42 @@ static async delete(req: Request, res: Response) {
       if (rawRuta !== undefined && rawRuta !== null && String(rawRuta).trim() !== '') {
         const n = Number(rawRuta);
         if (!Number.isFinite(n) || n < 1) {
-          return res.status(400).json({ error: 'idRuta inválido', details: 'Debe ser un id de ruta >= 1.' });
+          return res.status(400).json({ error: 'Invalid idRuta', details: 'Must be a route id >= 1.' });
         }
         rutaId = n;
       }
 
       if (ids.length === 0) {
-        return res.status(400).json({ error: 'Se requiere idTrenes (array no vacío)' });
+        return res.status(400).json({ error: 'idTrenes is required (non-empty array)' });
       }
 
+      const destinoRaw = readDestinationStationIdInput(body);
       let destinoPersonalizadoId: number | null =
-        body.destinoEstacionId != null && String(body.destinoEstacionId).trim() !== ''
-          ? Number(body.destinoEstacionId)
-          : null;
+        destinoRaw != null && String(destinoRaw).trim() !== '' ? Number(destinoRaw) : null;
 
       if (destinoPersonalizadoId != null) {
         const existe = await prisma.estaciones.findUnique({
           where: { idEstacion: destinoPersonalizadoId }
         });
         if (!existe) {
-          return res.status(400).json({ error: 'destinoEstacionId no existe' });
+          return res.status(400).json({ error: 'destinationStationId does not exist' });
         }
       } else {
         const mv = await TrenesController.resolverEstacionNombreMontevideo();
         if (!mv) {
           return res.status(400).json({
-            error: 'No hay estación Montevideo; indicá destinoEstacionId'
+            error: 'No Montevideo station; provide destinationStationId'
           });
         }
         destinoPersonalizadoId = mv.idEstacion;
       }
 
-      const resultados: { idTren: number; ok: boolean; error?: string }[] = [];
+      const results: { trainId: number; ok: boolean; error?: string }[] = [];
 
       for (const trenId of ids) {
         const ya = await TrenesController.mensajeSiTrenYaEnEstacionDestino(trenId, destinoPersonalizadoId);
         if (ya) {
-          resultados.push({ idTren: trenId, ok: false, error: ya });
+          results.push({ trainId: trenId, ok: false, error: ya });
           continue;
         }
         try {
@@ -862,44 +876,44 @@ static async delete(req: Request, res: Response) {
             });
           });
           simulacionService.eliminarTrenDeMemoria(trenId);
-          resultados.push({ idTren: trenId, ok: true });
+          results.push({ trainId: trenId, ok: true });
         } catch (e: any) {
-          resultados.push({ idTren: trenId, ok: false, error: e?.message || 'Error' });
+          results.push({ trainId: trenId, ok: false, error: e?.message || 'Error' });
         }
       }
 
       try {
         await simulacionService.inicializarTrenes();
       } catch (e) {
-        console.warn('inicializarTrenes tras batch:', e);
+        console.warn('inicializarTrenes after batch dispatch:', e);
       }
 
       return res.json({
-        message: 'Despacho por lotes finalizado',
-        destinoEstacionId: destinoPersonalizadoId,
-        resultados
+        message: 'Batch dispatch finished',
+        destinationStationId: destinoPersonalizadoId,
+        results
       });
     } catch (error: any) {
       console.error(error);
-      return res.status(500).json({ error: 'Error en despacho múltiple', details: error.message });
+      return res.status(500).json({ error: 'Batch dispatch error', details: error.message });
     }
   }
 
   static async pausarSimulacion(req: Request, res: Response) {
     try {
       simulacionService.pausarSimulacion();
-      return res.json({ message: 'Simulación pausada globalmente' });
+      return res.json({ message: 'Simulation paused globally' });
     } catch (error) {
-      return res.status(500).json({ error: 'Error al pausar la simulación' });
+      return res.status(500).json({ error: 'Could not pause simulation' });
     }
   }
 
   static async reanudarSimulacion(req: Request, res: Response) {
     try {
       simulacionService.reanudarSimulacion();
-      return res.json({ message: 'Simulación reanudada' });
+      return res.json({ message: 'Simulation resumed' });
     } catch (error) {
-      return res.status(500).json({ error: 'Error al reanudar la simulación' });
+      return res.status(500).json({ error: 'Could not resume simulation' });
     }
   }
 

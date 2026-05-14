@@ -2,66 +2,66 @@ import crypto from 'crypto';
 import { validarPasswordComplejidad, generarPasswordAleatoria } from '../utils/auth.utils';
 
 describe('auth.utils', () => {
-  describe('validarPasswordComplejidad', () => {
-    it('debería validar contraseñas seguras', () => {
+  describe('validarPasswordComplejidad (password rules)', () => {
+    it('should validate strong passwords', () => {
       expect(validarPasswordComplejidad('Password1!')).toBe(true);
       expect(validarPasswordComplejidad('Test1234@')).toBe(true);
       expect(validarPasswordComplejidad('SecureP@1')).toBe(true);
       expect(validarPasswordComplejidad('aPassword1!')).toBe(true);
     });
 
-    it('debería rechazar contraseñas sin mayúsculas', () => {
+    it('should reject passwords without uppercase', () => {
       expect(validarPasswordComplejidad('password1!')).toBe(false);
     });
 
-    it('debería rechazar contraseñas sin minúsculas', () => {
+    it('should reject passwords without lowercase', () => {
       expect(validarPasswordComplejidad('PASSWORD1!')).toBe(false);
     });
 
-    it('debería rechazar contraseñas sin números', () => {
+    it('should reject passwords without digits', () => {
       expect(validarPasswordComplejidad('Password!@')).toBe(false);
     });
 
-    it('debería rechazar contraseñas sin símbolos', () => {
+    it('should reject passwords without symbols', () => {
       expect(validarPasswordComplejidad('Password123')).toBe(false);
     });
 
-    it('debería rechazar contraseñas menores a 6 caracteres', () => {
+    it('should reject passwords shorter than 6 characters', () => {
       expect(validarPasswordComplejidad('Pa1!')).toBe(false);
     });
 
-    it('debería aceptar contraseñas con todos los requisitos', () => {
+    it('should accept passwords meeting all requirements', () => {
       expect(validarPasswordComplejidad('MyP@ss123')).toBe(true);
     });
 
-    it('debería rechazar salto de línea al final (ancla $)', () => {
+    it('should reject trailing newline (end anchor)', () => {
       expect(validarPasswordComplejidad('Valid1!\n')).toBe(false);
     });
 
-    it('debería rechazar basura antes de la contraseña (ancla ^)', () => {
+    it('should reject junk before password (start anchor)', () => {
       expect(validarPasswordComplejidad('\nValid1!')).toBe(false);
     });
   });
 
-  describe('generarPasswordAleatoria', () => {
-    it('debería generar un string', () => {
+  describe('generarPasswordAleatoria (random password)', () => {
+    it('should generate a string', () => {
       const password = generarPasswordAleatoria();
       expect(typeof password).toBe('string');
     });
 
-    it('debería generar una cadena de longitud fija y cumplir la política de complejidad', () => {
+    it('should generate fixed-length string meeting complexity policy', () => {
       const password = generarPasswordAleatoria();
       expect(password.length).toBe(12);
       expect(validarPasswordComplejidad(password)).toBe(true);
     });
 
-    it('debería cumplir la política en múltiples generaciones', () => {
+    it('should meet policy across multiple generations', () => {
       for (let i = 0; i < 30; i++) {
         expect(validarPasswordComplejidad(generarPasswordAleatoria())).toBe(true);
       }
     });
 
-    it('debería barajar de forma determinista si randomInt devuelve valores fijos', () => {
+    it('should shuffle deterministically when randomInt returns fixed values', () => {
       const seq = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
       let k = 0;
       const spy = jest.spyOn(crypto, 'randomInt').mockImplementation((max: number) => {

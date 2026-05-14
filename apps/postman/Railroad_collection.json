@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "e5bd8831-3cca-48ea-b00c-520d6f42b8b4",
     "name": "Railroad",
-    "description": "Validación funcional + comprobaciones de forma (campos obligatorios) alineadas a apps/api.\n\n**Uso:** Importar este JSON en Postman (Import → archivo). Importá `Railroad-API.postman_environment.json` o definí variables sin dejar valores vacíos que pisen la colección.\n\n**Orden:** «00 Setup» (incluye **POST cuenta Admin** con `adminEmail`/`adminPassword` + header `x-user-role: Admin`) → «1 Auth» **Login OK** guarda `nombreLogin` y valida credenciales reales en BD.\n\n**Headers:** no uses `Content-Type` ni `x-user-role` como query params en la URL; el servidor los toma sólo desde cabeceras (+ JSON en Body).\n\n**Login:** las variables `adminEmail`/`adminPassword` deben ser las mismas que el POST de alta del Setup (201) o un admin ya existente (400 duplicado).\n\n**Bootstrap:** el POST de admin en Setup, como cualquier ABM, requiere que el middleware acepte `x-user-role: Admin` (entorno local / SDET). Sin eso, sembrá un admin en BD y alineá variables.\n\n**Eventos:** sin `idTramoCatalogo` del Setup falla prerequest si no hay tramoruta.",
+    "description": "Functional validation plus shape checks (required fields), aligned with `apps/api`.\n\n**How to use:** Import this JSON in Postman (Import → file). Copy `apps/postman/Railroad_environment.example.json` to `Railroad_environment.json` (or another Postman environment) and set variables—avoid empty values that override the collection defaults.\n\n**Order:** `0 Setup` (includes **POST admin user** with `adminEmail` / `adminPassword` + `x-user-role: Admin` header) → `1 Auth` → **Login OK** stores `nombreLogin` and validates real DB credentials.\n\n**Headers:** Do not send `Content-Type` or `x-user-role` as URL query parameters; the server reads them only from headers (plus JSON body where applicable).\n\n**Login:** `adminEmail` / `adminPassword` must match the Setup POST (201) or an existing admin (400 duplicate).\n\n**Bootstrap:** The Setup admin POST, like other admin CRUD calls, requires middleware to accept `x-user-role: Admin` (local / SDET). Otherwise seed an admin in the DB and align variables.\n\n**Events:** Without `idTramoCatalogo` from Setup, prerequests fail if no route segment exists in the catalog.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "53433476",
     "_collection_link": "https://go.postman.co/collection/53433476-e5bd8831-3cca-48ea-b00c-520d6f42b8b4?source=collection_link"
@@ -12,7 +12,7 @@
       "name": "0 Setup",
       "item": [
         {
-          "name": "GET usuarios — capturar roles y usuario muestra",
+          "name": "GET users — capture roles and sample user",
           "event": [
             {
               "listen": "test",
@@ -20,13 +20,13 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const rows = pm.response.json();",
-                  "pm.test(\"lista de usuarios es array\", () => pm.expect(rows).to.be.an(\"array\"));",
+                  "pm.test(\"user list is an array\", () => pm.expect(rows).to.be.an(\"array\"));",
                   "const obs = rows.find(u => u.roles && u.roles.NombreRol === 'Observador');",
                   "const adm = rows.find(u => u.roles && u.roles.NombreRol === 'Admin');",
                   "if (obs) pm.collectionVariables.set('idRolObservador', String(obs.idRol));",
                   "if (adm) pm.collectionVariables.set('idRolAdmin', String(adm.idRol));",
                   "if (rows[0]) pm.collectionVariables.set('idUsuarioMuestra', String(rows[0].idUsuarios));",
-                  "pm.test(\"si hay usuarios, esquema mínimo\", () => {",
+                  "pm.test(\"when users exist, minimal schema\", () => {",
                   "  if (!rows.length) return;",
                   "  const u = rows[0];",
                   "  pm.expect(u).to.include.keys(\"idUsuarios\",\"nombre\",\"email\",\"activo\",\"idRol\",\"roles\");",
@@ -60,7 +60,7 @@
           "response": []
         },
         {
-          "name": "POST cuenta Admin (credenciales Login OK)",
+          "name": "POST admin account (Login OK credentials)",
           "event": [
             {
               "listen": "prerequest",
@@ -97,9 +97,9 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"201 alta o 400 duplicado\", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));",
+                  "pm.test(\"201 created or 400 duplicate\", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));",
                   "if (pm.response.code === 201) {",
-                  "  pm.test(\"schema sin hash\", () => {",
+                  "  pm.test(\"schema without password hash\", () => {",
                   "    var u = pm.response.json();",
                   "    pm.expect(u).to.not.have.property(\"passwordHash\");",
                   "    pm.expect(u.email).to.be.a(\"string\");",
@@ -146,7 +146,7 @@
           "response": []
         },
         {
-          "name": "GET estaciones — capturar ids",
+          "name": "GET stations — capture ids",
           "event": [
             {
               "listen": "test",
@@ -155,9 +155,9 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const arr = pm.response.json();",
                   "pm.test(\"array\", () => pm.expect(arr).to.be.an(\"array\"));",
-                  "pm.test(\"elemento con campos esperados si hay datos\", () => {",
+                  "pm.test(\"element has expected fields when data exists\", () => {",
                   "  if (!arr.length) {",
-                  "    console.warn(\"Sin estaciones en BD: varios tests siguientes pueden fallar.\");",
+                  "    console.warn(\"No stations in DB: several following tests may fail.\");",
                   "    return;",
                   "  }",
                   "  pm.expect(arr[0]).to.include.keys(\"idEstacion\",\"NombreEstacion\",\"lat\",\"lon\",\"Accesible\");",
@@ -192,7 +192,7 @@
           "response": []
         },
         {
-          "name": "GET rutas — capturar id ruta seed",
+          "name": "GET routes — capture seeded route id",
           "event": [
             {
               "listen": "test",
@@ -201,7 +201,7 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const arr = pm.response.json();",
                   "pm.test(\"array\", () => pm.expect(arr).to.be.an(\"array\"));",
-                  "pm.test(\"ruta tiene idRutas y estaciones si hay datos\", () => {",
+                  "pm.test(\"route has idRutas and stations when data exists\", () => {",
                   "  if (!arr.length) return;",
                   "  pm.expect(arr[0]).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\");",
                   "  pm.expect(arr[0].estaciones).to.be.an(\"array\");",
@@ -235,7 +235,7 @@
           "response": []
         },
         {
-          "name": "GET catálogo tramos",
+          "name": "GET segment catalog",
           "event": [
             {
               "listen": "test",
@@ -279,7 +279,7 @@
           "response": []
         }
       ],
-      "description": "Ejecutar en orden. Incluye alta idempotente del admin de prueba (mismas credenciales que Login OK). Requiere header x-user-role: Admin para endpoints protegidos."
+      "description": "Run in order. Includes idempotent creation of the test admin (same credentials as Login OK). Protected endpoints require the `x-user-role: Admin` header."
     },
     {
       "name": "1 Auth",
@@ -291,7 +291,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "// Si el env «Variables» tiene adminEmail/password vacíos, usar colección / literales.",
+                  "// If environment Variables has empty adminEmail/password, use collection defaults / literals.",
                   "function resolved(v) {",
                   "  if (v === undefined || v === null) return null;",
                   "  var s = String(v).trim();",
@@ -313,7 +313,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "var hint401 = pm.response.code === 401 ? (function(){ try { var b = pm.response.json(); if (String(b.error || '').indexOf('cuenta inactiva') !== -1) return '401: no existe usuario con ese email o activo=false (¡otros pasan con sólo x-user-role!). Creá ese usuario en BD o usá Railroad local.'; return '401: contraseña incorrecta vs hash en BD, o ejecutaste forgot-password.'; } catch (e) { return '401 login'; }})() : '';",
+                  "var hint401 = pm.response.code === 401 ? (function(){ try { var b = pm.response.json(); var err = String(b.error || ''); if (err.toLowerCase().indexOf('inactive') !== -1) return '401: inactive or missing user — create/sync admin in DB or env.'; if (err.toLowerCase().indexOf('invalid credentials') !== -1) return '401: invalid credentials — wrong password vs DB or forgot-password was used.'; return '401: ' + err; } catch (e) { return '401 login'; }})() : '';",
                   "pm.test(\"200 login\", () => pm.expect(pm.response.code, hint401).to.eql(200));",
                   "if (pm.response.code !== 200) return;",
                   "const j = pm.response.json();",
@@ -357,7 +357,7 @@
           "response": []
         },
         {
-          "name": "Login 401 contraseña inválida",
+          "name": "Login 401 invalid password",
           "event": [
             {
               "listen": "prerequest",
@@ -416,7 +416,7 @@
           "response": []
         },
         {
-          "name": "Register (email único timestamp)",
+          "name": "Register (unique email timestamp)",
           "event": [
             {
               "listen": "test",
@@ -458,7 +458,7 @@
           "response": []
         },
         {
-          "name": "Forgot password — email inválido",
+          "name": "Forgot password — invalid email",
           "event": [
             {
               "listen": "test",
@@ -499,7 +499,7 @@
           "response": []
         },
         {
-          "name": "Forgot password — usuario inexistente (404)",
+          "name": "Forgot password — user not found (404)",
           "event": [
             {
               "listen": "test",
@@ -540,14 +540,14 @@
           "response": []
         },
         {
-          "name": "Forgot password — éxito (OPCIONAL: cambia contraseña en BD; reemplazá el email antes de correr)",
+          "name": "Forgot password — success (OPTIONAL: change password in DB; replace email before run)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "// Desactivá este request si no querés alterar BD. Si el email existe, esperá 200 + nuevaPassword.",
-                  "pm.test(\"200 si usuario existe / 404 si no\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "// Disable this request if you do not want to change the DB. If the email exists, expect 200 + nuevaPassword.",
+                  "pm.test(\"200 if user exists / 404 if not\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
                   "const j = pm.response.json();",
                   "if (pm.response.code === 200) pm.test(\"schema\", () => pm.expect(j).to.include.keys(\"message\",\"nuevaPassword\"));"
                 ],
@@ -585,10 +585,10 @@
       ]
     },
     {
-      "name": "2 Seguridad (negativo)",
+      "name": "2 Security (negative)",
       "item": [
         {
-          "name": "403 GET /api/usuarios sin x-user-role",
+          "name": "403 GET /api/usuarios without x-user-role",
           "event": [
             {
               "listen": "test",
@@ -619,7 +619,7 @@
           "response": []
         },
         {
-          "name": "403 GET /api/estaciones como Observador (requiere Admin)",
+          "name": "403 GET /api/estaciones as Observer (requires Admin)",
           "event": [
             {
               "listen": "test",
@@ -656,10 +656,10 @@
       ]
     },
     {
-      "name": "3 Usuarios ABM (Admin)",
+      "name": "3 Users CRUD (Admin)",
       "item": [
         {
-          "name": "GET listar usuarios activos",
+          "name": "GET list active users",
           "event": [
             {
               "listen": "test",
@@ -696,17 +696,17 @@
           "response": []
         },
         {
-          "name": "GET por id — usa idUsuarioMuestra",
+          "name": "GET by id — uses idUsuarioMuestra",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
                   "const id = pm.collectionVariables.get('idUsuarioMuestra');",
-                  "pm.test(\"requiere idUsuarioMuestra (Setup)\", () => pm.expect(id, \"Ejecutá 00 Setup completo (GET usuarios o POST admin 201)\").to.be.ok);",
+                  "pm.test(\"requires idUsuarioMuestra (Setup)\", () => pm.expect(id, \"Run 0 Setup fully (GET users or POST admin 201)\").to.be.ok);",
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const u = pm.response.json();",
-                  "pm.test(\"usuario + rol anidado\", () => {",
+                  "pm.test(\"user + nested role\", () => {",
                   "  pm.expect(u).to.include.keys(\"idUsuarios\",\"nombre\",\"email\",\"activo\",\"roles\");",
                   "  pm.expect(u.roles).to.include.keys(\"NombreRol\",\"idRoles\");",
                   "});"
@@ -739,7 +739,7 @@
           "response": []
         },
         {
-          "name": "POST crear usuario Observador (usuario temporal ABM)",
+          "name": "POST create Observer user (temporary CRUD user)",
           "event": [
             {
               "listen": "test",
@@ -747,8 +747,8 @@
                 "exec": [
                   "pm.test(\"201\", () => pm.response.to.have.status(201));",
                   "const u = pm.response.json();",
-                  "pm.test(\"sin passwordHash expuesto\", () => pm.expect(u).to.not.have.property(\"passwordHash\"));",
-                  "pm.test(\"campos\", () => pm.expect(u).to.include.keys(\"idUsuarios\",\"nombre\",\"email\",\"idRol\",\"activo\"));",
+                  "pm.test(\"no passwordHash exposed\", () => pm.expect(u).to.not.have.property(\"passwordHash\"));",
+                  "pm.test(\"fields\", () => pm.expect(u).to.include.keys(\"idUsuarios\",\"nombre\",\"email\",\"idRol\",\"activo\"));",
                   "pm.collectionVariables.set('idUsuarioABM', String(u.idUsuarios));"
                 ],
                 "type": "text/javascript"
@@ -787,7 +787,7 @@
           "response": []
         },
         {
-          "name": "PATCH actualizar usuario ABM",
+          "name": "PATCH update CRUD user",
           "event": [
             {
               "listen": "test",
@@ -836,7 +836,7 @@
           "response": []
         },
         {
-          "name": "DELETE baja lógica usuario ABM",
+          "name": "DELETE soft-delete CRUD user",
           "event": [
             {
               "listen": "test",
@@ -875,10 +875,10 @@
       ]
     },
     {
-      "name": "4 Estaciones ABM (Admin)",
+      "name": "4 Stations CRUD (Admin)",
       "item": [
         {
-          "name": "GET listar",
+          "name": "GET list (stations)",
           "event": [
             {
               "listen": "test",
@@ -914,7 +914,7 @@
           "response": []
         },
         {
-          "name": "GET por id",
+          "name": "GET by id (station)",
           "event": [
             {
               "listen": "test",
@@ -951,7 +951,7 @@
           "response": []
         },
         {
-          "name": "POST crear estación temporal",
+          "name": "POST create temporary station",
           "event": [
             {
               "listen": "test",
@@ -982,7 +982,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"NombreEstacion\": \"PM Estación {{$timestamp}}\",\n  \"lat\": -34.9,\n  \"lon\": -56.16,\n  \"Accesible\": true\n}"
+              "raw": "{\n  \"NombreEstacion\": \"PM Station {{$timestamp}}\",\n  \"lat\": -34.9,\n  \"lon\": -56.16,\n  \"Accesible\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/estaciones",
@@ -998,7 +998,7 @@
           "response": []
         },
         {
-          "name": "PATCH estación temporal",
+          "name": "PATCH temporary station",
           "event": [
             {
               "listen": "test",
@@ -1026,7 +1026,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"Accesible\": false,\n  \"NombreEstacion\": \"PM Estación Renombrada {{$timestamp}}\"\n}"
+              "raw": "{\n  \"Accesible\": false,\n  \"NombreEstacion\": \"PM Station Renamed {{$timestamp}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/estaciones/{{idEstacionABM}}",
@@ -1043,7 +1043,7 @@
           "response": []
         },
         {
-          "name": "DELETE estación temporal",
+          "name": "DELETE temporary station",
           "event": [
             {
               "listen": "test",
@@ -1081,10 +1081,10 @@
       ]
     },
     {
-      "name": "5 Rutas ABM (Admin)",
+      "name": "5 Routes CRUD (Admin)",
       "item": [
         {
-          "name": "GET listar rutas",
+          "name": "GET list routes",
           "event": [
             {
               "listen": "test",
@@ -1120,7 +1120,7 @@
           "response": []
         },
         {
-          "name": "GET ruta por id seed",
+          "name": "GET route by seeded id",
           "event": [
             {
               "listen": "test",
@@ -1132,7 +1132,7 @@
                   "});",
                   "if (pm.response.code === 200) {",
                   "  const r = pm.response.json();",
-                  "  pm.test(\"serializeRuta\", () => pm.expect(r).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\"));",
+                  "  pm.test(\"serializeRoute\", () => pm.expect(r).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\"));",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -1163,7 +1163,7 @@
           "response": []
         },
         {
-          "name": "POST crear ruta (2 estaciones)",
+          "name": "POST create route (2 stations)",
           "event": [
             {
               "listen": "test",
@@ -1172,7 +1172,7 @@
                   "// Requiere idEstacion1 y idEstacion2 del Setup",
                   "pm.test(\"201\", () => pm.response.to.have.status(201));",
                   "const r = pm.response.json();",
-                  "pm.test(\"campos\", () => pm.expect(r).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\"));",
+                  "pm.test(\"fields\", () => pm.expect(r).to.include.keys(\"idRutas\",\"NombreRuta\",\"estaciones\"));",
                   "pm.collectionVariables.set('idRutaABM', String(r.idRutas));"
                 ],
                 "type": "text/javascript"
@@ -1195,7 +1195,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"NombreRuta\": \"PM Ruta {{$timestamp}}\",\n  \"idEstaciones\": [\n    \"{{idEstacion1}}\",\n    \"{{idEstacion2}}\"\n  ]\n}"
+              "raw": "{\n  \"NombreRuta\": \"PM Route {{$timestamp}}\",\n  \"idEstaciones\": [\n    \"{{idEstacion1}}\",\n    \"{{idEstacion2}}\"\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/rutas",
@@ -1211,7 +1211,7 @@
           "response": []
         },
         {
-          "name": "PATCH ruta ABM",
+          "name": "PATCH route CRUD",
           "event": [
             {
               "listen": "test",
@@ -1239,7 +1239,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"NombreRuta\": \"PM Ruta Editada {{$timestamp}}\",\n  \"idEstaciones\": []\n}"
+              "raw": "{\n  \"NombreRuta\": \"PM Route Edited {{$timestamp}}\",\n  \"idEstaciones\": []\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/rutas/{{idRutaABM}}",
@@ -1256,7 +1256,7 @@
           "response": []
         },
         {
-          "name": "DELETE ruta ABM",
+          "name": "DELETE route CRUD",
           "event": [
             {
               "listen": "test",
@@ -1294,10 +1294,10 @@
       ]
     },
     {
-      "name": "6 Trenes /api/trenes (Admin)",
+      "name": "6 Trains /api/trenes (Admin)",
       "item": [
         {
-          "name": "GET listar admin",
+          "name": "GET list (admin)",
           "event": [
             {
               "listen": "test",
@@ -1338,7 +1338,7 @@
           "response": []
         },
         {
-          "name": "POST crear tren ABM",
+          "name": "POST create train CRUD",
           "event": [
             {
               "listen": "test",
@@ -1385,14 +1385,14 @@
           "response": []
         },
         {
-          "name": "GET tren por id",
+          "name": "GET train by id",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"id coincide\", () => pm.expect(pm.response.json().idTren).to.eql(Number(pm.collectionVariables.get(\"idTrenABM\"))));"
+                  "pm.test(\"id matches\", () => pm.expect(pm.response.json().idTren).to.eql(Number(pm.collectionVariables.get(\"idTrenABM\"))));"
                 ],
                 "type": "text/javascript"
               }
@@ -1422,7 +1422,7 @@
           "response": []
         },
         {
-          "name": "PATCH tren ABM",
+          "name": "PATCH train CRUD",
           "event": [
             {
               "listen": "test",
@@ -1467,13 +1467,13 @@
           "response": []
         },
         {
-          "name": "DELETE tren ABM",
+          "name": "DELETE train CRUD",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"200 esperado si STOPPED y sin ruta activa\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"200 expected when STOPPED and no active route\", () => pm.response.to.have.status(200));",
                   "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
                 ],
                 "type": "text/javascript"
@@ -1506,10 +1506,10 @@
       ]
     },
     {
-      "name": "7 Trenes operación",
+      "name": "7 Train operations",
       "item": [
         {
-          "name": "POST crear tren para despacho",
+          "name": "POST create train for dispatch",
           "event": [
             {
               "listen": "test",
@@ -1554,7 +1554,7 @@
           "response": []
         },
         {
-          "name": "GET lista operativa Observador",
+          "name": "GET operational list (Observer)",
           "event": [
             {
               "listen": "test",
@@ -1643,18 +1643,18 @@
           "response": []
         },
         {
-          "name": "POST despachar hacia estación",
+          "name": "POST dispatch toward station",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "// Puede 400 si el tren ya está en destino o datos insuficientes",
+                  "// May return 400 if train already at destination or insufficient data",
                   "pm.test(\"200 o 400 negocio\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
                   "if (pm.response.code === 200) {",
                   "  const j = pm.response.json();",
-                  "  pm.test(\"despacho ok\", () => pm.expect(j).to.include.keys(\"message\",\"detalles\"));",
-                  "  pm.expect(j.detalles).to.include.keys(\"trenId\",\"modo\");",
+                  "  pm.test(\"dispatch ok\", () => pm.expect(j).to.include.keys(\"message\",\"dispatch\"));",
+                  "  pm.expect(j.dispatch).to.include.keys(\"trainId\",\"mode\");",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -1693,7 +1693,7 @@
           "response": []
         },
         {
-          "name": "POST despachar varios hacia destino",
+          "name": "POST dispatch batch toward destination",
           "event": [
             {
               "listen": "test",
@@ -1702,8 +1702,8 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
                   "pm.test(\"schema batch\", () => {",
-                  "  pm.expect(j).to.include.keys(\"message\",\"destinoEstacionId\",\"resultados\");",
-                  "  pm.expect(j.resultados).to.be.an(\"array\");",
+                  "  pm.expect(j).to.include.keys(\"message\",\"destinationStationId\",\"results\");",
+                  "  pm.expect(j.results).to.be.an(\"array\");",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1742,7 +1742,7 @@
           "response": []
         },
         {
-          "name": "POST pausar simulación global",
+          "name": "POST pause global simulation",
           "event": [
             {
               "listen": "test",
@@ -1778,7 +1778,7 @@
           "response": []
         },
         {
-          "name": "POST reanudar simulación global",
+          "name": "POST resume global simulation",
           "event": [
             {
               "listen": "test",
@@ -1814,7 +1814,7 @@
           "response": []
         },
         {
-          "name": "PATCH tren despacho STOPPED (limpiar ruta)",
+          "name": "PATCH dispatch train STOPPED (clear route)",
           "event": [
             {
               "listen": "test",
@@ -1858,13 +1858,13 @@
           "response": []
         },
         {
-          "name": "DELETE tren despacho",
+          "name": "DELETE dispatch train",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "// Puede 400 si aún hay ruta activa",
+                  "// May return 400 if an active route still exists",
                   "pm.test(\"200 o 400\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
                 ],
                 "type": "text/javascript"
@@ -1896,10 +1896,10 @@
       ]
     },
     {
-      "name": "8 Eventos ABM (Admin)",
+      "name": "8 Events CRUD (Admin)",
       "item": [
         {
-          "name": "GET listar eventos",
+          "name": "GET list events",
           "event": [
             {
               "listen": "test",
@@ -1935,7 +1935,7 @@
           "response": []
         },
         {
-          "name": "POST crear evento",
+          "name": "POST create event",
           "event": [
             {
               "listen": "prerequest",
@@ -1944,7 +1944,7 @@
                   "const idCat = pm.collectionVariables.get('idTramoCatalogo');",
                   "const idNum = Number(idCat);",
                   "if (!idCat || !Number.isFinite(idNum) || idNum < 1) {",
-                  "  throw new Error('Falta idTramoCatalogo (>0). Corré 00 Setup → GET catálogo tramos (la BD debe tener tramoruta).');",
+                  "  throw new Error('Missing idTramoCatalogo (>0). Run 0 Setup → GET segment catalog (DB must contain tramoruta).');",
                   "}",
                   "const b = JSON.parse(pm.request.body.raw);",
                   "b.tramos = [{ idTramo: idNum, bloqueaPaso: true }];",
@@ -1957,10 +1957,10 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"201 o 400 (tramo inexistente), no 500 por id inválido\", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));",
+                  "pm.test(\"201 or 400 (missing segment), not 500 for invalid id\", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));",
                   "if (pm.response.code === 201) {",
                   "  const e = pm.response.json();",
-                  "  pm.test(\"schema evento\", () => pm.expect(e).to.include.keys(\"idEventos\",\"tipo\",\"fechainicio\",\"severidad\",\"tramos\"));",
+                  "  pm.test(\"event schema\", () => pm.expect(e).to.include.keys(\"idEventos\",\"tipo\",\"fechainicio\",\"severidad\",\"tramos\"));",
                   "  pm.collectionVariables.set('idEventoABM', String(e.idEventos));",
                   "}"
                 ],
@@ -2000,7 +2000,7 @@
           "response": []
         },
         {
-          "name": "GET evento por id",
+          "name": "GET event by id",
           "event": [
             {
               "listen": "prerequest",
@@ -2009,7 +2009,7 @@
                   "const idEv = pm.collectionVariables.get('idEventoABM');",
                   "const n = Number(idEv);",
                   "if (!idEv || !Number.isFinite(n) || n < 1) {",
-                  "  throw new Error('Falta idEventoABM: el POST crear evento debe haber respondido 201.');",
+                  "  throw new Error('Missing idEventoABM: POST create event must have returned 201.');",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -2021,7 +2021,7 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const e = pm.response.json();",
-                  "pm.test(\"detalle evento (objeto, no lista)\", () => pm.expect(e).to.have.property(\"idEventos\"));",
+                  "pm.test(\"event detail (object, not list)\", () => pm.expect(e).to.have.property(\"idEventos\"));",
                   "pm.test(\"tramos con etiqueta cuando aplica\", () => {",
                   "  pm.expect(e.tramos).to.be.an(\"array\");",
                   "  if (e.tramos.length) pm.expect(e.tramos[0]).to.include.keys('idTramo','bloqueaPaso','etiqueta');",
@@ -2055,7 +2055,7 @@
           "response": []
         },
         {
-          "name": "PATCH evento",
+          "name": "PATCH event",
           "event": [
             {
               "listen": "prerequest",
@@ -2064,7 +2064,7 @@
                   "const idEv = pm.collectionVariables.get('idEventoABM');",
                   "const n = Number(idEv);",
                   "if (!idEv || !Number.isFinite(n) || n < 1) {",
-                  "  throw new Error('Falta idEventoABM: ejecutá antes POST crear evento (201).');",
+                  "  throw new Error('Missing idEventoABM: run POST create event (201) first.');",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -2113,7 +2113,7 @@
           "response": []
         },
         {
-          "name": "DELETE evento",
+          "name": "DELETE event",
           "event": [
             {
               "listen": "prerequest",
@@ -2122,7 +2122,7 @@
                   "const idEv = pm.collectionVariables.get('idEventoABM');",
                   "const n = Number(idEv);",
                   "if (!idEv || !Number.isFinite(n) || n < 1) {",
-                  "  throw new Error('Falta idEventoABM: ejecutá antes POST crear evento (201).');",
+                  "  throw new Error('Missing idEventoABM: run POST create event (201) first.');",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -2164,7 +2164,7 @@
       ]
     },
     {
-      "name": "9 Mapa (lectura)",
+      "name": "9 Map (read-only)",
       "item": [
         {
           "name": "GET /api/mapa/config",
@@ -2181,7 +2181,7 @@
                   "  pm.expect(j.recorridos).to.be.an(\"array\");",
                   "  pm.expect(j.tramosBloqueados).to.be.an(\"array\");",
                   "});",
-                  "pm.test(\"estación en mapa si hay\", () => {",
+                  "pm.test(\"station on map when present\", () => {",
                   "  if (!j.estaciones.length) return;",
                   "  pm.expect(j.estaciones[0]).to.include.keys(\"idEstacion\",\"NombreEstacion\",\"lat\",\"lon\",\"Accesible\");",
                   "});"
@@ -2210,10 +2210,10 @@
       ]
     },
     {
-      "name": "10 Simulación",
+      "name": "10 Simulation",
       "item": [
         {
-          "name": "GET estado",
+          "name": "GET state",
           "event": [
             {
               "listen": "test",
@@ -2225,7 +2225,7 @@
                   "  pm.expect(j).to.have.key(\"simulacion\");",
                   "  pm.expect(j.simulacion).to.be.an(\"array\");",
                   "});",
-                  "pm.test(\"item sim si no vacío\", () => {",
+                  "pm.test(\"simulation item when non-empty\", () => {",
                   "  const s = j.simulacion;",
                   "  if (!s.length) return;",
                   "  pm.expect(s[0]).to.include.keys(\"trenId\",\"origen\",\"destino\",\"siguiente\",\"progreso\");",
@@ -2252,7 +2252,7 @@
           "response": []
         },
         {
-          "name": "POST tick manual",
+          "name": "POST manual tick",
           "event": [
             {
               "listen": "test",
@@ -2372,7 +2372,7 @@
           "response": []
         },
         {
-          "name": "POST tick 400 sin ms",
+          "name": "POST tick 400 without ms",
           "event": [
             {
               "listen": "test",

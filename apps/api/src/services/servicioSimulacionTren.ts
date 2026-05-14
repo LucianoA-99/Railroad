@@ -6,7 +6,7 @@ import { SimuladorTick } from './simuladorTick';
 dotenv.config({ path: path.resolve(__dirname, '../../../../packages/database/.env') });
 
 const dbUrl = process.env.DATABASE_URL;
-if (!dbUrl) throw new Error("DATABASE_URL no encontrada");
+if (!dbUrl) throw new Error('DATABASE_URL is not set');
 
 export class servicioSimulacionTren {
 
@@ -27,14 +27,14 @@ export class servicioSimulacionTren {
       await this.simulador.tick(1000);
     }, 1000);
 
-    console.log("🚂 Simulación iniciada");
+    console.log('🚂 Simulation started');
   }
 
   detener() {
     if (this.interval) {
       clearInterval(this.interval);
       this.interval = null;
-      console.log("⛔ Simulación detenida");
+      console.log('⛔ Simulation stopped');
     }
   }
 

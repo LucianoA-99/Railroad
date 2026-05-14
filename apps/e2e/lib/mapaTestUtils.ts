@@ -1,52 +1,49 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
-import { fetchTrenesMapa, type TrenMapaApi } from './apiTrenes';
+import { fetchPublicTrainList, type PublicTrainFromApi } from './apiTrains';
 
 /**
- * Navega a `/mapa` esperando dos GET 200 típicos de la página (config y listado público).
- * Humo por red sin depender del canvas de Leaflet.
+ * Go to `/mapa` and wait for the two usual GET 200 responses (map config + public train list).
+ * Smoke for network without relying on the Leaflet canvas.
  */
-export async function irAMapaCuandoYaHayConfigYTrenes200(page: Page): Promise<void> {
-  const esperarConfig = page.waitForResponse(
+export async function navigateToMapWhenConfigAndTrainsReturn200(page: Page): Promise<void> {
+  const waitConfig = page.waitForResponse(
     (r) =>
       r.url().includes('/api/mapa/config') &&
       r.request().method() === 'GET' &&
       r.status() === 200,
     { timeout: 45_000 },
   );
-  const esperarTrenesListaMapa = page.waitForResponse(
+  const waitPublicTrainList = page.waitForResponse(
     (r) => {
       const url = r.url();
-      const esListadoPublicoDeTrenes =
-        /(^|\/)trenes\/?(\?|$)/.test(url) && !url.includes('/api/');
-      return (
-        esListadoPublicoDeTrenes && r.request().method() === 'GET' && r.status() === 200
-      );
+      const isPublicTrainList = /(^|\/)trenes\/?(\?|$)/.test(url) && !url.includes('/api/');
+      return isPublicTrainList && r.request().method() === 'GET' && r.status() === 200;
     },
     { timeout: 45_000 },
   );
 
   await page.goto('/mapa');
-  const [resConfig, resTrenesMapa] = await Promise.all([esperarConfig, esperarTrenesListaMapa]);
+  const [resConfig, resTrainList] = await Promise.all([waitConfig, waitPublicTrainList]);
 
   const cfg = (await resConfig.json()) as { estaciones?: unknown };
   expect(cfg.estaciones).toBeDefined();
 
-  const trenesJson = (await resTrenesMapa.json()) as { trenes?: unknown };
-  expect(Array.isArray(trenesJson.trenes)).toBeTruthy();
+  const trainsJson = (await resTrainList.json()) as { trenes?: unknown };
+  expect(Array.isArray(trainsJson.trenes)).toBeTruthy();
 }
 
-export async function comprobarQueElMapaSeMostróEnLaPantalla(page: Page): Promise<void> {
+export async function expectMapVisibleWithLeaflet(page: Page): Promise<void> {
   await expect(page.getByTestId('mapa-loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.getByTestId('mapa-root')).toBeVisible();
   await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
 }
 
 /**
- * Representación estable de lat/lon desde GET /trenes (la misma fuente que usa el mapa al pintar el tren).
- * Si cambia entre dos lecturas, hubo movimiento en la API (y el front lo reflejaría en el mapa).
+ * Stable lat/lon string from GET /trenes (same source the map uses to draw the train).
+ * If it changes between reads, the API moved (and the map would reflect it).
  */
-export function claveLatLonDelTrenParaCompararApi(t: TrenMapaApi | undefined): string {
+export function trainLatLonKeyFromApi(t: PublicTrainFromApi | undefined): string {
   if (!t?.posicion) return '';
   const { lat, lon } = t.posicion;
   if (lat == null || lon == null) return '';
@@ -56,100 +53,93 @@ export function claveLatLonDelTrenParaCompararApi(t: TrenMapaApi | undefined): s
   return `${a.toFixed(6)};${b.toFixed(6)}`;
 }
 
-function segmentoClaveDireccion(t: TrenMapaApi | undefined): string {
+function directionSegmentKey(t: PublicTrainFromApi | undefined): string {
   const d = t?.direccion;
   if (d == null) return '';
   return `${d.desdeEstacionId}>${d.haciaEstacionId ?? '?'}>${d.destinoFinalId ?? '?'}`;
 }
 
 /**
- * Una sola vista de lo que arma el marcador desde GET público /trenes: coords, progreso`y también
- * `direccion` del simulador
+ * Single snapshot of what the marker builds from public GET /trenes: coords, progress, and simulator `direccion`.
  */
-export function claveRepresentacionEspacialParaMapaPorApi(t: TrenMapaApi | undefined): string {
-  const ll = claveLatLonDelTrenParaCompararApi(t);
+export function trainSpatialSnapshotKeyFromApi(t: PublicTrainFromApi | undefined): string {
+  const ll = trainLatLonKeyFromApi(t);
   const pRaw = t?.posicion?.progreso;
   const pNum = pRaw != null ? Number(pRaw) : Number.NaN;
   const prog = Number.isFinite(pNum) ? pNum.toFixed(4) : '';
-  const dir = segmentoClaveDireccion(t);
+  const dir = directionSegmentKey(t);
   return `ll:${ll}|p:${prog}|d:${dir || '∅'}`;
 }
 
-export async function leerClaveEspacialViaApiParaMapa(
+export async function readTrainSpatialSnapshotKeyFromApi(
   request: APIRequestContext,
   idTren: number,
 ): Promise<string> {
-  const { trenes } = await fetchTrenesMapa(request);
-  return claveRepresentacionEspacialParaMapaPorApi(trenes.find((tr) => tr.idTren === idTren));
+  const { trenes } = await fetchPublicTrainList(request);
+  return trainSpatialSnapshotKeyFromApi(trenes.find((tr) => tr.idTren === idTren));
 }
 
-/** @deprecated Usar {@link leerClaveEspacialViaApiParaMapa}; se mantiene por compatibilidad. */
-export async function leerParLatLonDelTrenEnApi(
+/** @deprecated Use {@link readTrainSpatialSnapshotKeyFromApi}. */
+export async function readTrainLatLonKeyFromApi(
   request: APIRequestContext,
   idTren: number,
 ): Promise<string> {
-  return leerClaveEspacialViaApiParaMapa(request, idTren);
+  return readTrainSpatialSnapshotKeyFromApi(request, idTren);
 }
 
 /**
- * Tras RUNNING, espera cambio respecto del snapshot en GET `/trenes` (lat/lon y/o `progreso`).
- * Equivalente estable a lo que puede reflejar el mapa
+ * After RUNNING, wait until GET `/trenes` snapshot (lat/lon and/or `progreso`) differs from `baselineSnapshot`.
  */
-export async function esperarDistintoParLatLonEnApi(opts: {
+export async function waitForTrainSpatialSnapshotToChange(opts: {
   request: APIRequestContext;
   idTren: number;
-  referencia: string;
+  baselineSnapshot: string;
   timeoutMs?: number;
   intervals?: number[];
 }): Promise<string> {
-  const { request, idTren, referencia, timeoutMs = 65_000, intervals } = opts;
+  const { request, idTren, baselineSnapshot, timeoutMs = 65_000, intervals } = opts;
 
-  const pasos =
-    intervals ??
-    [250, 400, 600, 900, 1200, 1800, 2500, 3500, 4500];
+  const steps = intervals ?? [250, 400, 600, 900, 1200, 1800, 2500, 3500, 4500];
 
   await expect
-    .poll(
-      async () => leerClaveEspacialViaApiParaMapa(request, idTren),
-      {
-        timeout: timeoutMs,
-        intervals: pasos,
-        message: `Sin cambio en GET /trenes para el tren #${idTren} respecto de "${referencia}". Clave ll|p|dir (marcador igual que API).`,
-      },
-    )
-    .not.toBe(referencia);
+    .poll(async () => readTrainSpatialSnapshotKeyFromApi(request, idTren), {
+      timeout: timeoutMs,
+      intervals: steps,
+      message: `No change in GET /trenes for train #${idTren} vs "${baselineSnapshot}". Key ll|p|dir (marker matches API).`,
+    })
+    .not.toBe(baselineSnapshot);
 
-  return leerClaveEspacialViaApiParaMapa(request, idTren);
+  return readTrainSpatialSnapshotKeyFromApi(request, idTren);
 }
 
-export function tiemposE2eDespachoMapaPorProyecto(projectName: string): {
+export function mapDispatchE2eTimeouts(projectName: string): {
   timeoutTestMs: number;
-  timeoutPollMovimientoMs: number;
-  timeoutEsperaSimEnGetTrenesMs: number;
+  timeoutPollMovementMs: number;
+  timeoutWaitSimulatorOnGetTrainsMs: number;
 } {
   if (projectName === 'firefox') {
     return {
       timeoutTestMs: 340_000,
-      timeoutPollMovimientoMs: 185_000,
-      timeoutEsperaSimEnGetTrenesMs: 95_000,
+      timeoutPollMovementMs: 185_000,
+      timeoutWaitSimulatorOnGetTrainsMs: 95_000,
     };
   }
   return {
     timeoutTestMs: 165_000,
-    timeoutPollMovimientoMs: 95_000,
-    timeoutEsperaSimEnGetTrenesMs: 55_000,
+    timeoutPollMovementMs: 95_000,
+    timeoutWaitSimulatorOnGetTrainsMs: 55_000,
   };
 }
 
-export async function esperarEstadoDelTrenEnApi(
+export async function waitForTrainStateViaPublicApi(
   request: APIRequestContext,
   idTren: number,
-  estadoEsperado: string,
+  expectedState: string,
 ): Promise<void> {
   await expect
     .poll(
       async () => {
-        const { trenes } = await fetchTrenesMapa(request);
+        const { trenes } = await fetchPublicTrainList(request);
         return trenes.find((tr) => tr.idTren === idTren)?.Estado ?? '';
       },
       {
@@ -157,35 +147,32 @@ export async function esperarEstadoDelTrenEnApi(
         intervals: [300, 600, 1200],
       },
     )
-    .toBe(estadoEsperado);
+    .toBe(expectedState);
 }
 
 /**
- * Tras Estado: RUNNING, el listado público mezcla DB + memoria del sim; en clientes lentos puede demorar
- * en aparecer direccion o un progreso > 0. Sin esto la referencia queda estable y la siguiente espera hace timeout.
- *
- * Si el sim no encuentra camino, el tick puede pasar el tren a STOPPED y borrarlo de memoria, en ese caso
- * fallamos enseguida con un mensaje explícito
+ * After RUNNING, the public list mixes DB + simulator memory; on slow clients `direccion` or progress > 0 can lag.
+ * If the sim finds no path, a tick may set STOPPED and drop memory — fail fast with a clear error.
  */
-export async function esperarQueGetTrenesReflejeSimulacionDelTren(
+export async function waitForSimulatorVisibleOnPublicTrainList(
   request: APIRequestContext,
   idTren: number,
-  opts?: { timeoutMs?: number; resyncSiSigueFallando?: () => Promise<void> },
+  opts?: { timeoutMs?: number; resyncIfStillFailing?: () => Promise<void> },
 ): Promise<void> {
   const timeoutMs = opts?.timeoutMs ?? 35_000;
   const pollOpts = {
     timeout: timeoutMs,
     intervals: [200, 400, 700, 1200, 2000, 3500],
-    message: `GET /trenes: el tren #${idTren} sigue RUNNING pero sin entrada de sim (direccion null y progreso 0) tras ${timeoutMs} ms.`,
+    message: `GET /trenes: train #${idTren} stays RUNNING but still no sim entry (direccion null and progress 0) after ${timeoutMs} ms.`,
   };
 
   const predicate = async (): Promise<boolean> => {
-    const { trenes } = await fetchTrenesMapa(request);
+    const { trenes } = await fetchPublicTrainList(request);
     const t = trenes.find((tr) => tr.idTren === idTren);
     if (!t) return false;
     if (t.Estado !== 'RUNNING') {
       throw new Error(
-        `Tras despacho el tren #${idTren} quedó en Estado=${t.Estado} (no RUNNING). Suele indicar que el sim detuvo el tren (p. ej. sin camino en el grafo hasta el destino) o que GET /trenes ya no lista el tren.`,
+        `After dispatch train #${idTren} has Estado=${t.Estado} (not RUNNING). Often means the sim stopped the train (e.g. no path in the graph to the destination) or GET /trenes no longer lists it.`,
       );
     }
     if (t.direccion != null) return true;
@@ -195,24 +182,24 @@ export async function esperarQueGetTrenesReflejeSimulacionDelTren(
   try {
     await expect.poll(predicate, pollOpts).toBe(true);
   } catch (e) {
-    if (!opts?.resyncSiSigueFallando) throw e;
-    await opts.resyncSiSigueFallando();
+    if (!opts?.resyncIfStillFailing) throw e;
+    await opts.resyncIfStillFailing();
     await expect
       .poll(predicate, {
         ...pollOpts,
-        message: `${pollOpts.message} (reintento tras resync en API).`,
+        message: `${pollOpts.message} (retry after API resync).`,
       })
       .toBe(true);
   }
 }
 
-/** feedback del modal después de despachar */
-export async function obtenerTextoDelFeedbackDelDespacho(page: Page): Promise<string> {
+/** Text shown in the dispatch modal after submit */
+export async function getDispatchModalFeedbackText(page: Page): Promise<string> {
   const feedback = page.getByTestId('modal-despachar-feedback');
   await expect(feedback).toBeVisible({ timeout: 20_000 });
   return (await feedback.textContent()) ?? '';
 }
 
-export function textoSugiereDespachoCorrecto(texto: string): boolean {
-  return /despachado|correctamente/i.test(texto);
+export function dispatchFeedbackLooksSuccessful(text: string): boolean {
+  return /dispatched|successfully|done|train dispatched/i.test(text);
 }

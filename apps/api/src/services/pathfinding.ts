@@ -5,18 +5,18 @@ import { prisma } from '../lib/prisma';
 dotenv.config({ path: path.resolve(__dirname, '../../../../packages/database/.env') });
 
 const dbUrl = process.env.DATABASE_URL;
-if (!dbUrl) throw new Error("DATABASE_URL no encontrada");
+if (!dbUrl) throw new Error('DATABASE_URL is not set');
 
 type Grafo = Record<number, { destino: number; distancia: number }[]>;
 
 let grafoCache: Grafo | null = null;
 let cacheTimestamp = 0;
-/** Simulación puede forzar reconstrucción; valor por defecto bajo para no ocultar bloqueos por eventos. */
+/** Simulation may force rebuild; short TTL so event blocks are not hidden for long. */
 const CACHE_TTL = 800;
 
 const estacionesCache = new Map<number, any>();
 
-/** Llamar tras crear/editar/borrar estaciones en DB para no usar coordenadas obsoletas. */
+/** Call after create/update/delete stations in the DB so coordinates are not stale. */
 export function invalidarCachesEstaciones() {
   estacionesCache.clear();
   grafoCache = null;
@@ -66,7 +66,7 @@ function interpolar(estA: any, estB: any, t: number) {
   };
 }
 
-/** Par de estaciones sin orientación (mismo tramo físico en ambos sentidos). */
+/** Undirected station pair (same physical segment in both directions). */
 function parCanonicoEstaciones(a: number, b: number): string {
   return a < b ? `${a}-${b}` : `${b}-${a}`;
 }
@@ -76,8 +76,8 @@ function eventoActivoEnFecha(e: { fechainicio: Date; fechafin: Date | null }, no
 }
 
 /**
- * Indica si el arco origen↔destino tiene un evento activo con `bloqueaPaso` (cualquier `tramoruta` del par).
- * Consulta la DB directamente: no depende de la caché del grafo (evita que un tren entre a un tramo recién bloqueado).
+ * Whether the origin↔destination edge has an active event with `bloqueaPaso` (any `tramoruta` for that pair).
+ * Queries the DB directly: does not rely on graph cache (avoids trains entering a segment just blocked).
  */
 export async function arcoEstaBloqueadoActivo(
   idOrigen: number,
@@ -110,8 +110,8 @@ function tieneAristaEnGrafo(grafo: Grafo, a: number, b: number): boolean {
 }
 
 /**
- * Camino completo siguiendo solo el orden publicado de `rutaestacion` entre origen y meta (misma ruta).
- * null si no están en la misma línea, falta arista en el grafo o algún tramo consecutivo está bloqueado.
+ * Full path following only the published `rutaestacion` order between origin and goal (same route).
+ * null if not on the same line, a graph edge is missing, or a consecutive segment is blocked.
  */
 export async function caminoCompletoPorRecorridoPublicado(
   origenId: number,
@@ -164,9 +164,9 @@ async function construirGrafo(): Promise<Grafo> {
   });
 
   /**
-   * Si **cualquier** `tramoruta` entre el mismo par de estaciones tiene un evento activo con
-   * `bloqueaPaso`, el tramo físico queda cerrado. Antes solo mirábamos fila a fila: otra ruta
-   * duplicaba el arco sin evento y el tren seguía “como si nada”.
+   * If **any** `tramoruta` for the same station pair has an active event with `bloqueaPaso`,
+   * the physical segment is closed. Previously we only checked row-by-row: another route
+   * duplicated the edge without an event and the train kept going as if nothing happened.
    */
   const paresBloqueados = new Set<string>();
   for (const tramo of tramos) {
@@ -293,7 +293,7 @@ function clonarGrafo(grafo: Grafo): Grafo {
   return out;
 }
 
-/** Quita solo la arista dirigida `desde → hasta` (copia del grafo). */
+/** Removes only the directed edge `from → to` (graph copy). */
 function grafoSinArcoDirigido(grafo: Grafo, desde: number, hasta: number): Grafo {
   const g = clonarGrafo(grafo);
   const lista = g[desde] ?? g[Number(desde)];
@@ -326,7 +326,7 @@ export async function encontrarCamino(
   let resultado = dijkstra(grafoCalc, origenId, destinoId);
   const sinCamino = !resultado?.camino || resultado.camino.length < 2;
   if (sinCamino && grafoCalc !== grafoBase && opciones?.evitarPrimeraArista) {
-    /** No hay ruta a la meta sin ese primer arco: no volver al grafo base (reelegiría el mismo salto). */
+    /** No path to goal without that first edge: do not fall back to base graph (would pick the same hop). */
     resultado = null;
   } else if (sinCamino && grafoCalc !== grafoBase) {
     resultado = dijkstra(grafoBase, origenId, destinoId);
@@ -336,13 +336,13 @@ export async function encontrarCamino(
 }
 
 /**
- * Si origen y destino figuran en el mismo orden de `rutaestacion`, devuelve la siguiente
- * parada hacia el destino por ese recorrido publicado. Así el tren no toma un atajo en el
- * grafo que salta estaciones intermedias de la línea.
+ * When origin and destination appear in the same `rutaestacion` order, returns the next
+ * stop toward the destination on that published line. This prevents the train from taking a graph
+ * shortcut that skips intermediate stations on the line.
  *
- * @param idRutaFiltro Si se indica (p. ej. la ruta del `trenruta` activo), solo se usa ese orden.
- *        Si no, se conserva el comportamiento anterior (primera ruta en la DB que contenga ambas paradas)
- *        y puede elegir mal con varias rutas que comparten estaciones.
+ * @param idRutaFiltro When set (e.g. active `trenruta` route), only that order is used.
+ *        Otherwise legacy behaviour: first route in the DB containing both stops, which can be wrong
+ *        when several routes share stations.
  */
 export async function siguientePasoRecorridoLinea(
   origenId: number,

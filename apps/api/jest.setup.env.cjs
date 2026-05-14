@@ -1,7 +1,7 @@
 /**
- * Se ejecuta antes de cualquier test (Jest `setupFiles`).
- * Evita fallos al importar `../lib/prisma` o `pathfinding` sin `.env` (p. ej. CI).
- * Los tests unitarios mockean Prisma; no se abre conexión real.
+ * Runs before any test (Jest `setupFiles`).
+ * Avoids failures when importing `../lib/prisma` or `pathfinding` without `.env` (e.g. CI).
+ * Unit tests mock Prisma; no real DB connection is opened.
  */
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/railroad_test';

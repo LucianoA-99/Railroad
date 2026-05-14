@@ -1,4 +1,4 @@
 import { SimuladorTick } from './simuladorTick';
 
-/** Instancia única usada por el servidor y los controladores (evita import circular desde index). */
+/** Single instance used by the server and controllers (avoids circular import from index). */
 export const simulacionService = new SimuladorTick();

@@ -1,14 +1,14 @@
 import crypto from 'crypto';
 
 /**
- * Valida: Min 6 caracteres, 1 Mayúscula, 1 Minúscula, 1 Símbolo.
+ * Validates: min 6 chars, one uppercase, one lowercase, one digit, one symbol.
  */
 export const validarPasswordComplejidad = (password: string): boolean => {
   const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{6,}$/;
   return regex.test(password);
 };
 
-/** Misma lista de símbolos que acepta `validarPasswordComplejidad` (clase `[...]` del regex). */
+/** Same symbol set as accepted by `validarPasswordComplejidad` (the `[...]` class in the regex). */
 const PASSWORD_SYMBOLS = '!@#$%^&*()_+-=[]{};\':"\\|,.<>/?';
 
 const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
@@ -27,7 +27,7 @@ function shuffleInPlace(chars: string[]): void {
 }
 
 /**
- * Contraseña aleatoria que siempre cumple `validarPasswordComplejidad` (p. ej. olvido de contraseña).
+ * Random password that always satisfies `validarPasswordComplejidad` (e.g. forgot-password flow).
  */
 export const generarPasswordAleatoria = (): string => {
   const length = 12;

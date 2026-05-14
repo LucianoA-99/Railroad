@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { validarPasswordComplejidad } from '../utils/auth.utils';
 
 export class UsuariosController {
-  
+
   static async getAll(req: Request, res: Response) {
     try {
       const users = await prisma.usuarios.findMany({
@@ -14,7 +14,7 @@ export class UsuariosController {
       });
       return res.json(users);
     } catch (error) {
-      return res.status(500).json({ error: 'Error al obtener usuarios' });
+      return res.status(500).json({ error: 'Could not load users' });
     }
   }
 
@@ -25,10 +25,10 @@ export class UsuariosController {
         where: { idUsuarios: Number(id) },
         include: { roles: true }
       });
-      if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
+      if (!user) return res.status(404).json({ error: 'User not found' });
       return res.json(user);
     } catch (error) {
-      return res.status(500).json({ error: 'Error al obtener el usuario' });
+      return res.status(500).json({ error: 'Could not load user' });
     }
   }
 
@@ -37,15 +37,14 @@ export class UsuariosController {
       const { nombre, email, password, idRol } = req.body;
 
       if (!validarPasswordComplejidad(password)) {
-        return res.status(400).json({ error: 'La contraseña no cumple los requisitos de seguridad.' });
+        return res.status(400).json({ error: 'Password does not meet security requirements.' });
       }
 
-      // Validar que el rol existe
       const rolExiste = await prisma.roles.findUnique({
         where: { idRoles: Number(idRol) }
       });
       if (!rolExiste) {
-        return res.status(400).json({ error: 'El idRol proporcionado no es válido.' });
+        return res.status(400).json({ error: 'The provided idRol is not valid.' });
       }
 
       const hash = await bcrypt.hash(password, 10);
@@ -59,13 +58,12 @@ export class UsuariosController {
         }
       });
 
-      // Retornamos el usuario sin el hash por seguridad
       const { passwordHash, ...usuarioSinPassword } = nuevoUsuario;
       return res.status(201).json(usuarioSinPassword);
 
     } catch (error: any) {
-      if (error.code === 'P2002') return res.status(400).json({ error: 'El email ya está registrado' });
-      return res.status(500).json({ error: 'Error al crear usuario' });
+      if (error.code === 'P2002') return res.status(400).json({ error: 'Email is already registered' });
+      return res.status(500).json({ error: 'Could not create user' });
     }
   }
 
@@ -86,23 +84,22 @@ export class UsuariosController {
 
       return res.json(actualizado);
     } catch (error) {
-      return res.status(500).json({ error: 'Error al actualizar usuario' });
+      return res.status(500).json({ error: 'Could not update user' });
     }
   }
 
   static async delete(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      
-      // Realizamos un borrado lógico (Soft Delete)
+
       await prisma.usuarios.update({
         where: { idUsuarios: Number(id) },
         data: { activo: false }
       });
 
-      return res.json({ message: 'Usuario desactivado correctamente' });
+      return res.json({ message: 'User deactivated successfully' });
     } catch (error) {
-      return res.status(500).json({ error: 'Error al eliminar usuario' });
+      return res.status(500).json({ error: 'Could not deactivate user' });
     }
   }
 }

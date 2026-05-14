@@ -4,7 +4,7 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 
-/** Alineado con auth/auth.setup.ts */
+/** Matches auth/auth.setup.ts resolution of the e2e package root. */
 function resolveE2EPackageRoot(): string {
   const candidates = [process.cwd(), path.join(process.cwd(), 'apps', 'e2e')];
   for (const root of candidates) {
@@ -15,7 +15,7 @@ function resolveE2EPackageRoot(): string {
   return process.cwd();
 }
 
-/** Debe coincidir con el sufijo del proyecto setup-<slug> en auth/auth.setup.ts */
+/** Must match the setup-<slug> project suffix in auth/auth.setup.ts */
 function storageStatePathFor(slug: string): string {
   return path.join(
     resolveE2EPackageRoot(),
@@ -26,8 +26,8 @@ function storageStatePathFor(slug: string): string {
 }
 
 /**
- * - Desde la raíz del monorepo: carga `.env` raíz y después `apps/e2e/.env` (este último gana).
- * - Desde `apps/e2e`: carga solo el `.env` de ese directorio.
+ * - From monorepo root: load root `.env` then `apps/e2e/.env` (e2e wins on duplicate keys).
+ * - From `apps/e2e`: load only that directory’s `.env`.
  */
 function loadE2EEnv(): void {
   const cwd = process.cwd();
@@ -54,7 +54,7 @@ const baseURL =
   process.env.URL?.trim() ||
   'http://localhost:5173';
 
-/** E2E_HEADED=1: ventana visible al depurar. Por defecto headless: Playwright cierra el navegador al terminar cada worker. */
+/** E2E_HEADED=1: visible browser windows while debugging. Default is headless. */
 const headed = process.env.E2E_HEADED === '1';
 
 export default defineConfig({

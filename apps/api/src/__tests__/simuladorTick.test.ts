@@ -30,7 +30,7 @@ describe('SimuladorTick', () => {
     sim = new SimuladorTick();
   });
 
-  it('recargarCacheEstaciones llena coordenadas', async () => {
+  it('recargarCacheEstaciones fills station coordinates', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([
       { idEstacion: 1, lat: '-34.5', lon: '-56.2' }
     ]);
@@ -38,14 +38,14 @@ describe('SimuladorTick', () => {
     expect(prisma.estaciones.findMany).toHaveBeenCalledWith();
   });
 
-  it('eliminarTrenDeMemoria quita estado', async () => {
+  it('eliminarTrenDeMemoria removes train from memory', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([]);
     await sim.inicializarTrenes();
     sim.eliminarTrenDeMemoria(999);
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('getEstado refleja trenes RUNNING con ruta', async () => {
+  it('getEstado reflects RUNNING trains with active route', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 1,
@@ -109,18 +109,18 @@ describe('SimuladorTick', () => {
     });
   });
 
-  it('pausarSimulacion y reanudarSimulacion no lanzan', () => {
+  it('pausarSimulacion and reanudarSimulacion do not throw', () => {
     sim.pausarSimulacion();
     sim.reanudarSimulacion();
   });
 
-  it('tick con estados vacíos no consulta trenes', async () => {
+  it('tick with empty simulator state does not query trains', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([]);
     await sim.tick(100);
     expect(prisma.trenes.findUnique).not.toHaveBeenCalled();
   });
 
-  it('reaccionarABloqueosTrasCambioEventos actualiza posición si hay bloqueo', async () => {
+  it('reaccionarABloqueosTrasCambioEventos updates position when segment is blocked', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 7,
@@ -162,7 +162,7 @@ describe('SimuladorTick', () => {
     expect(prisma.posiciontren_actual.update).toHaveBeenCalled();
   });
 
-  it('tick elimina tren si la DB indica STOPPED', async () => {
+  it('tick removes train when DB shows STOPPED', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 3,
@@ -206,7 +206,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('tick no avanza si VelocidadKmh es 0', async () => {
+  it('tick does not advance when VelocidadKmh is 0', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 4,
@@ -249,7 +249,7 @@ describe('SimuladorTick', () => {
     expect(prisma.posiciontren_actual.update).not.toHaveBeenCalled();
   });
 
-  it('tick CASO A: tramo bloqueado devuelve tren a estación', async () => {
+  it('tick case A: blocked segment sends train back to station', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 5,
@@ -303,7 +303,7 @@ describe('SimuladorTick', () => {
     );
   });
 
-  it('tick en marcha actualiza posición cuando no hay bloqueo', async () => {
+  it('tick while moving updates position when segment is not blocked', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 6,
@@ -349,7 +349,7 @@ describe('SimuladorTick', () => {
     expect(prisma.posiciontren_actual.update).toHaveBeenCalled();
   });
 
-  it('inicializar recarga estaciones y arranca el loop', async () => {
+  it('inicializar reloads stations and starts the interval loop', async () => {
     const spy = jest.spyOn(global, 'setInterval').mockReturnValue(123 as unknown as NodeJS.Timeout);
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([]);
@@ -361,7 +361,7 @@ describe('SimuladorTick', () => {
     spy.mockRestore();
   });
 
-  it('iniciar con loop ya iniciado solo refresca trenes', async () => {
+  it('iniciar with loop already running only refreshes trains', async () => {
     const spy = jest.spyOn(global, 'setInterval').mockReturnValue(456 as unknown as NodeJS.Timeout);
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([]);
@@ -376,7 +376,7 @@ describe('SimuladorTick', () => {
     spy.mockRestore();
   });
 
-  it('inicializarTrenes con solo destino personalizado sin rutaestacion', async () => {
+  it('inicializarTrenes with only custom destination and empty rutaestacion', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 8,
@@ -410,7 +410,7 @@ describe('SimuladorTick', () => {
     });
   });
 
-  it('inicializarTrenes omite tren sin ruta ni destino personalizado', async () => {
+  it('inicializarTrenes skips train without route or custom destination', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 11,
@@ -433,7 +433,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('inicializarTrenes actualiza estado en memoria si cambió el viaje', async () => {
+  it('inicializarTrenes updates in-memory state when the trip changes', async () => {
     const trenBase = {
       idTren: 12,
       VelocidadKmh: 60,
@@ -489,7 +489,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()[0]?.destino).toBe(20);
   });
 
-  it('callback de setInterval no llama a tick si la simulación está pausada', async () => {
+  it('setInterval callback does not call tick while simulation is paused', async () => {
     let intervalCb: (() => void | Promise<void>) | undefined;
     const spy = jest.spyOn(global, 'setInterval').mockImplementation(((fn: (..._a: unknown[]) => void) => {
       intervalCb = fn as () => void | Promise<void>;
@@ -512,7 +512,7 @@ describe('SimuladorTick', () => {
     spy.mockRestore();
   });
 
-  it('inicializarTrenes elimina estado si no hay trenruta activa', async () => {
+  it('inicializarTrenes clears state when there is no active trenruta', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 50,
@@ -528,7 +528,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('CASO A bloqueado sin coords en caché no encola update de posición', async () => {
+  it('case A blocked without coords in cache does not enqueue position update', async () => {
     (prisma.estaciones.findMany as jest.Mock).mockResolvedValue([]);
     await sim.recargarCacheEstaciones();
 
@@ -572,7 +572,7 @@ describe('SimuladorTick', () => {
     expect(prisma.posiciontren_actual.update).not.toHaveBeenCalled();
   });
 
-  it('en marcha: sin camino hacia la meta detiene el tren', async () => {
+  it('while moving: no path to goal stops the train', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 52,
@@ -628,7 +628,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('en marcha: arco actual ausente en el grafo replantea en estación', async () => {
+  it('while moving: current edge missing from graph replans at station', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 53,
@@ -679,7 +679,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()[0]?.siguiente).toBeUndefined();
   });
 
-  it('en estación: sin camino detiene el tren', async () => {
+  it('at station: no path stops the train', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 54,
@@ -729,7 +729,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('en estación: arco siguiente bloqueado y replan sin alternativa detiene', async () => {
+  it('at station: next edge blocked and replan with no alternative stops the train', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 55,
@@ -797,7 +797,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('en estación: arco bloqueado y replan con otra arista continúa', async () => {
+  it('at station: blocked edge and replan via another edge continues', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 56,
@@ -866,7 +866,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()[0]?.siguiente).toBe(30);
   });
 
-  it('en estación: arista no hallada en grafo detiene el tren', async () => {
+  it('at station: edge not found in graph stops the train', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 57,
@@ -917,7 +917,7 @@ describe('SimuladorTick', () => {
     expect(sim.getEstado()).toEqual([]);
   });
 
-  it('tick ignora VelocidadKmh no finita (NaN)', async () => {
+  it('tick ignores non-finite VelocidadKmh (NaN)', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 58,
@@ -960,7 +960,7 @@ describe('SimuladorTick', () => {
     expect(prisma.posiciontren_actual.update).not.toHaveBeenCalled();
   });
 
-  it('limpia evitarArco si el origen ya no coincide con el arco a evitar', async () => {
+  it('clears evitarArco when origin no longer matches the edge to avoid', async () => {
     const trenA = {
       idTren: 59,
       VelocidadKmh: 80,
@@ -1034,7 +1034,7 @@ describe('SimuladorTick', () => {
     expect(evitarArgs.length).toBe(0);
   });
 
-  it('al llegar a estación consume el tramo y puede avanzar fase acercar→principal (modo normal)', async () => {
+  it('on station arrival consumes segment and may advance approach-to-main phase (normal mode)', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 60,
@@ -1108,7 +1108,7 @@ describe('SimuladorTick', () => {
     expect(st?.siguiente).toBe(20);
   });
 
-  it('modo directo en marcha: replan usa siempre el destino personalizado como meta', async () => {
+  it('direct mode while moving: replan always uses custom destination as goal', async () => {
     const grafoD = {
       10: [{ destino: 20, distancia: 0.001 }],
       20: [{ destino: 10, distancia: 0.001 }]
@@ -1156,7 +1156,7 @@ describe('SimuladorTick', () => {
     expect(encontrarCamino).toHaveBeenCalled();
   });
 
-  it('modo inverso en acercar: al arribar a la última estación habilita fase principal hacia la primera', async () => {
+  it('reverse approach: arriving at last station enables main phase toward the first station', async () => {
     const grafoInv = {
       99: [{ destino: 20, distancia: 0.00002 }],
       20: [
@@ -1236,7 +1236,7 @@ describe('SimuladorTick', () => {
     }
   });
 
-  it('en marcha con distancia de tramo: tick aplica velocidad leída de DB al interpolar', async () => {
+  it('while moving with segment length: tick applies DB speed when interpolating', async () => {
     (prisma.trenes.findMany as jest.Mock).mockResolvedValue([
       {
         idTren: 64,

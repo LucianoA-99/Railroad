@@ -27,13 +27,13 @@ describe('EventosController', () => {
   });
 
   describe('listTramosCatalogo', () => {
-    it('debería responder 500 si falla prisma', async () => {
+    it('should respond 500 when Prisma fails', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockRejectedValue(new Error('db'));
       await EventosController.listTramosCatalogo(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
     });
 
-    it('debería listar tramos con etiquetas', async () => {
+    it('should list segments with labels', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idTramoRuta: 1,
@@ -61,7 +61,7 @@ describe('EventosController', () => {
   });
 
   describe('getAll', () => {
-    it('debería serializar eventos con tramos', async () => {
+    it('should serialize events with segments', async () => {
       const fi = new Date('2025-06-01T10:00:00.000Z');
       (prisma.eventos.findMany as jest.Mock).mockResolvedValue([
         {
@@ -98,7 +98,7 @@ describe('EventosController', () => {
           factorRetraso: 1.2,
           tramos: [
             expect.objectContaining({
-              etiqueta: 'R · A → B',
+              label: 'R · A → B',
               bloqueaPaso: true
             })
           ]
@@ -106,13 +106,13 @@ describe('EventosController', () => {
       ]);
     });
 
-    it('debería responder 500 si falla prisma', async () => {
+    it('should respond 500 when Prisma fails', async () => {
       (prisma.eventos.findMany as jest.Mock).mockRejectedValue(new Error('db'));
       await EventosController.getAll(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
     });
 
-    it('debería serializar tramo sin tramoruta completo (etiqueta fallback)', async () => {
+    it('should serialize segment without full tramoruta (label fallback)', async () => {
       const fi = new Date('2025-01-01T00:00:00.000Z');
       (prisma.eventos.findMany as jest.Mock).mockResolvedValue([
         {
@@ -136,27 +136,27 @@ describe('EventosController', () => {
       await EventosController.getAll(mockReq as any, mockRes as any);
       expect(mockJson).toHaveBeenCalledWith([
         expect.objectContaining({
-          tramos: [expect.objectContaining({ etiqueta: 'Tramo id 42 (referencia incompleta)' })]
+          tramos: [expect.objectContaining({ label: 'Segment id 42 (incomplete reference)' })]
         })
       ]);
     });
   });
 
   describe('getById', () => {
-    it('debería retornar 400 si id no es número', async () => {
+    it('should return 400 when id is not a number', async () => {
       mockReq.params = { id: 'x' };
       await EventosController.getById(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería retornar 404 si no existe', async () => {
+    it('should return 404 when missing', async () => {
       mockReq.params = { id: '99' };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue(null);
       await EventosController.getById(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('debería retornar evento serializado si existe', async () => {
+    it('should return serialized event when it exists', async () => {
       const fi = new Date('2025-03-01T12:00:00.000Z');
       mockReq.params = { id: '5' };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -179,7 +179,7 @@ describe('EventosController', () => {
       );
     });
 
-    it('debería responder 500 si falla prisma', async () => {
+    it('should respond 500 when Prisma fails', async () => {
       mockReq.params = { id: '1' };
       (prisma.eventos.findUnique as jest.Mock).mockRejectedValue(new Error('db'));
       await EventosController.getById(mockReq as any, mockRes as any);
@@ -188,56 +188,56 @@ describe('EventosController', () => {
   });
 
   describe('create', () => {
-    it('debería validar tipo obligatorio', async () => {
+    it('should validate required type', async () => {
       mockReq.body = { fechainicio: '2025-01-01' };
       await EventosController.create(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'El tipo es obligatorio' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'type is required' });
     });
 
-    it('debería exigir fechainicio', async () => {
+    it('should require start datetime', async () => {
       mockReq.body = { tipo: 't' };
       await EventosController.create(mockReq as any, mockRes as any);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'fechainicio es obligatorio' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'fechainicio is required' });
     });
 
-    it('debería validar fechafin', async () => {
+    it('should validate end datetime', async () => {
       mockReq.body = {
         tipo: 't',
         fechainicio: '2025-06-01T00:00:00.000Z',
         fechafin: 'no-es-fecha'
       };
       await EventosController.create(mockReq as any, mockRes as any);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'fechafin no es una fecha válida' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'fechafin is not a valid date' });
     });
 
-    it('debería rechazar fechafin anterior a fechainicio', async () => {
+    it('should reject end before start', async () => {
       mockReq.body = {
         tipo: 't',
         fechainicio: '2025-06-10T00:00:00.000Z',
         fechafin: '2025-06-01T00:00:00.000Z'
       };
       await EventosController.create(mockReq as any, mockRes as any);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'fechafin debe ser posterior a fechainicio' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'fechafin must be after fechainicio' });
     });
 
-    it('debería rechazar factorRetraso no positivo', async () => {
+    it('should reject non-positive delay factor', async () => {
       mockReq.body = {
         tipo: 't',
         fechainicio: '2025-01-01T00:00:00.000Z',
         factorRetraso: 0
       };
       await EventosController.create(mockReq as any, mockRes as any);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'factorRetraso debe ser un número positivo' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'factorRetraso must be a positive number' });
     });
 
-    it('debería validar fechainicio', async () => {
+    it('should validate start datetime', async () => {
       mockReq.body = { tipo: 't', fechainicio: 'no-fecha' };
       await EventosController.create(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería rechazar tramos duplicados', async () => {
+    it('should reject duplicate segments', async () => {
       mockReq.body = {
         tipo: 'obra',
         fechainicio: '2025-01-01T00:00:00.000Z',
@@ -247,7 +247,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería rechazar idTramo vacío o no positivo con 400 (no 500)', async () => {
+    it('should reject empty or non-positive segment id with 400 (not 500)', async () => {
       mockReq.body = {
         tipo: 'obra',
         fechainicio: '2025-01-01T00:00:00.000Z',
@@ -260,7 +260,7 @@ describe('EventosController', () => {
       );
     });
 
-    it('debería rechazar severidad fuera de rango', async () => {
+    it('should reject severity out of range', async () => {
       mockReq.body = {
         tipo: 'obra',
         fechainicio: '2025-01-01T00:00:00.000Z',
@@ -270,7 +270,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería crear evento y refrescar grafo', async () => {
+    it('should create event and refresh graph', async () => {
       const fi = new Date('2025-01-01T00:00:00.000Z');
       mockReq.body = {
         tipo: ' obra ',
@@ -301,7 +301,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(201);
     });
 
-    it('debería mapear INVALID_TRAMO a 400', async () => {
+    it('should map INVALID_TRAMO a 400', async () => {
       mockReq.body = {
         tipo: 'x',
         fechainicio: '2025-01-01T00:00:00.000Z',
@@ -314,7 +314,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería crear aunque falle reaccionar simulación (solo warn)', async () => {
+    it('should create even if simulation react fails (warn only)', async () => {
       const fi = new Date('2025-01-01T00:00:00.000Z');
       mockReq.body = { tipo: 't', fechainicio: fi.toISOString() };
       (simulacionService.reaccionarABloqueosTrasCambioEventos as jest.Mock).mockRejectedValueOnce(
@@ -337,7 +337,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(201);
     });
 
-    it('debería responder 500 en error genérico al crear', async () => {
+    it('should respond 500 on generic create error', async () => {
       mockReq.body = { tipo: 't', fechainicio: '2025-01-01T00:00:00.000Z' };
       (prisma.$transaction as jest.Mock).mockRejectedValueOnce(new Error('tx'));
 
@@ -348,13 +348,13 @@ describe('EventosController', () => {
   });
 
   describe('update', () => {
-    it('debería rechazar id inválido', async () => {
+    it('should reject invalid id', async () => {
       mockReq.params = { id: 'abc' };
       await EventosController.update(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería retornar 404 si el evento no existe', async () => {
+    it('should return 404 when the event does not exist', async () => {
       mockReq.params = { id: '1' };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue(null);
 
@@ -363,7 +363,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('debería validar fechainicio en update', async () => {
+    it('should validate start datetime on update', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { fechainicio: 'invalid' };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -372,10 +372,10 @@ describe('EventosController', () => {
         fechafin: null
       });
       await EventosController.update(mockReq as any, mockRes as any);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'fechainicio no es una fecha válida' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'fechainicio is not a valid date' });
     });
 
-    it('debería validar rango de severidad en update', async () => {
+    it('should validate severity range on update', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { severidad: 0 };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -387,7 +387,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería rechazar tramos duplicados en update (DUP_TRAMO)', async () => {
+    it('should reject duplicate segments en update (DUP_TRAMO)', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { tramos: [{ idTramo: 1 }, { idTramo: 1 }] };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -399,7 +399,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería rechazar fechafin anterior a inicio tras merge', async () => {
+    it('should reject end before start after merge', async () => {
       const fi = new Date('2025-01-10T00:00:00.000Z');
       mockReq.params = { id: '1' };
       mockReq.body = { fechafin: '2025-01-01T00:00:00.000Z' };
@@ -409,10 +409,10 @@ describe('EventosController', () => {
         fechafin: null
       });
       await EventosController.update(mockReq as any, mockRes as any);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'fechafin debe ser posterior a fechainicio' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'fechafin must be after fechainicio' });
     });
 
-    it('debería actualizar con tramos válidos', async () => {
+    it('should update with valid segments', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { tipo: 'nuevo', tramos: [{ idTramo: 2 }] };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -438,7 +438,7 @@ describe('EventosController', () => {
       expect(mockJson).toHaveBeenCalled();
     });
 
-    it('debería responder 500 si la transacción falla', async () => {
+    it('should respond 500 when the transaction fails', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { tipo: 'z' };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -455,13 +455,13 @@ describe('EventosController', () => {
   });
 
   describe('delete', () => {
-    it('debería rechazar id inválido', async () => {
+    it('should reject invalid id', async () => {
       mockReq.params = { id: 'x' };
       await EventosController.delete(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería eliminar y refrescar', async () => {
+    it('should delete and refresh', async () => {
       mockReq.params = { id: '1' };
       (prisma.eventos.delete as jest.Mock).mockResolvedValue({});
 
@@ -469,10 +469,10 @@ describe('EventosController', () => {
 
       expect(prisma.eventos.delete).toHaveBeenCalledWith({ where: { idEventos: 1 } });
       expect(mockInvalidar).toHaveBeenCalled();
-      expect(mockJson).toHaveBeenCalledWith({ message: 'Evento eliminado correctamente' });
+      expect(mockJson).toHaveBeenCalledWith({ message: 'Event deleted successfully' });
     });
 
-    it('debería mapear P2025 a 404', async () => {
+    it('should map P2025 a 404', async () => {
       mockReq.params = { id: '9' };
       const err: any = new Error('x');
       err.code = 'P2025';
@@ -483,7 +483,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(404);
     });
 
-    it('debería responder 500 en error genérico al borrar', async () => {
+    it('should respond 500 on generic delete error', async () => {
       mockReq.params = { id: '2' };
       (prisma.eventos.delete as jest.Mock).mockRejectedValue(new Error('db'));
 
@@ -493,15 +493,15 @@ describe('EventosController', () => {
     });
   });
 
-  describe('create (validaciones extra)', () => {
-    it('rechaza tipo solo espacios', async () => {
+  describe('create (extra validation)', () => {
+    it('rejects type that is only whitespace', async () => {
       mockReq.body = { tipo: '   ', fechainicio: '2025-01-01T00:00:00.000Z' };
       await EventosController.create(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'El tipo es obligatorio' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'type is required' });
     });
 
-    it('usa severidad 1 por defecto si no viene', async () => {
+    it('defaults severity to 1 when omitted', async () => {
       const fi = new Date('2025-02-01T00:00:00.000Z');
       mockReq.body = { tipo: 'x', fechainicio: fi.toISOString() };
       (prisma.eventos.create as jest.Mock).mockResolvedValue({ idEventos: 3 });
@@ -526,8 +526,8 @@ describe('EventosController', () => {
     });
   });
 
-  describe('update (campos opcionales)', () => {
-    it('limpia factorRetraso con null explícito', async () => {
+  describe('update (optional fields)', () => {
+    it('clears delay factor with explicit null', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { factorRetraso: null };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -555,7 +555,7 @@ describe('EventosController', () => {
       );
     });
 
-    it('mapea INVALID_TRAMO en update a 400', async () => {
+    it('maps INVALID_TRAMO on update to 400', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { tramos: [{ idTramo: 9 }] };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -570,7 +570,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('normaliza descripción vacía a null', async () => {
+    it('normalizes empty description to null', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { descripcion: '' };
       (prisma.eventos.findUnique as jest.Mock).mockResolvedValue({
@@ -598,7 +598,7 @@ describe('EventosController', () => {
       );
     });
 
-    it('valida fechafin en update con merge de fechainicio existente', async () => {
+    it('validates end datetime on update merging existing start datetime', async () => {
       const fi = new Date('2025-06-01T00:00:00.000Z');
       mockReq.params = { id: '1' };
       mockReq.body = { fechafin: '2025-06-15T00:00:00.000Z' };
@@ -628,8 +628,8 @@ describe('EventosController', () => {
     });
   });
 
-  describe('getAll / getById (serialización)', () => {
-    it('getAll tolera eventotramo no array', async () => {
+  describe('getAll / getById (serialization)', () => {
+    it('getAll tolerates eventotramo when not an array', async () => {
       const fi = new Date('2025-01-01T00:00:00.000Z');
       (prisma.eventos.findMany as jest.Mock).mockResolvedValue([
         {
@@ -651,7 +651,7 @@ describe('EventosController', () => {
       ]);
     });
 
-    it('getById serializa fechafin con ISO', async () => {
+    it('getById serializes end datetime as ISO', async () => {
       const fi = new Date('2025-01-01T00:00:00.000Z');
       const ff = new Date('2025-12-31T00:00:00.000Z');
       mockReq.params = { id: '1' };
@@ -676,8 +676,8 @@ describe('EventosController', () => {
     });
   });
 
-  describe('create (más ramas)', () => {
-    it('tramos no array se trata como vacío', async () => {
+  describe('create (more branches)', () => {
+    it('treats non-array tramos as empty', async () => {
       const fi = new Date('2025-03-01T00:00:00.000Z');
       mockReq.body = { tipo: 'x', fechainicio: fi.toISOString(), tramos: null as unknown as undefined };
       (prisma.eventos.create as jest.Mock).mockResolvedValue({ idEventos: 4 });
@@ -698,7 +698,7 @@ describe('EventosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(201);
     });
 
-    it('acepta factorRetraso como string numérica', async () => {
+    it('accepts delay factor as numeric string', async () => {
       const fi = new Date('2025-03-01T00:00:00.000Z');
       mockReq.body = { tipo: 'x', fechainicio: fi.toISOString(), factorRetraso: '1.5' };
       (prisma.eventos.create as jest.Mock).mockResolvedValue({ idEventos: 5 });
@@ -722,7 +722,7 @@ describe('EventosController', () => {
       );
     });
 
-    it('acepta severidad 255', async () => {
+    it('accepts severity 255', async () => {
       const fi = new Date('2025-03-01T00:00:00.000Z');
       mockReq.body = { tipo: 'x', fechainicio: fi.toISOString(), severidad: 255 };
       (prisma.eventos.create as jest.Mock).mockResolvedValue({ idEventos: 6 });
@@ -746,7 +746,7 @@ describe('EventosController', () => {
       );
     });
 
-    it('rechaza factorRetraso string no numérico', async () => {
+    it('rejects non-numeric delay factor string', async () => {
       mockReq.body = {
         tipo: 'x',
         fechainicio: '2025-01-01T00:00:00.000Z',
@@ -757,11 +757,11 @@ describe('EventosController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'factorRetraso debe ser un número positivo'
+        error: 'factorRetraso must be a positive number'
       });
     });
 
-    it('persiste bloqueaPaso false en tramo', async () => {
+    it('persists bloqueaPaso false on segment', async () => {
       const fi = new Date('2025-03-01T00:00:00.000Z');
       mockReq.body = {
         tipo: 'x',

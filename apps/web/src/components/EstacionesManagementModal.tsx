@@ -44,7 +44,7 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
     'x-user-role': 'Admin'
   };
 
-  const fetchEstaciones = async () => {
+  const loadStations = async () => {
     setLoading(true);
     try {
       const res = await fetch(API_BASE, { headers, cache: 'no-store' });
@@ -55,14 +55,14 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
       const data = (await res.json()) as Estacion[];
       setEstaciones(data);
     } catch (error) {
-      console.error('Error cargando estaciones:', error);
+      console.error('Error loading stations:', error);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (isOpen) fetchEstaciones();
+    if (isOpen) loadStations();
   }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -76,7 +76,7 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
       setFormFeedback({
         variant: 'error',
-        text: 'Latitud y longitud deben ser números válidos (podés usar coma o punto decimal).',
+        text: 'Latitude and longitude must be valid numbers (comma or dot as decimal separator).',
       });
       return;
     }
@@ -96,24 +96,24 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
       });
 
       if (res.ok) {
-        await fetchEstaciones();
+        await loadStations();
         requestMapaRefetch();
         setEditItem(null);
         setFormData({ NombreEstacion: '', lat: '', lon: '', Accesible: false });
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        setFormFeedback({ variant: 'error', text: err.error || 'Error en la operación.' });
+        setFormFeedback({ variant: 'error', text: err.error || 'Operation failed.' });
       }
     } catch (error) {
-      console.error('Error al guardar:', error);
+      console.error('Error saving station:', error);
       setFormFeedback({
         variant: 'error',
-        text: 'No se pudo guardar. Revisá la consola o que la API esté en marcha.',
+        text: 'Could not save. Check the console or that the API is running.',
       });
     }
   };
 
-  const ejecutarDeleteEstacion = async () => {
+  const confirmDeleteStation = async () => {
     if (confirmDeleteId == null) return;
     const id = confirmDeleteId;
     setConfirmDeleteId(null);
@@ -121,14 +121,14 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
       const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
         const err = (await res.json()) as { error?: string };
-        setFormFeedback({ variant: 'error', text: err.error || 'No se pudo eliminar.' });
+        setFormFeedback({ variant: 'error', text: err.error || 'Could not delete.' });
         return;
       }
-      await fetchEstaciones();
+      await loadStations();
       requestMapaRefetch();
     } catch (error) {
-      console.error('Error al eliminar:', error);
-      setFormFeedback({ variant: 'error', text: 'Error de red al eliminar la estación.' });
+      console.error('Error deleting station:', error);
+      setFormFeedback({ variant: 'error', text: 'Network error while deleting the station.' });
     }
   };
 
@@ -138,19 +138,19 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
     <>
       <ConfirmDialog
         isOpen={confirmDeleteId !== null}
-        title="Eliminar estación"
-        message="¿Eliminar esta estación? Solo es posible si no está en uso en ninguna ruta."
-        confirmLabel="Eliminar"
-        cancelLabel="Cancelar"
+        title="Delete station"
+        message="Delete this station? It is only allowed if it is not used on any route."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         danger
         onCancel={() => setConfirmDeleteId(null)}
-        onConfirm={() => void ejecutarDeleteEstacion()}
+        onConfirm={() => void confirmDeleteStation()}
         data-testid="modal-estaciones-confirm-delete"
       />
       <div className="modal-overlay" style={styles.overlay} data-testid="modal-estaciones-overlay">
         <div className="modal-content" style={styles.modal} data-testid="modal-estaciones">
           <div style={styles.header}>
-            <h2>Gestión de Estaciones (Admin)</h2>
+            <h2>Stations (Admin)</h2>
             <button type="button" onClick={onClose} style={styles.closeBtn} data-testid="modal-estaciones-close">
               &times;
             </button>
@@ -167,14 +167,14 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
 
           <form onSubmit={handleSubmit} style={styles.form} data-testid="modal-estaciones-form">
           <input
-            placeholder="Nombre de la estación"
+            placeholder="Station name"
             value={formData.NombreEstacion}
             onChange={e => setFormData({ ...formData, NombreEstacion: e.target.value })}
             required
             data-testid="modal-estaciones-input-nombre"
           />
           <input
-            placeholder="Latitud"
+            placeholder="Latitude"
             type="text"
             inputMode="decimal"
             value={formData.lat}
@@ -183,7 +183,7 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
             data-testid="modal-estaciones-input-lat"
           />
           <input
-            placeholder="Longitud"
+            placeholder="Longitude"
             type="text"
             inputMode="decimal"
             value={formData.lon}
@@ -198,30 +198,30 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
               onChange={e => setFormData({ ...formData, Accesible: e.target.checked })}
               data-testid="modal-estaciones-checkbox-accesible"
             />
-            Accesible
+            Accessible
           </label>
           <button type="submit" style={styles.saveBtn} data-testid="modal-estaciones-submit">
-            {editItem ? 'Actualizar estación' : 'Crear estación'}
+            {editItem ? 'Update station' : 'Create station'}
           </button>
           {editItem && (
             <button type="button" onClick={() => setEditItem(null)} data-testid="modal-estaciones-cancel-edit">
-              Cancelar edición
+              Cancel edit
             </button>
           )}
         </form>
 
         <div style={styles.listContainer} data-testid="modal-estaciones-list">
           {loading ? (
-            <p data-testid="modal-estaciones-loading">Cargando...</p>
+            <p data-testid="modal-estaciones-loading">Loading...</p>
           ) : (
             <table style={styles.table} data-testid="modal-estaciones-table">
               <thead>
                 <tr>
-                  <th>Nombre</th>
+                  <th>Name</th>
                   <th>Lat</th>
                   <th>Lon</th>
-                  <th>Accesible</th>
-                  <th>Acciones</th>
+                  <th>Accessible</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -230,7 +230,7 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
                     <td>{e.NombreEstacion}</td>
                     <td>{e.lat}</td>
                     <td>{e.lon}</td>
-                    <td>{e.Accesible ? 'Sí' : 'No'}</td>
+                    <td>{e.Accesible ? 'Yes' : 'No'}</td>
                     <td>
                       <button
                         type="button"
@@ -245,7 +245,7 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
                         }}
                         data-testid={`modal-estaciones-btn-edit-${e.idEstacion}`}
                       >
-                        Editar
+                        Edit
                       </button>
                       <button
                         type="button"
@@ -253,7 +253,7 @@ export const EstacionesManagementModal: React.FC<EstacionesManagementModalProps>
                         style={styles.deleteBtn}
                         data-testid={`modal-estaciones-btn-delete-${e.idEstacion}`}
                       >
-                        Eliminar
+                        Delete
                       </button>
                     </td>
                   </tr>

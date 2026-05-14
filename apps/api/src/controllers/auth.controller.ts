@@ -8,26 +8,26 @@ export class AuthController {
   static async login(req: Request, res: Response) {
     try {
       const { email, password } = req.body;
-      const usuario = await prisma.usuarios.findUnique({ 
+      const usuario = await prisma.usuarios.findUnique({
         where: { email },
         include: { roles: true }
       });
 
       if (!usuario || !usuario.activo) {
-        return res.status(401).json({ error: 'Credenciales inválidas o cuenta inactiva' });
+        return res.status(401).json({ error: 'Invalid credentials or inactive account' });
       }
 
       const passValida = await bcrypt.compare(password, usuario.passwordHash);
-      if (!passValida) return res.status(401).json({ error: 'Credenciales inválidas' });
+      if (!passValida) return res.status(401).json({ error: 'Invalid credentials' });
 
-      return res.json({ 
-        message: 'Login exitoso', 
+      return res.json({
+        message: 'Login successful',
         rol: usuario.roles.NombreRol,
-        nombre: usuario.nombre 
+        nombre: usuario.nombre
       });
 
     } catch (error) {
-      return res.status(500).json({ error: 'Error en el servidor' });
+      return res.status(500).json({ error: 'Server error' });
     }
   }
 
@@ -36,19 +36,18 @@ export class AuthController {
       const { nombre, email, password } = req.body;
 
       if (!nombre || !email || !password) {
-        return res.status(400).json({ error: 'Todos los campos son obligatorios' });
+        return res.status(400).json({ error: 'All fields are required' });
       }
 
       if (!validarPasswordComplejidad(password)) {
-        return res.status(400).json({ error: 'La contraseña no cumple los requisitos de seguridad.' });
+        return res.status(400).json({ error: 'Password does not meet security requirements.' });
       }
 
-      // Buscamos el rol de 'Observador' para asignarlo por defecto a nuevos registros
-      const rol = await prisma.roles.findFirst({ where: { NombreRol: 'Observador' } });
-      if (!rol) return res.status(500).json({ error: 'Error en la configuración de roles del sistema' });
+      const rol = await prisma.roles.findFirst({ where: { NombreRol: 'Observer' } });
+      if (!rol) return res.status(500).json({ error: 'System role configuration error' });
 
       const hash = await bcrypt.hash(password, 10);
-      
+
       const nuevoUsuario = await prisma.usuarios.create({
         data: {
           nombre,
@@ -59,14 +58,14 @@ export class AuthController {
         }
       });
 
-      return res.status(201).json({ 
-        message: 'Usuario registrado con éxito', 
-        nombre: nuevoUsuario.nombre 
+      return res.status(201).json({
+        message: 'User registered successfully',
+        nombre: nuevoUsuario.nombre
       });
 
     } catch (error: any) {
-      if (error.code === 'P2002') return res.status(400).json({ error: 'El email ya está registrado' });
-      return res.status(500).json({ error: 'Error al procesar el registro' });
+      if (error.code === 'P2002') return res.status(400).json({ error: 'Email is already registered' });
+      return res.status(500).json({ error: 'Could not process registration' });
     }
   }
 
@@ -74,14 +73,14 @@ export class AuthController {
     try {
       const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
       if (!email) {
-        return res.status(400).json({ error: 'El correo electrónico es obligatorio' });
+        return res.status(400).json({ error: 'Email is required' });
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return res.status(400).json({ error: 'El correo electrónico no es válido' });
+        return res.status(400).json({ error: 'Invalid email address' });
       }
       const nuevaPassword = generarPasswordAleatoria();
       const nuevoHash = await bcrypt.hash(nuevaPassword, 10);
-      
+
       await prisma.usuarios.update({
         where: { email },
         data: {
@@ -89,13 +88,13 @@ export class AuthController {
         }
       });
 
-      return res.json({ 
-        message: 'La contraseña ha sido restablecida con éxito.',
-        nuevaPassword: nuevaPassword 
+      return res.json({
+        message: 'Password has been reset successfully.',
+        nuevaPassword: nuevaPassword
       });
 
     } catch (error) {
-      return res.status(404).json({ error: 'Usuario no encontrado' });
+      return res.status(404).json({ error: 'User not found' });
     }
   }
 }

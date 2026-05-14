@@ -9,7 +9,7 @@ import {
 
 jest.mock('../lib/prisma');
 
-describe('pathfinding (servicio)', () => {
+describe('pathfinding (service)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     invalidarCachesEstaciones();
@@ -26,16 +26,16 @@ describe('pathfinding (servicio)', () => {
       3: [{ destino: 2, distancia: 1 }]
     };
 
-    it('debería retornar null si idRuta es null', async () => {
+    it('should return null when idRuta is null', async () => {
       await expect(caminoCompletoPorRecorridoPublicado(1, 2, null, ahora, grafo)).resolves.toBeNull();
     });
 
-    it('debería retornar un solo nodo si origen es meta', async () => {
+    it('should return a single node when origin is goal', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([]);
       await expect(caminoCompletoPorRecorridoPublicado(5, 5, 1, ahora, grafo)).resolves.toEqual([5]);
     });
 
-    it('debería seguir el orden de ruta si hay aristas en el grafo', async () => {
+    it('should follow route order when graph edges exist', async () => {
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
         rutaestacion: [
           { idEstacion: 1, Orden: 1 },
@@ -49,7 +49,7 @@ describe('pathfinding (servicio)', () => {
       expect(camino).toEqual([1, 2, 3]);
     });
 
-    it('debería retornar null si origen o meta no están en la ruta', async () => {
+    it('should return null when origin or goal is not on the route', async () => {
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
         rutaestacion: [{ idEstacion: 1, Orden: 1 }]
       });
@@ -59,11 +59,11 @@ describe('pathfinding (servicio)', () => {
   });
 
   describe('siguientePasoRecorridoLinea', () => {
-    it('debería retornar null si origen y destino coinciden', async () => {
+    it('should return null when origin and destination match', async () => {
       await expect(siguientePasoRecorridoLinea(1, 1)).resolves.toBeNull();
     });
 
-    it('debería usar orden de ruta cuando idRutaFiltro está definido', async () => {
+    it('should use route order when idRutaFiltro is set', async () => {
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
         idRutas: 1,
         rutaestacion: [
@@ -77,7 +77,7 @@ describe('pathfinding (servicio)', () => {
       await expect(siguientePasoRecorridoLinea(30, 10, 1)).resolves.toBe(20);
     });
 
-    it('debería buscar en todas las rutas si no hay filtro', async () => {
+    it('should search all routes when no filter', async () => {
       (prisma.rutas.findMany as jest.Mock).mockResolvedValue([
         {
           rutaestacion: [
@@ -90,12 +90,12 @@ describe('pathfinding (servicio)', () => {
       await expect(siguientePasoRecorridoLinea(1, 2)).resolves.toBe(2);
     });
 
-    it('debería retornar null si la ruta filtrada no existe o está vacía', async () => {
+    it('should return null when filtered route is missing or empty', async () => {
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue(null);
       await expect(siguientePasoRecorridoLinea(1, 2, 99)).resolves.toBeNull();
     });
 
-    it('debería retornar null si origen o destino no están en el orden', async () => {
+    it('should return null when origin or destination not in order', async () => {
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
         rutaestacion: [{ idEstacion: 1, Orden: 1 }]
       });
@@ -104,12 +104,12 @@ describe('pathfinding (servicio)', () => {
   });
 
   describe('arcoEstaBloqueadoActivo', () => {
-    it('debería retornar false sin tramos', async () => {
+    it('should return false without segments', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([]);
       await expect(arcoEstaBloqueadoActivo(1, 2)).resolves.toBe(false);
     });
 
-    it('debería retornar true si hay bloqueo activo', async () => {
+    it('should return true when active block exists', async () => {
       const ahora = new Date();
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
@@ -127,7 +127,7 @@ describe('pathfinding (servicio)', () => {
       await expect(arcoEstaBloqueadoActivo(1, 2, ahora)).resolves.toBe(true);
     });
 
-    it('debería ignorar si bloqueaPaso es false', async () => {
+    it('should ignore when bloqueaPaso is false', async () => {
       const ahora = new Date();
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
@@ -144,7 +144,7 @@ describe('pathfinding (servicio)', () => {
       await expect(arcoEstaBloqueadoActivo(1, 2, ahora)).resolves.toBe(false);
     });
 
-    it('debería ignorar evento ya finalizado', async () => {
+    it('should ignore finished event', async () => {
       const pasado = new Date('2020-01-01T00:00:00.000Z');
       const ahora = new Date('2025-01-01T00:00:00.000Z');
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
@@ -164,7 +164,7 @@ describe('pathfinding (servicio)', () => {
   });
 
   describe('encontrarCamino', () => {
-    it('debería encontrar camino simple en grafo sin bloqueos', async () => {
+    it('should find simple path in graph without blocks', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -178,7 +178,7 @@ describe('pathfinding (servicio)', () => {
       expect(resultado?.camino).toEqual([1, 2]);
     });
 
-    it('debería forzar grafo fresco con forzarGrafoFresco', async () => {
+    it('should force fresh graph with forzarGrafoFresco', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -191,13 +191,13 @@ describe('pathfinding (servicio)', () => {
       expect(prisma.tramoruta.findMany).toHaveBeenCalled();
     });
 
-    it('debería retornar sin resultado si no hay aristas', async () => {
+    it('should return no result when there are no edges', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([]);
       const { resultado } = await encontrarCamino(1, 99);
       expect(resultado).toBeNull();
     });
 
-    it('debería reusar el grafo cacheado dentro del TTL', async () => {
+    it('should reuse cached graph within TTL', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -212,7 +212,7 @@ describe('pathfinding (servicio)', () => {
       expect((prisma.tramoruta.findMany as jest.Mock).mock.calls.length).toBe(llamadas);
     });
 
-    it('debería retornar null si evitarPrimeraArista elimina el único camino', async () => {
+    it('should return null when evitarPrimeraArista removes the only path', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -228,7 +228,7 @@ describe('pathfinding (servicio)', () => {
       expect(resultado).toBeNull();
     });
 
-    it('debería aplicar factorRetraso al peso del tramo', async () => {
+    it('should apply delay factor to segment weight', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -251,7 +251,7 @@ describe('pathfinding (servicio)', () => {
       expect(arista?.distancia).toBe(20);
     });
 
-    it('debería excluir el par físico si cualquier tramoruta tiene bloqueo activo', async () => {
+    it('should exclude physical pair when any tramoruta has active block', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -275,7 +275,7 @@ describe('pathfinding (servicio)', () => {
       expect(resultado).toBeNull();
     });
 
-    it('debería hallar camino alternativo al evitar el primer arco', async () => {
+    it('should find alternate path when skipping first edge', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -303,7 +303,7 @@ describe('pathfinding (servicio)', () => {
       expect(resultado?.camino).toEqual([1, 3]);
     });
 
-    it('no aplica evitarPrimeraArista si el origen no coincide', async () => {
+    it('does not apply evitarPrimeraArista when origin does not match', async () => {
       (prisma.tramoruta.findMany as jest.Mock).mockResolvedValue([
         {
           idEstacionInicio: 1,
@@ -320,7 +320,7 @@ describe('pathfinding (servicio)', () => {
     });
   });
 
-  describe('caminoCompletoPorRecorridoPublicado (bloqueos y bordes)', () => {
+  describe('caminoCompletoPorRecorridoPublicado (blocks and edge cases)', () => {
     const ahora = new Date('2025-06-01T12:00:00.000Z');
     const grafoOk: Record<number, { destino: number; distancia: number }[]> = {
       1: [{ destino: 2, distancia: 1 }, { destino: 3, distancia: 1 }],
@@ -328,11 +328,11 @@ describe('pathfinding (servicio)', () => {
       3: [{ destino: 2, distancia: 1 }, { destino: 1, distancia: 1 }]
     };
 
-    it('debería retornar null si idRuta es NaN', async () => {
+    it('should return null when idRuta is NaN', async () => {
       await expect(caminoCompletoPorRecorridoPublicado(1, 2, Number.NaN, ahora, grafoOk)).resolves.toBeNull();
     });
 
-    it('debería retornar null si un tramo consecutivo está bloqueado por evento', async () => {
+    it('should return null when consecutive segment is blocked by event', async () => {
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
         rutaestacion: [
           { idEstacion: 1, Orden: 1 },
@@ -356,7 +356,7 @@ describe('pathfinding (servicio)', () => {
       await expect(caminoCompletoPorRecorridoPublicado(1, 3, 1, ahora, grafoOk)).resolves.toBeNull();
     });
 
-    it('debería retornar null si falta arista en el grafo entre estaciones consecutivas', async () => {
+    it('should return null when graph edge between consecutive stations is missing', async () => {
       (prisma.rutas.findUnique as jest.Mock).mockResolvedValue({
         rutaestacion: [
           { idEstacion: 1, Orden: 1 },
@@ -372,8 +372,8 @@ describe('pathfinding (servicio)', () => {
     });
   });
 
-  describe('siguientePasoRecorridoLinea (varias rutas)', () => {
-    it('debería elegir la ruta correcta cuando findMany devuelve varias', async () => {
+  describe('siguientePasoRecorridoLinea (multiple routes)', () => {
+    it('should pick correct route when findMany returns several', async () => {
       (prisma.rutas.findMany as jest.Mock).mockResolvedValue([
         {
           rutaestacion: [

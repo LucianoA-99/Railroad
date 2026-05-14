@@ -6,7 +6,7 @@ import { FormFeedbackBanner } from './FormFeedbackBanner';
 export interface EventoTramoRow {
   idTramo: number;
   bloqueaPaso: boolean;
-  etiqueta: string;
+  label: string;
 }
 
 export interface EventoRow {
@@ -42,14 +42,15 @@ function toLocalInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Acepta `tramos` o, por compatibilidad, `eventotramo` crudo de Prisma. */
+/** Accepts `tramos` or raw Prisma `eventotramo`. Legacy `etiqueta` is mapped to `label`. */
 function normalizeTramoApi(t: unknown): EventoTramoRow {
   const o = t as Record<string, unknown>;
   const id = Number(o.idTramo ?? o.idTramoRuta);
+  const rawLabel = o.label ?? o.etiqueta;
   return {
     idTramo: Number.isFinite(id) ? id : 0,
     bloqueaPaso: o.bloqueaPaso !== false,
-    etiqueta: typeof o.etiqueta === 'string' ? o.etiqueta : `Tramo #${id}`
+    label: typeof rawLabel === 'string' ? rawLabel : `Segment #${id}`
   };
 }
 
@@ -71,15 +72,15 @@ function normalizeEventoApi(x: unknown): EventoRow {
   };
 }
 
-function tramosPayloadOrdenado(tramos: { idTramo: number; bloqueaPaso: boolean }[]) {
+function orderSegmentsForPayload(tramos: { idTramo: number; bloqueaPaso: boolean }[]) {
   return [...tramos].sort((a, b) => a.idTramo - b.idTramo);
 }
 
 export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ isOpen, onClose }) => {
   const [eventos, setEventos] = useState<EventoRow[]>([]);
-  const [catalogoTramos, setCatalogoTramos] = useState<TramoCatalogo[]>([]);
+  const [segmentCatalog, setSegmentCatalog] = useState<TramoCatalogo[]>([]);
   const [loading, setLoading] = useState(false);
-  const [cargandoEdicion, setCargandoEdicion] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(false);
   const [editItem, setEditItem] = useState<EventoRow | null>(null);
 
   const [tipo, setTipo] = useState('');
@@ -88,9 +89,11 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
   const [fechafin, setFechafin] = useState('');
   const [severidad, setSeveridad] = useState('1');
   const [factorRetraso, setFactorRetraso] = useState('');
-  const [idTramoAgregar, setIdTramoAgregar] = useState<number | ''>('');
-  const [bloqueaNuevo, setBloqueaNuevo] = useState(true);
-  const [tramosSel, setTramosSel] = useState<{ idTramo: number; bloqueaPaso: boolean; etiqueta: string }[]>([]);
+  const [segmentIdToAdd, setSegmentIdToAdd] = useState<number | ''>('');
+  const [newSegmentBlocksPassage, setNewSegmentBlocksPassage] = useState(true);
+  const [selectedSegments, setSelectedSegments] = useState<
+    { idTramo: number; bloqueaPaso: boolean; label: string }[]
+  >([]);
   const [formFeedback, setFormFeedback] = useState<{ variant: 'error' | 'success'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
@@ -100,7 +103,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     'x-user-role': 'Admin'
   };
 
-  const fetchTodo = async () => {
+  const loadEventsAndCatalog = async () => {
     setLoading(true);
     try {
       const [resEv, resTr] = await Promise.all([
@@ -113,64 +116,64 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
       }
       if (!resTr.ok) {
         const err = (await resTr.json().catch(() => ({}))) as { error?: string };
-        throw new Error(err.error || `Catálogo HTTP ${resTr.status}`);
+        throw new Error(err.error || `Catalog HTTP ${resTr.status}`);
       }
       const rawList = (await resEv.json()) as unknown;
       const arr = Array.isArray(rawList) ? rawList : [];
       setEventos(arr.map(normalizeEventoApi));
-      setCatalogoTramos((await resTr.json()) as TramoCatalogo[]);
+      setSegmentCatalog((await resTr.json()) as TramoCatalogo[]);
     } catch (e) {
-      console.error('Error cargando eventos:', e);
+      console.error('Error loading events:', e);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (isOpen) fetchTodo();
+    if (isOpen) loadEventsAndCatalog();
   }, [isOpen]);
 
   const resetForm = () => {
     setFormFeedback(null);
     setEditItem(null);
-    setCargandoEdicion(false);
+    setLoadingEdit(false);
     setTipo('');
     setDescripcion('');
     setFechainicio('');
     setFechafin('');
     setSeveridad('1');
     setFactorRetraso('');
-    setIdTramoAgregar('');
-    setBloqueaNuevo(true);
-    setTramosSel([]);
+    setSegmentIdToAdd('');
+    setNewSegmentBlocksPassage(true);
+    setSelectedSegments([]);
   };
 
-  const etiquetaTramo = (id: number) => {
-    const t = catalogoTramos.find(c => c.idTramoRuta === id);
-    if (!t) return `Tramo #${id}`;
+  const segmentDisplayLabel = (id: number) => {
+    const t = segmentCatalog.find(c => c.idTramoRuta === id);
+    if (!t) return `Segment #${id}`;
     return `${t.NombreRuta} · ${t.origen} → ${t.destino}`;
   };
 
-  const agregarTramo = () => {
-    if (idTramoAgregar === '') return;
-    const id = Number(idTramoAgregar);
-    if (tramosSel.some(x => x.idTramo === id)) {
-      setFormFeedback({ variant: 'error', text: 'Ese tramo ya está en la lista.' });
+  const addSelectedSegment = () => {
+    if (segmentIdToAdd === '') return;
+    const id = Number(segmentIdToAdd);
+    if (selectedSegments.some(x => x.idTramo === id)) {
+      setFormFeedback({ variant: 'error', text: 'That segment is already in the list.' });
       return;
     }
-    setTramosSel([
-      ...tramosSel,
-      { idTramo: id, bloqueaPaso: bloqueaNuevo, etiqueta: etiquetaTramo(id) }
+    setSelectedSegments([
+      ...selectedSegments,
+      { idTramo: id, bloqueaPaso: newSegmentBlocksPassage, label: segmentDisplayLabel(id) }
     ]);
   };
 
-  const quitarTramo = (idTramo: number) => {
-    setTramosSel(tramosSel.filter(t => t.idTramo !== idTramo));
+  const removeSegment = (idTramo: number) => {
+    setSelectedSegments(selectedSegments.filter(t => t.idTramo !== idTramo));
   };
 
-  const toggleBloquea = (idTramo: number) => {
-    setTramosSel(
-      tramosSel.map(t =>
+  const toggleSegmentBlock = (idTramo: number) => {
+    setSelectedSegments(
+      selectedSegments.map(t =>
         t.idTramo === idTramo ? { ...t, bloqueaPaso: !t.bloqueaPaso } : t
       )
     );
@@ -178,14 +181,14 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cargandoEdicion) return;
+    if (loadingEdit) return;
     setFormFeedback(null);
     if (!tipo.trim()) {
-      setFormFeedback({ variant: 'error', text: 'El tipo es obligatorio.' });
+      setFormFeedback({ variant: 'error', text: 'Type is required.' });
       return;
     }
     if (!fechainicio) {
-      setFormFeedback({ variant: 'error', text: 'La fecha y hora de inicio son obligatorias.' });
+      setFormFeedback({ variant: 'error', text: 'Start date and time are required.' });
       return;
     }
 
@@ -197,31 +200,31 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
 
     const sev = Number(severidad);
     if (Number.isNaN(sev) || sev < 1) {
-      setFormFeedback({ variant: 'error', text: 'Severidad inválida.' });
+      setFormFeedback({ variant: 'error', text: 'Invalid severity.' });
       return;
     }
 
     /**
-     * Si el usuario eligió un tramo en el desplegable pero no pulsó «Agregar», igual lo mandamos
-     * (era la causa típica de `tramos: []` en el POST aunque “había seleccionado”).
+     * If a segment is selected in the dropdown but the user did not click Add, we still send it
+     * (typical cause of `tramos: []` on POST while something appeared selected).
      */
-    let listaTramosEfectiva = tramosSel;
-    if (idTramoAgregar !== '') {
-      const idSel = Number(idTramoAgregar);
-      if (!Number.isNaN(idSel) && !tramosSel.some(x => x.idTramo === idSel)) {
-        listaTramosEfectiva = [
-          ...tramosSel,
+    let effectiveSegmentSelection = selectedSegments;
+    if (segmentIdToAdd !== '') {
+      const idSel = Number(segmentIdToAdd);
+      if (!Number.isNaN(idSel) && !selectedSegments.some(x => x.idTramo === idSel)) {
+        effectiveSegmentSelection = [
+          ...selectedSegments,
           {
             idTramo: idSel,
-            bloqueaPaso: bloqueaNuevo,
-            etiqueta: etiquetaTramo(idSel)
+            bloqueaPaso: newSegmentBlocksPassage,
+            label: segmentDisplayLabel(idSel)
           }
         ];
-        setTramosSel(listaTramosEfectiva);
+        setSelectedSegments(effectiveSegmentSelection);
       }
     }
 
-    const tramosPayload = listaTramosEfectiva.map(t => ({
+    const tramosPayload = effectiveSegmentSelection.map(t => ({
       idTramo: t.idTramo,
       bloqueaPaso: t.bloqueaPaso
     }));
@@ -235,10 +238,10 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     };
 
     if (editItem) {
-      const prev = tramosPayloadOrdenado(
+      const prev = orderSegmentsForPayload(
         (editItem.tramos ?? []).map(t => ({ idTramo: t.idTramo, bloqueaPaso: t.bloqueaPaso }))
       );
-      const next = tramosPayloadOrdenado(tramosPayload);
+      const next = orderSegmentsForPayload(tramosPayload);
       if (JSON.stringify(prev) !== JSON.stringify(next)) {
         payload.tramos = tramosPayload;
       }
@@ -249,7 +252,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     if (factorRetraso.trim() !== '') {
       const f = Number(factorRetraso);
       if (Number.isNaN(f) || f <= 0) {
-        setFormFeedback({ variant: 'error', text: 'El factor de retraso debe ser un número positivo.' });
+        setFormFeedback({ variant: 'error', text: 'Delay factor must be a positive number.' });
         return;
       }
       payload.factorRetraso = f;
@@ -267,23 +270,23 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
         body: JSON.stringify(payload)
       });
       if (res.ok) {
-        await fetchTodo();
+        await loadEventsAndCatalog();
         requestMapaRefetch();
         resetForm();
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        setFormFeedback({ variant: 'error', text: err.error || 'Error en la operación.' });
+        setFormFeedback({ variant: 'error', text: err.error || 'Operation failed.' });
       }
     } catch (err) {
       console.error(err);
-      setFormFeedback({ variant: 'error', text: 'No se pudo guardar el evento.' });
+      setFormFeedback({ variant: 'error', text: 'Could not save the event.' });
     }
   };
 
-  const iniciarEdicion = async (ev: EventoRow) => {
+  const beginEdit = async (ev: EventoRow) => {
     setFormFeedback(null);
-    setCargandoEdicion(true);
-    setIdTramoAgregar('');
+    setLoadingEdit(true);
+    setSegmentIdToAdd('');
     try {
       const res = await fetch(`${API}/${ev.idEventos}`, { headers, cache: 'no-store' });
       if (!res.ok) throw new Error('GET evento');
@@ -295,26 +298,26 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
       setFechafin(full.fechafin ? toLocalInput(full.fechafin) : '');
       setSeveridad(String(full.severidad));
       setFactorRetraso(full.factorRetraso != null ? String(full.factorRetraso) : '');
-      setTramosSel(
+      setSelectedSegments(
         full.tramos.map(t => ({
           idTramo: t.idTramo,
           bloqueaPaso: t.bloqueaPaso,
-          etiqueta: t.etiqueta || etiquetaTramo(t.idTramo)
+          label: t.label || segmentDisplayLabel(t.idTramo)
         }))
       );
     } catch {
       setFormFeedback({
         variant: 'error',
-        text: 'No se pudo cargar el evento. Revisá la consola o el servidor.',
+        text: 'Could not load the event. Check the console or the server.',
       });
       setEditItem(null);
-      setTramosSel([]);
+      setSelectedSegments([]);
     } finally {
-      setCargandoEdicion(false);
+      setLoadingEdit(false);
     }
   };
 
-  const ejecutarDeleteEvento = async () => {
+  const confirmDeleteEvent = async () => {
     if (confirmDeleteId == null) return;
     const id = confirmDeleteId;
     setConfirmDeleteId(null);
@@ -322,14 +325,14 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
       const res = await fetch(`${API}/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
         const err = (await res.json()) as { error?: string };
-        setFormFeedback({ variant: 'error', text: err.error || 'No se pudo eliminar.' });
+        setFormFeedback({ variant: 'error', text: err.error || 'Could not delete.' });
         return;
       }
-      await fetchTodo();
+      await loadEventsAndCatalog();
       requestMapaRefetch();
     } catch (e) {
       console.error(e);
-      setFormFeedback({ variant: 'error', text: 'Error de red al eliminar el evento.' });
+      setFormFeedback({ variant: 'error', text: 'Network error while deleting the event.' });
     }
   };
 
@@ -339,19 +342,19 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
     <>
       <ConfirmDialog
         isOpen={confirmDeleteId !== null}
-        title="Eliminar evento"
-        message="¿Eliminar este evento? Esta acción no se puede deshacer desde la interfaz."
-        confirmLabel="Eliminar"
-        cancelLabel="Cancelar"
+        title="Delete event"
+        message="Delete this event? This cannot be undone from the UI."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         danger
         onCancel={() => setConfirmDeleteId(null)}
-        onConfirm={() => void ejecutarDeleteEvento()}
+        onConfirm={() => void confirmDeleteEvent()}
         data-testid="modal-eventos-confirm-delete"
       />
       <div className="modal-overlay" style={styles.overlay} data-testid="modal-eventos-overlay">
         <div className="modal-content" style={styles.modal} data-testid="modal-eventos">
           <div style={styles.header}>
-            <h2>Gestión de Eventos (Admin)</h2>
+            <h2>Events (Admin)</h2>
             <button type="button" onClick={onClose} style={styles.closeBtn} data-testid="modal-eventos-close">
               &times;
             </button>
@@ -368,21 +371,21 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
 
           <form onSubmit={handleSubmit} style={styles.form} data-testid="modal-eventos-form">
           <input
-            placeholder="Tipo (ej. obra, clima)"
+            placeholder="Type (e.g. works, weather)"
             value={tipo}
             onChange={e => setTipo(e.target.value)}
             required
             data-testid="modal-eventos-input-tipo"
           />
           <textarea
-            placeholder="Descripción (opcional)"
+            placeholder="Description (optional)"
             value={descripcion}
             onChange={e => setDescripcion(e.target.value)}
             rows={2}
             data-testid="modal-eventos-textarea-descripcion"
           />
           <label style={styles.labelRow}>
-            Inicio
+            Start
             <input
               type="datetime-local"
               value={fechainicio}
@@ -392,7 +395,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
             />
           </label>
           <label style={styles.labelRow}>
-            Fin (opcional)
+            End (optional)
             <input
               type="datetime-local"
               value={fechafin}
@@ -401,7 +404,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
             />
           </label>
           <label style={styles.labelRow}>
-            Severidad (1–255)
+            Severity (1–255)
             <input
               type="number"
               min={1}
@@ -412,7 +415,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
             />
           </label>
           <label style={styles.labelRow}>
-            Factor retraso (opcional, ej. 1.5; vacío = sin factor)
+            Delay factor (optional, e.g. 1.5; empty = none)
             <input
               type="text"
               inputMode="decimal"
@@ -423,23 +426,23 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
             />
           </label>
 
-          <div style={styles.tramosBox} data-testid="modal-eventos-tramos">
-            <strong>Tramos afectados</strong>
+          <div style={styles.segmentsBox} data-testid="modal-eventos-tramos">
+            <strong>Affected segments</strong>
             <p style={styles.hint}>
-              Elegí un tramo y podés pulsar <strong>Agregar</strong> o guardar directo: si hay algo seleccionado en
-              el desplegable, se incluye aunque no hayas pulsado Agregar. Si bloquea paso, el tren no cruza ese tramo
-              mientras el evento esté vigente.
+              Pick a segment and click <strong>Add</strong>, or save directly: if the dropdown has a selection, it is
+              included even without Add. If “blocks passage” is checked, trains do not cross that segment while the
+              event is active.
             </p>
             <div style={styles.addRow}>
               <select
-                value={idTramoAgregar === '' ? '' : String(idTramoAgregar)}
+                value={segmentIdToAdd === '' ? '' : String(segmentIdToAdd)}
                 onChange={e =>
-                  setIdTramoAgregar(e.target.value === '' ? '' : Number(e.target.value))
+                  setSegmentIdToAdd(e.target.value === '' ? '' : Number(e.target.value))
                 }
                 data-testid="modal-eventos-select-tramo"
               >
-                <option value="">Elegir tramo…</option>
-                {catalogoTramos.map(t => (
+                <option value="">Choose segment…</option>
+                {segmentCatalog.map(t => (
                   <option key={t.idTramoRuta} value={t.idTramoRuta}>
                     {t.NombreRuta} · {t.origen} → {t.destino}
                   </option>
@@ -448,64 +451,64 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
               <label style={styles.inlineCheck}>
                 <input
                   type="checkbox"
-                  checked={bloqueaNuevo}
-                  onChange={e => setBloqueaNuevo(e.target.checked)}
+                  checked={newSegmentBlocksPassage}
+                  onChange={e => setNewSegmentBlocksPassage(e.target.checked)}
                   data-testid="modal-eventos-checkbox-bloquea-nuevo"
                 />
-                Bloquea paso
+                Blocks passage
               </label>
-              <button type="button" onClick={agregarTramo} data-testid="modal-eventos-btn-agregar-tramo">
-                Agregar
+              <button type="button" onClick={addSelectedSegment} data-testid="modal-eventos-btn-agregar-tramo">
+                Add
               </button>
             </div>
-            <ul style={styles.tramoList} data-testid="modal-eventos-lista-tramos-seleccionados">
-              {tramosSel.map(t => (
-                <li key={t.idTramo} style={styles.tramoItem} data-testid={`modal-eventos-tramo-sel-${t.idTramo}`}>
-                  <span style={styles.tramoEtiqueta}>{t.etiqueta}</span>
+            <ul style={styles.segmentList} data-testid="modal-eventos-lista-tramos-seleccionados">
+              {selectedSegments.map(t => (
+                <li key={t.idTramo} style={styles.segmentItem} data-testid={`modal-eventos-tramo-sel-${t.idTramo}`}>
+                  <span style={styles.segmentLabel}>{t.label}</span>
                   <label style={styles.inlineCheck}>
                     <input
                       type="checkbox"
                       checked={t.bloqueaPaso}
-                      onChange={() => toggleBloquea(t.idTramo)}
+                      onChange={() => toggleSegmentBlock(t.idTramo)}
                       data-testid={`modal-eventos-checkbox-bloquea-tramo-${t.idTramo}`}
                     />
-                    Bloquea
+                    Blocks
                   </label>
                   <button
                     type="button"
-                    onClick={() => quitarTramo(t.idTramo)}
-                    style={styles.quitarBtn}
+                    onClick={() => removeSegment(t.idTramo)}
+                    style={styles.removeBtn}
                     data-testid={`modal-eventos-btn-quitar-tramo-${t.idTramo}`}
                   >
-                    Quitar
+                    Remove
                   </button>
                 </li>
               ))}
             </ul>
           </div>
 
-          <button type="submit" style={styles.saveBtn} disabled={cargandoEdicion} data-testid="modal-eventos-submit">
-            {cargandoEdicion ? 'Cargando…' : editItem ? 'Actualizar evento' : 'Crear evento'}
+          <button type="submit" style={styles.saveBtn} disabled={loadingEdit} data-testid="modal-eventos-submit">
+            {loadingEdit ? 'Loading…' : editItem ? 'Update event' : 'Create event'}
           </button>
           {editItem && (
             <button type="button" onClick={resetForm} data-testid="modal-eventos-cancel-edit">
-              Cancelar edición
+              Cancel edit
             </button>
           )}
         </form>
 
         <div style={styles.listContainer} data-testid="modal-eventos-list">
           {loading ? (
-            <p data-testid="modal-eventos-loading">Cargando...</p>
+            <p data-testid="modal-eventos-loading">Loading...</p>
           ) : (
             <table style={styles.table} data-testid="modal-eventos-table">
               <thead>
                 <tr>
-                  <th>Tipo</th>
-                  <th>Inicio</th>
-                  <th>Fin</th>
-                  <th title="Cantidad de tramos asociados al evento">N.º tramos</th>
-                  <th>Acciones</th>
+                  <th>Type</th>
+                  <th>Start</th>
+                  <th>End</th>
+                  <th title="Number of segments linked to the event"># segments</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -520,11 +523,11 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
                     <td>
                       <button
                         type="button"
-                        disabled={cargandoEdicion}
-                        onClick={() => void iniciarEdicion(ev)}
+                        disabled={loadingEdit}
+                        onClick={() => void beginEdit(ev)}
                         data-testid={`modal-eventos-btn-edit-${ev.idEventos}`}
                       >
-                        Editar
+                        Edit
                       </button>
                       <button
                         type="button"
@@ -532,7 +535,7 @@ export const EventosManagementModal: React.FC<EventosManagementModalProps> = ({ 
                         style={styles.deleteBtn}
                         data-testid={`modal-eventos-btn-delete-${ev.idEventos}`}
                       >
-                        Eliminar
+                        Delete
                       </button>
                     </td>
                   </tr>
@@ -587,14 +590,14 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '5px'
   },
   labelRow: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.9rem' },
-  tramosBox: { display: 'flex', flexDirection: 'column', gap: '8px' },
+  segmentsBox: { display: 'flex', flexDirection: 'column', gap: '8px' },
   hint: { margin: 0, fontSize: '0.85rem', color: '#555' },
   addRow: { display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' },
   inlineCheck: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' },
-  tramoList: { margin: '8px 0 0 18px', padding: 0 },
-  tramoItem: { marginBottom: '6px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' },
-  tramoEtiqueta: { flex: '1 1 200px', fontSize: '0.85rem' },
-  quitarBtn: { color: '#c00', background: 'none', border: 'none', cursor: 'pointer' },
+  segmentList: { margin: '8px 0 0 18px', padding: 0 },
+  segmentItem: { marginBottom: '6px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' },
+  segmentLabel: { flex: '1 1 200px', fontSize: '0.85rem' },
+  removeBtn: { color: '#c00', background: 'none', border: 'none', cursor: 'pointer' },
   table: { width: '100%', borderCollapse: 'collapse', marginTop: '10px' },
   cellDate: { fontSize: '0.8rem', whiteSpace: 'nowrap' },
   cellSmall: { textAlign: 'center' },

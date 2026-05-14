@@ -1,8 +1,8 @@
 import { calcularDistancia } from '../../../../packages/database/src/geoUtils';
 
 describe('geoUtils', () => {
-  describe('calcularDistancia', () => {
-    it('debería calcular la distancia entre dos puntos conocidos', () => {
+  describe('Distance (calcularDistancia)', () => {
+    it('should calculate distance between two known points', () => {
       const lat1 = 40.7128;
       const lon1 = -74.0060;
       const lat2 = 34.0522;
@@ -14,7 +14,7 @@ describe('geoUtils', () => {
       expect(distancia).toBeCloseTo(3935.76, 0);
     });
 
-    it('debería retornar 0 para la misma ubicación', () => {
+    it('should return 0 for the same location', () => {
       const lat = 40.7128;
       const lon = -74.0060;
       
@@ -23,7 +23,7 @@ describe('geoUtils', () => {
       expect(distancia).toBe(0);
     });
 
-    it('debería calcular distancias cortas correctamente', () => {
+    it('should calculate short distances correctly', () => {
       const lat1 = -34.6037;
       const lon1 = -58.3816;
       const lat2 = -34.6084;
@@ -35,7 +35,7 @@ describe('geoUtils', () => {
       expect(distancia).toBeLessThan(10);
     });
 
-    it('debería manejar coordenadas negativas (hemisferio sur)', () => {
+    it('should handle coordenadas negativas (hemisferio sur)', () => {
       const lat1 = -34.9011;
       const lon1 = -56.1645;
       const lat2 = -34.6522;

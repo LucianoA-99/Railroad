@@ -3,22 +3,22 @@ FROM node:20-alpine
 
 ARG RUN_API_TESTS=1
 
-# Establezco el directorio de trabajo
+# Working directory inside the image
 WORKDIR /app
 
-# Copio los archivos del host al contenedor
+# Copy repo into the image
 COPY . .
 
-# Instalo las dependencias
+# Install dependencies
 RUN npm install
 
-# En CI la puerta de unit tests corre fuera de la imagen
+# API unit tests with coverage run in the image build unless disabled
 RUN if [ "$RUN_API_TESTS" = "1" ]; then npm run test:coverage:api; fi
 
-# Expongo los puertos de API y web
+# API and web dev ports
 EXPOSE 3000 5173
 
 RUN sed -i 's/\r$//' /app/scripts/docker-start-api.sh && chmod +x /app/scripts/docker-start-api.sh
 
-# Por defecto levanta API y web; en compose cada servicio redefine el comando
+# Default: run full dev stack; compose overrides per service
 CMD ["npm", "run", "dev"]

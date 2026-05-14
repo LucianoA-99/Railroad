@@ -1,5 +1,5 @@
 services:
-  db-railroad:
+  railroad-db:
     image: mariadb:10.11
     restart: always
     environment:
@@ -23,9 +23,9 @@ services:
       - "${API_PORT:-3000}:3000"
     environment:
       NODE_ENV: ${NODE_ENV:-development}
-      DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD}@${MARIADB_HOST:-db-railroad}:3306/${MARIADB_DATABASE:-railroad}
+      DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD}@${MARIADB_HOST:-railroad-db}:3306/${MARIADB_DATABASE:-railroad}
     depends_on:
-      db-railroad:
+      railroad-db:
         condition: service_healthy
     command: ["sh", "/app/scripts/docker-start-api.sh"]
 

@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.calcularDistancia = calcularDistancia;
 const toRad = (degrees) => (degrees * Math.PI) / 180;
-/** Distancia en km entre dos puntos (lat, lon) con fórmula de Haversine. */
+/** Distance in km between two (lat, lon) points using the Haversine formula. */
 function calcularDistancia(lat1, lon1, lat2, lon2) {
     const R = 6371;
     const dLat = toRad(lat2 - lat1);

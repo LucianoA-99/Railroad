@@ -107,7 +107,7 @@ model trenes {
   VelocidadKmh        Int                  @default(0) @db.Int
   Estado              String               @default("RUNNING")
   /**
-   * Campo legado en algunas bases; mantener alineado con MySQL para no perder datos en migrate.
+   * Legacy field on some DBs; keep aligned with MySQL so migrate does not drop data.
    */
   Avanzando           Boolean              @default(false)
   posiciontren_actual posiciontren_actual?
@@ -124,17 +124,17 @@ model trenruta {
   idTrenRuta             Int         @id @default(autoincrement())
   idTren                 Int
   /**
-   * Opcional: despacho solo hacia una estación (ej. Montevideo) puede no asociar recorrido.
+   * Optional: dispatch toward a single station (e.g. Montevideo) may omit a route.
    */
   idRuta                 Int?
   fechainicio            DateTime    @db.DateTime(0)
   fechafin               DateTime?   @db.DateTime(0)
   /**
-   * Si true: fin de línea (última en Orden). Si false: vuelta hacia la 1.ª (alineado al despacho y al simulador).
+   * If true: line end (last in order). If false: return run toward the first station (aligned with dispatch and simulator).
    */
   sentidoInverso         Boolean     @default(false)
   /**
-   * Si se setea: el simulador usa esta estación como destino (ej. Montevideo) sin invertir el orden del recorrido.
+   * When set: simulator uses this station as goal (e.g. Montevideo) without reversing route order.
    */
   destinoPersonalizadoId Int?
   rutas                  rutas?      @relation(fields: [idRuta], references: [idRutas], map: "fk_trenruta_ruta")

@@ -85,7 +85,7 @@ export const getMapaData = async (req: Request, res: Response) => {
       tramosBloqueados
     });
   } catch (error) {
-    console.error("Error al obtener datos del mapa:", error);
-    res.status(500).json({ error: "Error interno del servidor" });
+    console.error('Could not load map data:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 };

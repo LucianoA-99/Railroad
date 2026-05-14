@@ -1,13 +1,13 @@
 #!/bin/sh
 set -e
 
-echo "Aplicando esquema Prisma..."
+echo "Applying Prisma schema..."
 cd /app/packages/database
 npx prisma db push
 
-echo "Cargando datos iniciales..."
+echo "Seeding database..."
 npx prisma db seed
 
-echo "Iniciando API..."
+echo "Starting API..."
 cd /app
 exec npm run dev:api

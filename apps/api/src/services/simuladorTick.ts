@@ -9,30 +9,30 @@ import { calcularDistancia } from '../../../../packages/database/cjs/geoUtils';
 
 type ModoRecorrido = 'normal' | 'inverso' | 'directo';
 
-/** `acercar`: ir hasta el inicio del recorrido (1.ª estación en normal, última en inverso). `principal`: tramo hasta el destino final del viaje. */
+/** `acercar`: reach the start of the line (first station in normal, last in reverse). `principal`: segment to the trip's final destination. */
 type FaseRecorrido = 'acercar' | 'principal';
 
 type EstadoInterno = {
   trenId: number;
   origen: number;
-  /** `rutas.idRutas` del `trenruta` activo; fija el orden del recorrido para el siguiente tramo por línea. */
+  /** Active `trenruta` → `rutas.idRutas`; fixes line order for the next segment. */
   idRuta: number | null;
-  /** Primera y última estación del orden del recorrido (rutaestacion). */
+  /** First and last station in published route order (`rutaestacion`). */
   primeraRuta: number;
   ultimaRuta: number;
   modo: ModoRecorrido;
   fase: FaseRecorrido;
-  /** Destino lógico del viaje (mapa / API): fin de línea, vuelta, o estación elegida. */
+  /** Trip logical destination (map / API): line end, return run, or chosen station. */
   destinoFinalViaje: number;
   siguiente?: number;
   progreso: number;
   distanciaTramo?: number;
   tiempoTotalTramoMs: number;
   tiempoRestanteMs: number;
-  /** Camino mínimo vigente `origen → meta` (solo informativo / trim al llegar). */
+  /** Current shortest path `origin → goal` (informational / trim on arrival). */
   planRuta?: number[];
   /**
-   * Tras CASO A (bloqueo en marcha): no volver a elegir el mismo arco `desde→hasta` en el replan si el grafo aún lo ofrece.
+   * After CASE A (moving block): do not pick the same `from→to` edge again on replan if the graph still offers it.
    */
   evitarArco?: { desde: number; hasta: number };
 };
@@ -44,8 +44,8 @@ export class SimuladorTick {
   private loopIniciado = false;
 
   /**
-   * Inicia el intervalo de la simulación si no está corriendo.
-   * También refresca los trenes desde la DB.
+   * Starts the simulation interval if not already running.
+   * Also reloads trains from the DB.
    */
   async iniciar() {
     if (this.loopIniciado) {
@@ -54,16 +54,16 @@ export class SimuladorTick {
     }
 
     this.loopIniciado = true;
-    console.log('🚀 Sistema de simulación activato (Ticks de 1s)');
+    console.log('🚀 Simulation system active (1s ticks)');
     await this.inicializarTrenes();
 
     setInterval(async () => {
       if (this.sistemaPausado) return;
-      await this.tick(1000); // Ejecutamos un tick que simula el paso de 1 segundo
+      await this.tick(1000); // One tick ~= 1 second of simulation time
     }, 1000);
   }
 
-   // Métodos para control global
+  // Global simulation controls
     pausarSimulacion() {
       this.sistemaPausado = true;
     }
@@ -73,10 +73,10 @@ export class SimuladorTick {
     }
   async inicializar() {
     await this.recargarCacheEstaciones();
-    await this.iniciar(); // Carga trenes en memoria y arranca el loop (ver iniciar)
+    await this.iniciar(); // Load trains into memory and start loop (see iniciar)
   }
 
-  /** Recarga coordenadas de estaciones desde la DB (tras ABM de estaciones). */
+  /** Reload station coordinates from the DB (after station CRUD). */
   async recargarCacheEstaciones() {
     const ests = await prisma.estaciones.findMany();
     this.estacionesCache.clear();
@@ -89,9 +89,9 @@ export class SimuladorTick {
   }
 
   /**
-   * Si el tren ya está sobre el orden publicado (`rutaestacion`), usar siempre fase `principal`:
-   * la meta la define `metaActualCamino` (normal → última, inverso → primera).
-   * Solo `acercar` si la posición actual no está en el recorrido (empalmar en la línea vía el extremo que corresponda).
+   * If the train is already on the published `rutaestacion` order, always use `principal` phase:
+   * goal comes from `metaActualCamino` (normal → last, reverse → first).
+   * Use `acercar` only when the current position is off the line (join the line via the correct end).
    */
   private calcularFaseInicial(
     modo: ModoRecorrido,
@@ -117,7 +117,7 @@ export class SimuladorTick {
             fechainicio: { lte: ahora },
             OR: [{ fechafin: null }, { fechafin: { gte: ahora } }]
           },
-          /** Sin orden, Prisma puede devolver cualquier fila activa → asignación incorrecta y tren fuera del sim. */
+          /** Without orderBy, Prisma may return any active row → wrong assignment and train missing from sim. */
           orderBy: [{ fechainicio: 'desc' }, { idTrenRuta: 'desc' }],
           take: 1,
           include: {
@@ -171,14 +171,14 @@ export class SimuladorTick {
         modo = 'directo';
       } else if (ruta.sentidoInverso) {
         /**
-         * UI "sentido inverso" → en la práctica el recorrido hacia el fin de línea
-         * (Orden asc: meta final = última estación).
+         * UI "reverse direction" → in practice run toward line end
+         * (ascending order: final goal = last station).
          */
         destinoFinalViaje = ultimaId;
         modo = 'normal';
       } else {
         /**
-         * UI "normal (sentido del recorrido)" → vuelta hacia la 1.ª estación del orden.
+         * UI "normal (route direction)" → return run toward the first station in order.
          */
         destinoFinalViaje = primeraId;
         modo = 'inverso';
@@ -190,9 +190,9 @@ export class SimuladorTick {
 
       const estadoExistente = this.estados.get(tren.idTren);
 
-      // Si el tren ya existe en memoria, actualizamos el viaje si cambió y SIEMPRE alineamos
-      // posición/tramo con la DB. Si no, un segundo despacho (mismo destino) deja `siguiente=null`
-      // en DB pero el RAM seguía el tramo anterior → p. ej. Canelones hacia Montevideo Central.
+      // If the train already exists in memory, refresh the trip when it changed and ALWAYS align
+      // position/segment with the DB. Otherwise a second dispatch (same destination) leaves `siguiente=null`
+      // in the DB while RAM kept the previous segment → e.g. Canelones toward Montevideo Central.
       if (estadoExistente) {
         if (
           estadoExistente.destinoFinalViaje !== destinoFinalViaje ||
@@ -201,7 +201,7 @@ export class SimuladorTick {
           estadoExistente.ultimaRuta !== ultimaId ||
           estadoExistente.idRuta !== idRutaActual
         ) {
-          console.log(`🔄 Actualizando recorrido del Tren ${tren.idTren} → destino final ${destinoFinalViaje} (${modo})`);
+          console.log(`🔄 Updating train ${tren.idTren} trip → final destination ${destinoFinalViaje} (${modo})`);
           estadoExistente.destinoFinalViaje = destinoFinalViaje;
           estadoExistente.modo = modo;
           estadoExistente.primeraRuta = primeraId;
@@ -245,7 +245,7 @@ export class SimuladorTick {
       let tiempoTotal = 0;
       let tiempoRestante = 0;
 
-      // RECALCULAR TIEMPOS SI YA ESTABA EN CAMINO
+      // Recompute timings if already en route
       if (siguienteId && tren.VelocidadKmh > 0) {
         const coordsA = this.estacionesCache.get(origenActual);
         const coordsB = this.estacionesCache.get(siguienteId);
@@ -281,7 +281,7 @@ export class SimuladorTick {
     return plan.slice(ix);
   }
 
-  /** Próxima meta en el grafo: acercar al cabo de línea adecuado, luego destino final del viaje. */
+  /** Next graph goal: approach correct line end, then trip final destination. */
   private metaActualCamino(estado: EstadoInterno): number {
     if (estado.modo === 'directo') {
       return estado.destinoFinalViaje;
@@ -294,7 +294,7 @@ export class SimuladorTick {
 
   async tick(deltaMs: number) {
     const batchAcciones: any[] = [];
-    /** Si el tren se saca de memoria antes de persistir STOP en DB, GET /trenes queda RUNNING sin `sim` (flaky). */
+    /** If the train is evicted from memory before STOP persists, GET /trenes shows RUNNING without sim (flaky). */
     const evictTrasPersistirStop = new Set<number>();
 
     for (const estado of this.estados.values()) {
@@ -308,7 +308,7 @@ export class SimuladorTick {
         continue;
       }
 
-      /** km/h desde DB; 0 = detenido en vías (no usar `|| 1`: antes 0 se interpretaba como 1 y la edición “no hacía nada”). */
+      /** km/h from DB; 0 = stopped on track (do not use `|| 1`: 0 used to become 1 and edits looked like no-op). */
       const rawVel = Number(tren.VelocidadKmh);
       const velocidadKm = Number.isFinite(rawVel) ? Math.max(0, Math.trunc(rawVel)) : 0;
       if (velocidadKm === 0) {
@@ -317,13 +317,13 @@ export class SimuladorTick {
       const velocidadActual = velocidadKm;
       const ahoraTick = new Date();
 
-      // CASO A: EL TREN YA ESTÁ EN MOVIMIENTO ENTRE DOS ESTACIONES
+      // CASE A: train already moving between two stations
       if (estado.siguiente) {
         const obstruido = await arcoEstaBloqueadoActivo(estado.origen, estado.siguiente, ahoraTick);
 
         if (obstruido) {
           console.log(
-            `⛔ Tren ${estado.trenId}: tramo bloqueado ${estado.origen}→${estado.siguiente}; vuelve a estación y recalcula ruta`
+            `⛔ Train ${estado.trenId}: blocked segment ${estado.origen}→${estado.siguiente}; return to station and replan`
           );
           estado.evitarArco = { desde: estado.origen, hasta: estado.siguiente };
           estado.planRuta = undefined;
@@ -351,8 +351,8 @@ export class SimuladorTick {
         }
 
         /**
-         * Cada tick en marcha: grafo fresco + comprobar que el arco actual sigue en el grafo y que la meta sigue alcanzable.
-         * Si el tramo ya no existe (evento / datos), replan en estación; sin camino → detener.
+         * Each tick while moving: fresh graph + ensure current edge still exists and goal reachable.
+         * If the segment no longer exists (event / data), replan at station; no path → stop.
          */
         const metaEnMovimiento = this.metaActualCamino(estado);
         invalidarCachesEstaciones();
@@ -361,7 +361,7 @@ export class SimuladorTick {
         });
         if (!resMov?.camino?.length || resMov.camino.length < 2) {
           console.warn(
-            `[SIM] Tren ${estado.trenId}: sin camino hacia meta ${metaEnMovimiento} desde ${estado.origen}; se detiene.`
+            `[SIM] Train ${estado.trenId}: no path to goal ${metaEnMovimiento} from ${estado.origen}; stopping.`
           );
           batchAcciones.push(
             prisma.trenes.update({
@@ -376,7 +376,7 @@ export class SimuladorTick {
         const arcoActualSigueEnGrafo = aristasO.some(a => a.destino === estado.siguiente);
         if (!arcoActualSigueEnGrafo) {
           console.log(
-            `🔄 Tren ${estado.trenId}: arco ${estado.origen}→${estado.siguiente} ya no está en el grafo; replan en estación`
+            `🔄 Train ${estado.trenId}: edge ${estado.origen}→${estado.siguiente} no longer in graph; replan at station`
           );
           estado.evitarArco = undefined;
           estado.planRuta = undefined;
@@ -404,11 +404,11 @@ export class SimuladorTick {
         }
       }
 
-      // CASO B: EL TREN LLEGÓ A UNA ESTACIÓN Y BUSCA EL SIGUIENTE TRAMO
+      // CASE B: train arrived at a station and looks for the next segment
       if (!estado.siguiente) {
         /**
-         * Meta del tramo actual (fases acercar/principal). Dijkstra usa todo el grafo hasta aquí;
-         * el grafo se reconstruye sin arcos con evento `bloqueaPaso` activo.
+         * Goal for current segment (`acercar` / `principal` phases). Dijkstra uses the full graph up to here;
+         * the graph is rebuilt without edges blocked by active `bloqueaPaso` events.
          */
         const meta = this.metaActualCamino(estado);
         if (estado.evitarArco && estado.evitarArco.desde !== estado.origen) {
@@ -427,8 +427,8 @@ export class SimuladorTick {
         });
 
         /**
-         * Siempre: camino mínimo en el **grafo actual** (tramos con evento bloqueante excluidos al construirlo).
-         * Sin paso “por línea publicada” por separado: competía con Dijkstra y generaba bucles A↔B.
+         * Always: shortest path on the **current graph** (blocking events excluded when building it).
+         * No separate “published line” step: it competed with Dijkstra and caused A↔B loops.
          */
         let siguiente: number | null = null;
         if (!resultado?.camino?.length || resultado.camino.length < 2) {
@@ -483,14 +483,14 @@ export class SimuladorTick {
           }
           estado.siguiente = siguiente;
           estado.distanciaTramo = Number(tramo.distancia);
-          // Mantenemos el progreso que venía de la DB si existe
+          // Keep progress coming from the DB when present
           const progresoSeguro = Math.min(Math.max(estado.progreso, 0), 0.99);
           estado.tiempoTotalTramoMs = (estado.distanciaTramo / velocidadActual) * 3600000;
-          // Calculamos el tiempo restante basado en el progreso actual
+          // Remaining time from current progress
           estado.tiempoRestanteMs = estado.tiempoTotalTramoMs * (1 - progresoSeguro);
         } else {
           console.warn(
-            `[SIM] Tren ${estado.trenId}: arista ${estado.origen}→${siguiente} no hallada en grafo; se detiene.`
+            `[SIM] Train ${estado.trenId}: edge ${estado.origen}→${siguiente} not found in graph; stopping.`
           );
           batchAcciones.push(
             prisma.trenes.update({
@@ -504,8 +504,8 @@ export class SimuladorTick {
       }
 
       /**
-       * Velocidad efectiva desde la DB en cada tick: si cambia (ej. edición a 3000 km/h),
-       * se recalcula la duración del tramo actual manteniendo el % de avance.
+       * Effective speed from DB each tick: when it changes (e.g. edit to 3000 km/h),
+       * recompute current segment duration keeping the same progress ratio.
        */
       if (
         estado.siguiente != null &&
@@ -518,12 +518,12 @@ export class SimuladorTick {
         estado.tiempoRestanteMs = estado.tiempoTotalTramoMs * (1 - p);
       }
 
-      // ACTUALIZAR PROGRESO
+      // Update progress
       estado.tiempoRestanteMs -= deltaMs;
       const totalMs = estado.tiempoTotalTramoMs || 1;
       estado.progreso = Math.min(Math.max((totalMs - estado.tiempoRestanteMs) / totalMs, 0), 1);
 
-      // INTERPOLACIÓN DE COORDENADAS
+      // Interpolate coordinates
       const coordsA = this.estacionesCache.get(estado.origen);
       const coordsB = this.estacionesCache.get(estado.siguiente!);
 
@@ -531,8 +531,8 @@ export class SimuladorTick {
         const latActual = coordsA.lat + (coordsB.lat - coordsA.lat) * estado.progreso;
         const lonActual = coordsA.lon + (coordsB.lon - coordsA.lon) * estado.progreso;
 
-        // LOG DE QA PARA VER EN CONSOLA
-        console.log(`[SIM] Tren ${tren.idTren} | Progreso: ${(estado.progreso * 100).toFixed(2)}% | Lat: ${latActual.toFixed(4)}`);
+        // Verbose QA log
+        console.log(`[SIM] Train ${tren.idTren} | progress: ${(estado.progreso * 100).toFixed(2)}% | lat: ${latActual.toFixed(4)}`);
 
         batchAcciones.push(
           prisma.posiciontren_actual.update({
@@ -548,9 +548,9 @@ export class SimuladorTick {
         );
       }
 
-      // SI LLEGÓ A LA ESTACIÓN, PREPARAMOS EL SIGUIENTE TRAMO
+      // Arrived at station: prepare next segment
       if (estado.tiempoRestanteMs <= 0) {
-        console.log(`✨ Tren ${estado.trenId} llegó a estación ${estado.siguiente}`);
+        console.log(`✨ Train ${estado.trenId} arrived at station ${estado.siguiente}`);
         estado.origen = estado.siguiente!;
         estado.siguiente = undefined;
         estado.progreso = 0;
@@ -574,7 +574,7 @@ export class SimuladorTick {
           this.estados.delete(id);
         }
       } catch (e) {
-        console.error('[SIM] Falló la persistencia del tick (se mantiene estado en RAM para reintentar):', e);
+        console.error('[SIM] Tick persistence failed (keeping in-memory state for retry):', e);
       }
     }
   }
@@ -584,8 +584,8 @@ export class SimuladorTick {
   }
 
   /**
-   * Tras crear/editar/borrar un evento que bloquea tramos: los trenes que ya estaban en ese arco
-   * vuelven a la estación de origen del tramo (misma lógica que CASO A), sin esperar al tick de 1 s.
+   * After create/update/delete of an event that blocks segments: trains already on that edge
+   * return to the segment origin station (same logic as CASE A), without waiting for the 1s tick.
    */
   async reaccionarABloqueosTrasCambioEventos() {
     const ahoraTick = new Date();
@@ -595,7 +595,7 @@ export class SimuladorTick {
       const obstruido = await arcoEstaBloqueadoActivo(estado.origen, estado.siguiente, ahoraTick);
       if (!obstruido) continue;
       console.log(
-        `⛔ (post-evento) Tren ${estado.trenId}: tramo bloqueado ${estado.origen}→${estado.siguiente}; vuelve a estación`
+        `⛔ (post-event) Train ${estado.trenId}: blocked segment ${estado.origen}→${estado.siguiente}; return to station`
       );
       estado.evitarArco = { desde: estado.origen, hasta: estado.siguiente };
       estado.planRuta = undefined;
@@ -629,7 +629,7 @@ export class SimuladorTick {
     return Array.from(this.estados.values()).map(e => ({
       trenId: e.trenId,
       origen: e.origen,
-      /** Compatibilidad: destino lógico del viaje (no la meta intermedia del tramo). */
+      /** Back-compat: trip logical destination (not the intermediate segment goal). */
       destino: e.destinoFinalViaje,
       siguiente: e.siguiente,
       progreso: e.progreso

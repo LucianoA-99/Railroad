@@ -24,7 +24,7 @@ describe('UsuariosController', () => {
   });
 
   describe('getAll', () => {
-    it('debería retornar todos los usuarios activos', async () => {
+    it('should return all active users', async () => {
       const mockUsers = [
         { idUsuarios: 1, nombre: 'Juan', email: 'juan@example.com' },
         { idUsuarios: 2, nombre: 'María', email: 'maria@example.com' }
@@ -42,18 +42,18 @@ describe('UsuariosController', () => {
       expect(mockJson).toHaveBeenCalledWith(mockUsers);
     });
 
-    it('debería manejar errores', async () => {
+    it('should handle errors', async () => {
       (prisma.usuarios.findMany as jest.Mock).mockRejectedValue(new Error('DB error'));
 
       await UsuariosController.getAll(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error al obtener usuarios' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Could not load users' });
     });
   });
 
   describe('getById', () => {
-    it('debería retornar un usuario por ID', async () => {
+    it('should return a user by ID', async () => {
       const mockUser = { idUsuarios: 1, nombre: 'Juan', email: 'juan@example.com' };
       mockReq.params = { id: '1' };
 
@@ -64,7 +64,7 @@ describe('UsuariosController', () => {
       expect(mockJson).toHaveBeenCalledWith(mockUser);
     });
 
-    it('debería retornar 404 si el usuario no existe', async () => {
+    it('should return 404 when the user does not exist', async () => {
       mockReq.params = { id: '999' };
 
       (prisma.usuarios.findUnique as jest.Mock).mockResolvedValue(null);
@@ -72,12 +72,12 @@ describe('UsuariosController', () => {
       await UsuariosController.getById(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(404);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Usuario no encontrado' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'User not found' });
     });
   });
 
   describe('create', () => {
-    it('debería crear un usuario exitosamente', async () => {
+    it('should create a user successfully', async () => {
       const mockBody = {
         nombre: 'Juan',
         email: 'juan@example.com',
@@ -127,7 +127,7 @@ describe('UsuariosController', () => {
       expect(mockStatus).toHaveBeenCalledWith(201);
     });
 
-    it('debería retornar 400 si la contraseña no es segura', async () => {
+    it('should return 400 when password is not strong enough', async () => {
       mockReq.body = {
         nombre: 'Juan',
         email: 'juan@example.com',
@@ -139,11 +139,11 @@ describe('UsuariosController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({ 
-        error: 'La contraseña no cumple los requisitos de seguridad.' 
+        error: 'Password does not meet security requirements.' 
       });
     });
 
-    it('debería retornar 400 si el rol no es válido', async () => {
+    it('should return 400 when role is invalid', async () => {
       mockReq.body = {
         nombre: 'Juan',
         email: 'juan@example.com',
@@ -157,13 +157,13 @@ describe('UsuariosController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'El idRol proporcionado no es válido.'
+        error: 'The provided idRol is not valid.'
       });
     });
   });
 
   describe('update', () => {
-    it('debería actualizar un usuario', async () => {
+    it('should update a user', async () => {
       mockReq.params = { id: '1' };
       mockReq.body = { nombre: 'Juan Actualizado', email: 'juan.updated@example.com' };
 
@@ -182,14 +182,14 @@ describe('UsuariosController', () => {
   });
 
   describe('delete', () => {
-    it('debería desactivar un usuario (soft delete)', async () => {
+    it('should deactivate a user (soft delete)', async () => {
       mockReq.params = { id: '1' };
 
       (prisma.usuarios.update as jest.Mock).mockResolvedValue({});
 
       await UsuariosController.delete(mockReq as any, mockRes as any);
 
-      expect(mockJson).toHaveBeenCalledWith({ message: 'Usuario desactivado correctamente' });
+      expect(mockJson).toHaveBeenCalledWith({ message: 'User deactivated successfully' });
       expect(prisma.usuarios.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: { activo: false }

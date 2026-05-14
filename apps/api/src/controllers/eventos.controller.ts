@@ -20,7 +20,7 @@ const includeEventoCompleto = {
   }
 } as const;
 
-function serializeTramoEtiqueta(et: {
+function serializeTramoSegment(et: {
   idEventoTramo: number;
   idTramo: number;
   bloqueaPaso: boolean;
@@ -33,15 +33,15 @@ function serializeTramoEtiqueta(et: {
   } | null;
 }) {
   const t = et.tramoruta;
-  const etiqueta =
+  const label =
     t != null
       ? `${t.rutas.NombreRuta} · ${t.EstacionInicio.NombreEstacion} → ${t.EstacionFin.NombreEstacion}`
-      : `Tramo id ${et.idTramo} (referencia incompleta)`;
+      : `Segment id ${et.idTramo} (incomplete reference)`;
   return {
     idEventoTramo: et.idEventoTramo,
     idTramo: et.idTramo,
     bloqueaPaso: et.bloqueaPaso,
-    etiqueta
+    label
   };
 }
 
@@ -77,7 +77,7 @@ function serializeEvento(
     fechafin: e.fechafin ? e.fechafin.toISOString() : null,
     severidad: e.severidad,
     factorRetraso: e.factorRetraso != null ? Number(e.factorRetraso) : null,
-    tramos: lista.map(serializeTramoEtiqueta)
+    tramos: lista.map(serializeTramoSegment)
   };
 }
 
@@ -88,11 +88,11 @@ async function validarIdsTramos(tx: Tx, ids: number[]) {
     where: { idTramoRuta: { in: uniq } }
   });
   if (n !== uniq.length) {
-    throw Object.assign(new Error('Algún id de tramo no existe'), { code: 'INVALID_TRAMO' });
+    throw Object.assign(new Error('One or more segment ids do not exist'), { code: 'INVALID_TRAMO' });
   }
 }
 
-/** Convierte y valida `idTramo` (= idTramoRuta del catálogo); evita 500 por valores no numéricos vacíos desde clientes REST. */
+/** Converts and validates `idTramo` (= catalog `idTramoRuta`); avoids 500s from empty non-numeric REST payloads. */
 function normalizeTramosInput(tramosRaw: unknown[]): { idTramo: number; bloqueaPaso?: boolean }[] {
   const out: { idTramo: number; bloqueaPaso?: boolean }[] = [];
   for (let i = 0; i < tramosRaw.length; i++) {
@@ -101,7 +101,7 @@ function normalizeTramosInput(tramosRaw: unknown[]): { idTramo: number; bloqueaP
     const idNum = typeof idRaw === 'number' && Number.isFinite(idRaw) ? idRaw : Number(idRaw);
     if (!Number.isInteger(idNum) || idNum < 1) {
       throw Object.assign(
-        new Error(`tramos[${i}].idTramo debe ser un entero ≥ 1 (idTramoRuta del catálogo)`),
+        new Error(`tramos[${i}].idTramo must be an integer >= 1 (catalog idTramoRuta)`),
         { code: 'INVALID_TRAMO' }
       );
     }
@@ -131,7 +131,7 @@ function refrescarGrafo() {
 }
 
 export class EventosController {
-  /** Catálogo de tramos para armar el evento (debe ir antes de GET /:id). */
+  /** Segment catalog for building events (must be registered before GET /:id). */
   static async listTramosCatalogo(req: Request, res: Response) {
     try {
       const rows = await prisma.tramoruta.findMany({
@@ -155,7 +155,7 @@ export class EventosController {
       );
     } catch (error) {
       console.error(error);
-      return res.status(500).json({ error: 'Error al obtener tramos' });
+      return res.status(500).json({ error: 'Could not load segment catalog' });
     }
   }
 
@@ -168,24 +168,24 @@ export class EventosController {
       return res.json(rows.map(serializeEvento));
     } catch (error) {
       console.error(error);
-      return res.status(500).json({ error: 'Error al obtener eventos' });
+      return res.status(500).json({ error: 'Could not load events' });
     }
   }
 
   static async getById(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      if (Number.isNaN(id)) return res.status(400).json({ error: 'Id inválido' });
+      if (Number.isNaN(id)) return res.status(400).json({ error: 'Invalid id' });
 
       const row = await prisma.eventos.findUnique({
         where: { idEventos: id },
         include: includeEventoCompleto
       });
-      if (!row) return res.status(404).json({ error: 'Evento no encontrado' });
+      if (!row) return res.status(404).json({ error: 'Event not found' });
       return res.json(serializeEvento(row));
     } catch (error) {
       console.error(error);
-      return res.status(500).json({ error: 'Error al obtener el evento' });
+      return res.status(500).json({ error: 'Could not load event' });
     }
   }
 
@@ -202,25 +202,25 @@ export class EventosController {
       };
 
       if (!body.tipo || !String(body.tipo).trim()) {
-        return res.status(400).json({ error: 'El tipo es obligatorio' });
+        return res.status(400).json({ error: 'type is required' });
       }
       if (!body.fechainicio) {
-        return res.status(400).json({ error: 'fechainicio es obligatorio' });
+        return res.status(400).json({ error: 'fechainicio is required' });
       }
 
       const fechainicio = new Date(body.fechainicio);
       if (Number.isNaN(fechainicio.getTime())) {
-        return res.status(400).json({ error: 'fechainicio no es una fecha válida' });
+        return res.status(400).json({ error: 'fechainicio is not a valid date' });
       }
 
       let fechafin: Date | null = null;
       if (body.fechafin != null && body.fechafin !== '') {
         fechafin = new Date(body.fechafin);
         if (Number.isNaN(fechafin.getTime())) {
-          return res.status(400).json({ error: 'fechafin no es una fecha válida' });
+          return res.status(400).json({ error: 'fechafin is not a valid date' });
         }
         if (fechafin < fechainicio) {
-          return res.status(400).json({ error: 'fechafin debe ser posterior a fechainicio' });
+          return res.status(400).json({ error: 'fechafin must be after fechainicio' });
         }
       }
 
@@ -234,19 +234,19 @@ export class EventosController {
       }
       const idsTramos = tramos.map(t => t.idTramo);
       if (new Set(idsTramos).size !== idsTramos.length) {
-        return res.status(400).json({ error: 'No puede haber tramos duplicados en el mismo evento' });
+        return res.status(400).json({ error: 'Duplicate segments are not allowed in the same event' });
       }
 
       const severidad = body.severidad != null ? Number(body.severidad) : 1;
       if (severidad < 1 || severidad > 255) {
-        return res.status(400).json({ error: 'severidad debe estar entre 1 y 255' });
+        return res.status(400).json({ error: 'severidad must be between 1 and 255' });
       }
 
       let factor: number | undefined;
       if (body.factorRetraso != null && String(body.factorRetraso).trim() !== '') {
         factor = Number(body.factorRetraso);
         if (Number.isNaN(factor) || factor <= 0) {
-          return res.status(400).json({ error: 'factorRetraso debe ser un número positivo' });
+          return res.status(400).json({ error: 'factorRetraso must be a positive number' });
         }
       }
 
@@ -278,7 +278,7 @@ export class EventosController {
       try {
         await simulacionService.reaccionarABloqueosTrasCambioEventos();
       } catch (e) {
-        console.warn('No se pudo reubicar trenes tras crear evento:', e);
+        console.warn('Could not relocate trains after creating event:', e);
       }
       return res.status(201).json(serializeEvento(creado));
     } catch (error: any) {
@@ -286,14 +286,14 @@ export class EventosController {
         return res.status(400).json({ error: error.message });
       }
       console.error(error);
-      return res.status(500).json({ error: 'Error al crear evento' });
+      return res.status(500).json({ error: 'Could not create event' });
     }
   }
 
   static async update(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      if (Number.isNaN(id)) return res.status(400).json({ error: 'Id inválido' });
+      if (Number.isNaN(id)) return res.status(400).json({ error: 'Invalid id' });
 
       const body = req.body as {
         tipo?: string;
@@ -306,7 +306,7 @@ export class EventosController {
       };
 
       const existente = await prisma.eventos.findUnique({ where: { idEventos: id } });
-      if (!existente) return res.status(404).json({ error: 'Evento no encontrado' });
+      if (!existente) return res.status(404).json({ error: 'Event not found' });
 
       const data: {
         tipo?: string;
@@ -324,7 +324,7 @@ export class EventosController {
       if (body.fechainicio !== undefined) {
         const fi = new Date(body.fechainicio);
         if (Number.isNaN(fi.getTime())) {
-          return res.status(400).json({ error: 'fechainicio no es una fecha válida' });
+          return res.status(400).json({ error: 'fechainicio is not a valid date' });
         }
         data.fechainicio = fi;
       }
@@ -334,14 +334,14 @@ export class EventosController {
         } else {
           const ff = new Date(body.fechafin);
           if (Number.isNaN(ff.getTime())) {
-            return res.status(400).json({ error: 'fechafin no es una fecha válida' });
+            return res.status(400).json({ error: 'fechafin is not a valid date' });
           }
           data.fechafin = ff;
         }
       }
       if (body.severidad !== undefined) {
         const s = Number(body.severidad);
-        if (s < 1 || s > 255) return res.status(400).json({ error: 'severidad debe estar entre 1 y 255' });
+        if (s < 1 || s > 255) return res.status(400).json({ error: 'severidad must be between 1 and 255' });
         data.severidad = s;
       }
       if (body.factorRetraso !== undefined) {
@@ -350,7 +350,7 @@ export class EventosController {
         } else {
           const f = Number(body.factorRetraso);
           if (Number.isNaN(f) || f <= 0) {
-            return res.status(400).json({ error: 'factorRetraso debe ser un número positivo' });
+            return res.status(400).json({ error: 'factorRetraso must be a positive number' });
           }
           data.factorRetraso = f;
         }
@@ -359,13 +359,13 @@ export class EventosController {
       const fiFinal = data.fechainicio ?? existente.fechainicio;
       const ffFinal = data.fechafin !== undefined ? data.fechafin : existente.fechafin;
       if (ffFinal && ffFinal < fiFinal) {
-        return res.status(400).json({ error: 'fechafin debe ser posterior a fechainicio' });
+        return res.status(400).json({ error: 'fechafin must be after fechainicio' });
       }
 
       let tramosUpdateNorm: { idTramo: number; bloqueaPaso?: boolean }[] | undefined;
       if (body.tramos !== undefined && body.tramos !== null) {
         if (!Array.isArray(body.tramos)) {
-          return res.status(400).json({ error: 'tramos debe ser un array' });
+          return res.status(400).json({ error: 'tramos must be an array' });
         }
         try {
           tramosUpdateNorm = normalizeTramosInput(body.tramos);
@@ -379,7 +379,7 @@ export class EventosController {
         if (tramosUpdateNorm !== undefined) {
           const idsTramos = tramosUpdateNorm.map(t => t.idTramo);
           if (new Set(idsTramos).size !== idsTramos.length) {
-            throw Object.assign(new Error('No puede haber tramos duplicados'), { code: 'DUP_TRAMO' });
+            throw Object.assign(new Error('Duplicate segments are not allowed'), { code: 'DUP_TRAMO' });
           }
           await validarIdsTramos(tx, idsTramos);
         }
@@ -405,7 +405,7 @@ export class EventosController {
       try {
         await simulacionService.reaccionarABloqueosTrasCambioEventos();
       } catch (e) {
-        console.warn('No se pudo reubicar trenes tras actualizar evento:', e);
+        console.warn('Could not relocate trains after updating event:', e);
       }
       return res.json(serializeEvento(actualizado));
     } catch (error: any) {
@@ -413,14 +413,14 @@ export class EventosController {
         return res.status(400).json({ error: error.message });
       }
       console.error(error);
-      return res.status(500).json({ error: 'Error al actualizar evento' });
+      return res.status(500).json({ error: 'Could not update event' });
     }
   }
 
   static async delete(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      if (Number.isNaN(id)) return res.status(400).json({ error: 'Id inválido' });
+      if (Number.isNaN(id)) return res.status(400).json({ error: 'Invalid id' });
 
       await prisma.eventos.delete({
         where: { idEventos: id }
@@ -430,13 +430,13 @@ export class EventosController {
       try {
         await simulacionService.reaccionarABloqueosTrasCambioEventos();
       } catch (e) {
-        console.warn('No se pudo reubicar trenes tras eliminar evento:', e);
+        console.warn('Could not relocate trains after deleting event:', e);
       }
-      return res.json({ message: 'Evento eliminado correctamente' });
+      return res.json({ message: 'Event deleted successfully' });
     } catch (error: any) {
-      if (error.code === 'P2025') return res.status(404).json({ error: 'Evento no encontrado' });
+      if (error.code === 'P2025') return res.status(404).json({ error: 'Event not found' });
       console.error(error);
-      return res.status(500).json({ error: 'Error al eliminar evento' });
+      return res.status(500).json({ error: 'Could not delete event' });
     }
   }
 }

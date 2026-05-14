@@ -19,19 +19,19 @@ describe('SimulacionController', () => {
   });
 
   describe('tick', () => {
-    it('debería rechazar ms inválido', async () => {
+    it('should reject invalid ms', async () => {
       mockReq.body = { ms: 'x' };
       await SimulacionController.tick(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería rechazar ms ausente', async () => {
+    it('should reject missing ms', async () => {
       mockReq.body = {};
       await SimulacionController.tick(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
     });
 
-    it('debería responder 500 si tickManual falla', async () => {
+    it('should respond 500 when tickManual fails', async () => {
       mockReq.body = { ms: 100 };
       (simulacionService.tickManual as jest.Mock).mockRejectedValue(new Error('x'));
 
@@ -40,28 +40,28 @@ describe('SimulacionController', () => {
       expect(mockStatus).toHaveBeenCalledWith(500);
     });
 
-    it('debería ejecutar tick manual', async () => {
+    it('should run manual tick', async () => {
       mockReq.body = { ms: 500 };
       (simulacionService.tickManual as jest.Mock).mockResolvedValue(undefined);
 
       await SimulacionController.tick(mockReq as any, mockRes as any);
 
       expect(simulacionService.tickManual).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ message: 'Simulación avanzó 500 ms' });
+      expect(mockJson).toHaveBeenCalledWith({ message: 'Simulation advanced 500 ms' });
     });
   });
 
   describe('start', () => {
-    it('debería iniciar simulación', async () => {
+    it('should start simulation', async () => {
       (simulacionService.iniciar as jest.Mock).mockResolvedValue(undefined);
 
       await SimulacionController.start(mockReq as any, mockRes as any);
 
       expect(simulacionService.iniciar).toHaveBeenCalled();
-      expect(mockJson).toHaveBeenCalledWith({ message: 'Simulación iniciada' });
+      expect(mockJson).toHaveBeenCalledWith({ message: 'Simulation started' });
     });
 
-    it('debería responder 500 si iniciar falla', async () => {
+    it('should respond 500 when start fails', async () => {
       (simulacionService.iniciar as jest.Mock).mockRejectedValue(new Error('x'));
 
       await SimulacionController.start(mockReq as any, mockRes as any);
@@ -71,16 +71,16 @@ describe('SimulacionController', () => {
   });
 
   describe('stop', () => {
-    it('debería detener', async () => {
+    it('should stop', async () => {
       await SimulacionController.stop(mockReq as any, mockRes as any);
 
       expect(simulacionService.detener).toHaveBeenCalled();
-      expect(mockJson).toHaveBeenCalledWith({ message: 'Simulación detenida' });
+      expect(mockJson).toHaveBeenCalledWith({ message: 'Simulation stopped' });
     });
   });
 
-  describe('estado', () => {
-    it('debería devolver estado del servicio', async () => {
+  describe('state', () => {
+    it('should return service state', async () => {
       (simulacionService.getEstado as jest.Mock).mockReturnValue([{ trenId: 1 }]);
 
       await SimulacionController.estado(mockReq as any, mockRes as any);
@@ -90,7 +90,7 @@ describe('SimulacionController', () => {
       });
     });
 
-    it('debería responder 500 si getEstado lanza', async () => {
+    it('should respond 500 when getEstado throws', async () => {
       (simulacionService.getEstado as jest.Mock).mockImplementation(() => {
         throw new Error('x');
       });

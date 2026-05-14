@@ -38,15 +38,15 @@ export const ControlPanel: React.FC = () => {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'x-user-role': userData.rol // Requerido por el middleware de la API
+          'x-user-role': userData.rol // Required by API middleware
         },
         body: body ? JSON.stringify(body) : undefined
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Error en la acción');
-      setApiMessage({ variant: 'success', text: data.message || 'Operación exitosa' });
+      if (!response.ok) throw new Error(data.error || 'Request failed');
+      setApiMessage({ variant: 'success', text: data.message || 'Success' });
     } catch (err: any) {
-      setApiMessage({ variant: 'error', text: err.message || 'Error en la acción' });
+      setApiMessage({ variant: 'error', text: err.message || 'Request failed' });
     } finally {
       setLoading(false);
     }
@@ -59,7 +59,7 @@ export const ControlPanel: React.FC = () => {
           👤 {userData.nombre} ({userData.rol})
         </span>
         <button onClick={handleLogout} style={styles.logoutBtn} type="button" data-testid="control-logout">
-          Cerrar Sesión
+          Sign out
         </button>
       </div>
 
@@ -74,7 +74,7 @@ export const ControlPanel: React.FC = () => {
 
       {isAdmin && (
         <div style={styles.adminSection} data-testid="control-admin-section">
-          <h3 style={styles.sectionTitle}>Gestión de Flota (Admin)</h3>
+          <h3 style={styles.sectionTitle}>Fleet (Admin)</h3>
           
           <div style={styles.buttonGrid}>
             <button
@@ -83,7 +83,7 @@ export const ControlPanel: React.FC = () => {
               type="button"
               data-testid="control-open-users"
             >
-              👥 Usuarios
+              👥 Users
             </button>
             <button
               onClick={() => setIsTrenesModalOpen(true)}
@@ -91,7 +91,7 @@ export const ControlPanel: React.FC = () => {
               type="button"
               data-testid="control-open-trenes"
             >
-              🚆 Trenes
+              🚆 Trains
             </button>
             <button
               onClick={() => setIsRutasModalOpen(true)}
@@ -99,7 +99,7 @@ export const ControlPanel: React.FC = () => {
               type="button"
               data-testid="control-open-rutas"
             >
-              🗺️ Rutas
+              🗺️ Routes
             </button>
             <button
               onClick={() => setIsEstacionesModalOpen(true)}
@@ -107,7 +107,7 @@ export const ControlPanel: React.FC = () => {
               type="button"
               data-testid="control-open-estaciones"
             >
-              🏠 Estaciones
+              🏠 Stations
             </button>
             <button
               onClick={() => setIsEventosModalOpen(true)}
@@ -115,7 +115,7 @@ export const ControlPanel: React.FC = () => {
               type="button"
               data-testid="control-open-eventos"
             >
-              ⚠️ Eventos
+              ⚠️ Events
             </button>
           </div>
 
@@ -129,7 +129,7 @@ export const ControlPanel: React.FC = () => {
               type="button"
               data-testid="control-despachar"
             >
-              🚀 Despachar tren…
+              🚀 Dispatch train…
             </button>
             
             <div style={styles.row}>
@@ -139,7 +139,7 @@ export const ControlPanel: React.FC = () => {
                 type="button"
                 data-testid="control-pausar-simulacion"
               >
-                ⏸️ Pausar Todo
+                ⏸️ Pause all
               </button>
               <button
                 onClick={() => callApi('/trenes/reanudar', 'POST')}
@@ -147,14 +147,14 @@ export const ControlPanel: React.FC = () => {
                 type="button"
                 data-testid="control-reanudar-simulacion"
               >
-                ▶️ Reanudar
+                ▶️ Resume
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Modal de Gestión de Usuarios */}
+      {/* User management modal */}
       <UsersManagementModal 
         isOpen={isUsersModalOpen} 
         onClose={() => setIsUsersModalOpen(false)} 

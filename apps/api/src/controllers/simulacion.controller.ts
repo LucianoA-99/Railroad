@@ -9,21 +9,21 @@ export class SimulacionController {
 
       if (!ms || typeof ms !== 'number') {
         return res.status(400).json({
-          error: 'ms debe ser un número'
+          error: 'ms must be a number'
         });
       }
 
       await simulacionService.tickManual(ms);
 
       return res.json({
-        message: `Simulación avanzó ${ms} ms`
+        message: `Simulation advanced ${ms} ms`
       });
 
     } catch (error) {
       console.error(error);
 
       return res.status(500).json({
-        error: 'Error al ejecutar tick'
+        error: 'Could not run tick'
       });
     }
   }
@@ -33,14 +33,14 @@ export class SimulacionController {
       await simulacionService.iniciar();
 
       return res.json({
-        message: 'Simulación iniciada'
+        message: 'Simulation started'
       });
 
     } catch (error) {
       console.error(error);
 
       return res.status(500).json({
-        error: 'Error al iniciar simulación'
+        error: 'Could not start simulation'
       });
     }
   }
@@ -50,14 +50,14 @@ export class SimulacionController {
       simulacionService.detener();
 
       return res.json({
-        message: 'Simulación detenida'
+        message: 'Simulation stopped'
       });
 
     } catch (error) {
       console.error(error);
 
       return res.status(500).json({
-        error: 'Error al detener simulación'
+        error: 'Could not stop simulation'
       });
     }
   }
@@ -74,7 +74,7 @@ export class SimulacionController {
       console.error(error);
 
       return res.status(500).json({
-        error: 'Error al obtener estado'
+        error: 'Could not get simulation state'
       });
     }
   }

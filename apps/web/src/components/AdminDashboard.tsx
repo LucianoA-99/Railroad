@@ -15,7 +15,7 @@ export const AdminDashboard: React.FC = () => {
   return (
     <div style={styles.container} data-testid="admin-dashboard">
       <header style={styles.header}>
-        <h1>Panel de Control Ferroviario</h1>
+        <h1>Rail control panel</h1>
         <div style={styles.nav} data-testid="admin-nav">
           <button
             onClick={() => setIsUsersModalOpen(true)}
@@ -23,7 +23,7 @@ export const AdminDashboard: React.FC = () => {
             type="button"
             data-testid="admin-open-users"
           >
-            👤 Gestionar Usuarios
+            👤 Manage users
           </button>
           <button
             onClick={() => setIsEstacionesModalOpen(true)}
@@ -31,7 +31,7 @@ export const AdminDashboard: React.FC = () => {
             type="button"
             data-testid="admin-open-estaciones"
           >
-            🏠 Gestionar Estaciones
+            🏠 Manage stations
           </button>
           <button
             onClick={() => setIsRutasModalOpen(true)}
@@ -39,7 +39,7 @@ export const AdminDashboard: React.FC = () => {
             type="button"
             data-testid="admin-open-rutas"
           >
-            🗺️ Gestionar Rutas
+            🗺️ Manage routes
           </button>
           <button
             onClick={() => setIsTrenesModalOpen(true)}
@@ -47,7 +47,7 @@ export const AdminDashboard: React.FC = () => {
             type="button"
             data-testid="admin-open-trenes"
           >
-            🚆 Gestionar Trenes
+            🚆 Manage trains
           </button>
           <button
             onClick={() => setIsEventosModalOpen(true)}
@@ -55,14 +55,14 @@ export const AdminDashboard: React.FC = () => {
             type="button"
             data-testid="admin-open-eventos"
           >
-            ⚠️ Gestionar Eventos
+            ⚠️ Manage events
           </button>
         </div>
       </header>
 
       <main style={styles.main} data-testid="admin-main">
-        <h2>Estado de la Flota</h2>
-        <p>Selecciona una opción del menú superior para administrar el sistema.</p>
+        <h2>Fleet status</h2>
+        <p>Pick an option from the menu above to administer the system.</p>
       </main>
 
       <UsersManagementModal 

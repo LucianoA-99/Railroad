@@ -26,7 +26,7 @@ describe('AuthController', () => {
   });
 
   describe('login', () => {
-    it('debería iniciar sesión exitosamente', async () => {
+    it('should sign in successfully', async () => {
       mockReq.body = { email: 'test@example.com', password: 'Password1!' };
 
       const mockUser = {
@@ -48,13 +48,13 @@ describe('AuthController', () => {
       });
       expect(bcrypt.compare).toHaveBeenCalledWith('Password1!', 'hashedPassword');
       expect(mockJson).toHaveBeenCalledWith({
-        message: 'Login exitoso',
+        message: 'Login successful',
         rol: 'Admin',
         nombre: 'Test User'
       });
     });
 
-    it('debería fallar con credenciales inválidas', async () => {
+    it('should fail with invalid credentials', async () => {
       mockReq.body = { email: 'test@example.com', password: 'WrongPassword' };
 
       (prisma.usuarios.findUnique as jest.Mock).mockResolvedValue(null);
@@ -63,11 +63,11 @@ describe('AuthController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(401);
       expect(mockJson).toHaveBeenCalledWith({ 
-        error: 'Credenciales inválidas o cuenta inactiva' 
+        error: 'Invalid credentials or inactive account' 
       });
     });
 
-    it('debería fallar si la contraseña no coincide', async () => {
+    it('should fail when password does not match', async () => {
       mockReq.body = { email: 'test@example.com', password: 'WrongPassword' };
 
       const mockUser = {
@@ -82,10 +82,10 @@ describe('AuthController', () => {
       await AuthController.login(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(401);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Credenciales inválidas' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Invalid credentials' });
     });
 
-    it('debería fallar si la cuenta está inactiva', async () => {
+    it('should fail when account is inactive', async () => {
       mockReq.body = { email: 'a@a.com', password: 'Password1!' };
       (prisma.usuarios.findUnique as jest.Mock).mockResolvedValue({
         email: 'a@a.com',
@@ -96,28 +96,28 @@ describe('AuthController', () => {
       await AuthController.login(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(401);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'Credenciales inválidas o cuenta inactiva'
+        error: 'Invalid credentials or inactive account'
       });
     });
 
-    it('debería retornar 500 si la base falla', async () => {
+    it('should return 500 when the database fails', async () => {
       mockReq.body = { email: 'x@x.com', password: 'Password1!' };
       (prisma.usuarios.findUnique as jest.Mock).mockRejectedValueOnce(new Error('db'));
       await AuthController.login(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Error en el servidor' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Server error' });
     });
   });
 
   describe('register', () => {
-    it('debería registrar un usuario exitosamente', async () => {
+    it('should register a user successfully', async () => {
       mockReq.body = {
         nombre: 'New User',
         email: 'new@example.com',
         password: 'Password1!'
       };
 
-      const mockRol = { idRoles: 2, NombreRol: 'Observador' };
+      const mockRol = { idRoles: 2, NombreRol: 'Observer' };
       const mockCreatedUser = {
         idUsuarios: 1,
         nombre: 'New User',
@@ -134,7 +134,7 @@ describe('AuthController', () => {
       await AuthController.register(mockReq as any, mockRes as any);
 
       expect(prisma.roles.findFirst).toHaveBeenCalledWith({
-        where: { NombreRol: 'Observador' }
+        where: { NombreRol: 'Observer' }
       });
       expect(bcrypt.hash).toHaveBeenCalledWith('Password1!', 10);
       expect(prisma.usuarios.create).toHaveBeenCalledWith({
@@ -148,21 +148,21 @@ describe('AuthController', () => {
       });
       expect(mockStatus).toHaveBeenCalledWith(201);
       expect(mockJson).toHaveBeenCalledWith({
-        message: 'Usuario registrado con éxito',
+        message: 'User registered successfully',
         nombre: 'New User'
       });
     });
 
-    it('debería fallar si faltan campos requeridos', async () => {
+    it('should fail when required fields are missing', async () => {
       mockReq.body = { nombre: 'Incomplete' };
 
       await AuthController.register(mockReq as any, mockRes as any);
 
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'Todos los campos son obligatorios' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'All fields are required' });
     });
 
-    it('debería fallar si la contraseña no es segura', async () => {
+    it('should fail when password is not strong enough', async () => {
       mockReq.body = {
         nombre: 'User',
         email: 'user@example.com',
@@ -173,34 +173,34 @@ describe('AuthController', () => {
 
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(mockJson).toHaveBeenCalledWith({ 
-        error: 'La contraseña no cumple los requisitos de seguridad.' 
+        error: 'Password does not meet security requirements.' 
       });
     });
 
-    it('debería retornar 500 si no existe el rol Observador', async () => {
+    it('should return 500 when Observer role is missing', async () => {
       mockReq.body = { nombre: 'U', email: 'u@u.com', password: 'Password1!' };
       (prisma.roles.findFirst as jest.Mock).mockResolvedValueOnce(null);
       await AuthController.register(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(500);
       expect(mockJson).toHaveBeenCalledWith({
-        error: 'Error en la configuración de roles del sistema'
+        error: 'System role configuration error'
       });
     });
 
-    it('debería retornar 400 si el email ya está registrado', async () => {
+    it('should return 400 when email is already registered', async () => {
       mockReq.body = { nombre: 'U', email: 'dup@dup.com', password: 'Password1!' };
-      (prisma.roles.findFirst as jest.Mock).mockResolvedValue({ idRoles: 2, NombreRol: 'Observador' });
+      (prisma.roles.findFirst as jest.Mock).mockResolvedValue({ idRoles: 2, NombreRol: 'Observer' });
       const err = Object.assign(new Error('dup'), { code: 'P2002' });
       (bcrypt.hash as jest.Mock).mockResolvedValue('hash');
       (prisma.usuarios.create as jest.Mock).mockRejectedValueOnce(err);
       await AuthController.register(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
-      expect(mockJson).toHaveBeenCalledWith({ error: 'El email ya está registrado' });
+      expect(mockJson).toHaveBeenCalledWith({ error: 'Email is already registered' });
     });
 
-    it('debería retornar 500 ante error genérico al registrar', async () => {
+    it('should return 500 on generic register error', async () => {
       mockReq.body = { nombre: 'U', email: 'u@u.com', password: 'Password1!' };
-      (prisma.roles.findFirst as jest.Mock).mockResolvedValue({ idRoles: 2, NombreRol: 'Observador' });
+      (prisma.roles.findFirst as jest.Mock).mockResolvedValue({ idRoles: 2, NombreRol: 'Observer' });
       (bcrypt.hash as jest.Mock).mockResolvedValue('hash');
       (prisma.usuarios.create as jest.Mock).mockRejectedValueOnce(new Error('x'));
       await AuthController.register(mockReq as any, mockRes as any);
@@ -209,21 +209,21 @@ describe('AuthController', () => {
   });
 
   describe('forgotPassword', () => {
-    it('debería rechazar correo vacío', async () => {
+    it('should reject empty email', async () => {
       mockReq.body = { email: '   ' };
       await AuthController.forgotPassword(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(prisma.usuarios.update).not.toHaveBeenCalled();
     });
 
-    it('debería rechazar correo con formato inválido', async () => {
+    it('should reject invalid email format', async () => {
       mockReq.body = { email: 'no-es-email' };
       await AuthController.forgotPassword(mockReq as any, mockRes as any);
       expect(mockStatus).toHaveBeenCalledWith(400);
       expect(prisma.usuarios.update).not.toHaveBeenCalled();
     });
 
-    it('debería restablecer la contraseña', async () => {
+    it('should reset password', async () => {
       mockReq.body = { email: 'test@example.com' };
 
       (bcrypt.hash as jest.Mock).mockResolvedValue('newHashedPassword');
@@ -237,12 +237,12 @@ describe('AuthController', () => {
       });
       expect(mockJson).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: expect.stringContaining('contraseña')
+          message: expect.stringContaining('Password')
         })
       );
     });
 
-    it('debería fallar si el email no existe', async () => {
+    it('should fail when email does not exist', async () => {
       mockReq.body = { email: 'nonexistent@example.com' };
 
       (prisma.usuarios.update as jest.Mock).mockRejectedValue(new Error('Not found'));
