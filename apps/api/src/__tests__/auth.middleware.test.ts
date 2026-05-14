@@ -54,7 +54,8 @@ describe('auth.middleware', () => {
       expect(mockStatus).toHaveBeenCalledWith(403);
       expect(mockJson).toHaveBeenCalledWith({
         error: 'Access denied',
-        message: 'You do not have permission to perform this action'
+        message: 'You do not have permission to perform this action',
+        mensaje: 'You do not have permission to perform this action'
       });
       expect(mockNext).not.toHaveBeenCalled();
     });
@@ -69,7 +70,8 @@ describe('auth.middleware', () => {
       expect(mockStatus).toHaveBeenCalledWith(403);
       expect(mockJson).toHaveBeenCalledWith({
         error: 'Access denied',
-        message: 'You do not have permission to perform this action'
+        message: 'You do not have permission to perform this action',
+        mensaje: 'You do not have permission to perform this action'
       });
     });
 

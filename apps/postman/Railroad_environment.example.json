@@ -16,7 +16,7 @@
     },
     {
       "key": "observadorRole",
-      "value": "Observador",
+      "value": "Observer",
       "type": "default",
       "enabled": true
     },

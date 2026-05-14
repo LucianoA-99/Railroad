@@ -13,9 +13,11 @@ export const checkRol = (rolesPermitidos: string[]) => {
     const userRol = req.headers['x-user-role'] as string;
 
     if (!userRol || !rolesPermitidos.includes(userRol)) {
+      const detail = 'You do not have permission to perform this action';
       return res.status(403).json({
         error: 'Access denied',
-        message: 'You do not have permission to perform this action'
+        message: detail,
+        mensaje: detail
       });
     }
     next();

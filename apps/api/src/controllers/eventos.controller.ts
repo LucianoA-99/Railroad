@@ -41,7 +41,8 @@ function serializeTramoSegment(et: {
     idEventoTramo: et.idEventoTramo,
     idTramo: et.idTramo,
     bloqueaPaso: et.bloqueaPaso,
-    label
+    label,
+    etiqueta: label
   };
 }
 

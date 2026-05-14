@@ -21,7 +21,7 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const rows = pm.response.json();",
                   "pm.test(\"user list is an array\", () => pm.expect(rows).to.be.an(\"array\"));",
-                  "const obs = rows.find(u => u.roles && u.roles.NombreRol === 'Observador');",
+                  "const obs = rows.find(u => u.roles && u.roles.NombreRol === 'Observer');",
                   "const adm = rows.find(u => u.roles && u.roles.NombreRol === 'Admin');",
                   "if (obs) pm.collectionVariables.set('idRolObservador', String(obs.idRol));",
                   "if (adm) pm.collectionVariables.set('idRolAdmin', String(adm.idRol));",
@@ -2425,7 +2425,7 @@
     },
     {
       "key": "observadorRole",
-      "value": "Observador"
+      "value": "Observer"
     },
     {
       "key": "adminEmail",
