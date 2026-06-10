@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "concurrently": "^9.2.1",
+    "concurrently": "^10.0.3",
     "newman": "^6.2.1",
     "prisma": "^7.3.0",
     "wait-on": "^8.0.3"
